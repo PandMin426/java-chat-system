@@ -1,5 +1,6 @@
 package com.chatapp.user;
 
+import com.chatapp.common.config.AppConfig;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
@@ -12,11 +13,14 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TabPane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,8 +33,20 @@ class NavigationTest {
     private Stage stage;
 
     @BeforeAll
-    static void startToolkit() {
+    static void startToolkit() throws Exception {
         FxTestSupport.startToolkit();
+        // Logout talks to the server, so the tests run on the mock connection
+        Path config = Files.createTempFile("chat", ".properties");
+        Files.writeString(config, "chat.mock=true\n");
+        System.setProperty("chat.config", config.toString());
+        AppSession.open(AppConfig.load());
+        System.clearProperty("chat.config");
+        Files.delete(config);
+    }
+
+    @AfterAll
+    static void closeSession() {
+        AppSession.close();
     }
 
     @BeforeEach
@@ -66,12 +82,12 @@ class NavigationTest {
         assertShows("Khởi tạo lại mật khẩu");
         click("Quay lại đăng nhập");
         click("Đăng nhập");
-        assertShows("Trợ lý AI");
+        assertShows("Nhập tên đăng nhập và mật khẩu.");
     }
 
     @Test
     void railReachesEveryMainView() throws Exception {
-        click("Đăng nhập");
+        enterMain();
         clickRail(1);
         assertShows("Tìm người để kết bạn");
         clickRail(2);
@@ -90,7 +106,7 @@ class NavigationTest {
 
     @Test
     void chatOpensEveryDialog() throws Exception {
-        click("Đăng nhập");
+        enterMain();
         click("Nhóm mới");
         assertDialog("Tạo nhóm chat");
         menu("Xóa toàn bộ lịch sử…");
@@ -105,7 +121,7 @@ class NavigationTest {
 
     @Test
     void chatMenuOpensSelectMode() throws Exception {
-        click("Đăng nhập");
+        enterMain();
         // The count label is empty until select mode starts.
         menu("Chọn tin nhắn để xóa");
         assertShows("Đã chọn 0 tin");
@@ -114,7 +130,7 @@ class NavigationTest {
 
     @Test
     void groupAdminMenuOpensConfirm() throws Exception {
-        click("Đăng nhập");
+        enterMain();
         openGroup();
         click("Thêm thành viên");
         assertDialog("Thêm thành viên");
@@ -125,7 +141,7 @@ class NavigationTest {
     /** D31: at least 3 people including the creator; the sample has exactly 2 others picked. */
     @Test
     void createGroupNeedsThreeMembers() throws Exception {
-        click("Đăng nhập");
+        enterMain();
         click("Nhóm mới");
         assertFalse(dialogButton("Tạo nhóm").isDisabled());
         FxTestSupport.onFx(() -> {
@@ -138,7 +154,7 @@ class NavigationTest {
     /** D33: the only admin leaving must pick a new admin first. */
     @Test
     void lastAdminLeavingPicksNewAdmin() throws Exception {
-        click("Đăng nhập");
+        enterMain();
         openGroup();
         click("Rời nhóm");
         assertTrue(dialogButton("Chuyển quyền và rời nhóm").isDisabled());
@@ -153,7 +169,7 @@ class NavigationTest {
     /** D37: a report needs at least one reason and is only offered from a chat, not from the friend list. */
     @Test
     void spamReportNeedsReason() throws Exception {
-        click("Đăng nhập");
+        enterMain();
         menu("Báo cáo spam…");
         assertFalse(dialogButton("Gửi báo cáo").isDisabled());
         FxTestSupport.onFx(() -> {
@@ -208,6 +224,14 @@ class NavigationTest {
                     .findFirst()
                     .orElseThrow(() -> new AssertionError("no button \"" + text + "\""));
             button.fire();
+            return null;
+        });
+    }
+
+    /** Opens the main window directly: logging in for real is covered by AuthApiTest. */
+    private void enterMain() throws Exception {
+        FxTestSupport.onFx(() -> {
+            Navigator.showMain("ChatView");
             return null;
         });
     }

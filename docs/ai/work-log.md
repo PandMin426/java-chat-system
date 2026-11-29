@@ -521,6 +521,32 @@ Trang
 [29/11/2026 19:48] | COMMIT_REMINDER | socket-client | Commit made for user: feat(socket-client): add AppConfig, ServerConnection and mock server for UserApp
 [29/11/2026 19:48] | SESSION_END | socket-client | socket-client round 1 done on feature/socket-client and pushed without PR per user; next: auth-ui on top of this branch
 
+[29/11/2026 19:53] | SESSION_START | auth-ui | Start auth-ui round 1 (S01, S02, logout, FORCE_LOGOUT) on branch feature/auth-ui created from feature/socket-client
+[29/11/2026 19:53] | PLAN_CREATED | auth-ui | Created docs/frontend/ai/auth-ui/plan.md - AuthApi + AuthRules + ErrorText + MockAuth, AppSession current user and session watching, S01/S02/logout wiring
+[29/11/2026 19:53] | QUESTION | auth-ui | Plan assumptions sent for review: own records in AuthApi until AuthDto exists, roadmap error codes, CONFLICT message names the field, mock accounts an_nguyen (active) and cuong_le (locked)
+
+[29/11/2026 19:58] | PLAN_APPROVED | auth-ui | User approved the plan; asked to keep the flagged points in mind (payload names isolated in AuthApi/MockAuth, CONFLICT field detection in one place, NavigationTest change limited to entering the main window)
+[29/11/2026 19:58] | CODE_START | auth-ui | Started AuthRules, ErrorText, AuthApi, MockAuth, AppSession user/session watching, S01/S02/logout wiring
+
+[29/11/2026 20:01] | BUG_FOUND | auth-ui | ./mvnw verify: FxmlLoadTest and NavigationTest failed 'IllegalState Toolkit already initialized' because AuthApiTest started JavaFX first
+[29/11/2026 20:01] | PLAN_UPDATED | auth-ui | Iteration 1: AuthApiTest moved to package com.chatapp.user to reuse FxTestSupport start-up
+[29/11/2026 20:01] | BUG_FIXED | auth-ui | AuthApiTest now calls FxTestSupport.startToolkit()/onFx; FxTestSupport unchanged
+
+[29/11/2026 20:03] | FILE_CREATED | auth-ui | src/user/src/main/java/com/chatapp/user/api/AuthApi.java, AuthRules.java
+[29/11/2026 20:03] | FILE_CREATED | auth-ui | src/user/src/main/java/com/chatapp/user/net/ErrorText.java, MockAuth.java
+[29/11/2026 20:03] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - MockAuth, current user, FORCE_LOGOUT/close handling
+[29/11/2026 20:03] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/Navigator.java - showLogin(username, notice)
+[29/11/2026 20:03] | FILE_MODIFIED | auth-ui | LoginController.java, RegisterController.java, MainController.java - real login, register validation and logout
+[29/11/2026 20:03] | FILE_MODIFIED | auth-ui | LoginView.fxml (notice box, loginButton id), RegisterView.fxml (sample values to prompts, new error labels, registerButton id)
+[29/11/2026 20:03] | FILE_CREATED | auth-ui | src/user/src/test/java/com/chatapp/user/api/AuthRulesTest.java, src/user/src/test/java/com/chatapp/user/AuthApiTest.java
+[29/11/2026 20:03] | FILE_MODIFIED | auth-ui | src/user/src/test/java/com/chatapp/user/NavigationTest.java - mock session, enterMain() instead of clicking login, auth test checks empty-field message
+[29/11/2026 20:03] | CODE_DONE | auth-ui | Round 1 implementation finished on the mock
+[29/11/2026 20:03] | VERIFIED | auth-ui | ./mvnw -q -o verify exit 0: AuthRulesTest 5/5, AuthApiTest 10/10, FxmlLoadTest 21, NavigationTest 8, admin tests pass (criteria 1-3 PASS)
+[29/11/2026 20:03] | VERIFIED | auth-ui | Temporary probe drove S01/S02/logout on the mock: steps a-f and S02 validation all PASS; probe file deleted, not committed (criterion 4 PASS)
+[29/11/2026 20:03] | DOC_CREATED | auth-ui | Created docs/frontend/ai/auth-ui/auth-ui.md; plan.md status DONE
+[29/11/2026 20:03] | COMMIT_REMINDER | auth-ui | Commit made for user: feat(auth-ui): wire login, register and logout screens to AuthApi on the mock server
+[29/11/2026 20:03] | SESSION_END | auth-ui | auth-ui round 1 done on feature/auth-ui (stacked on feature/socket-client), pushed without PR; next: friend-ui
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -544,7 +570,8 @@ Trang
 | ui-admin-screens | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | socket-server | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | socket-client | ✅ | 🔄 | ✅ | ✅ | ✅ |
-| auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| auth (→ tách thành auth-server / auth-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| auth-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
