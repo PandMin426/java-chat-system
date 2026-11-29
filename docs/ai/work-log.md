@@ -492,6 +492,35 @@ Trang
 [20/11/2026 20:43] | COMMIT_REMINDER | report-v1-sync | Reminded user: feat(report-v1-sync): align V1 report and analysis doc with the current project
 [20/11/2026 20:43] | SESSION_END | report-v1-sync | Report and analysis doc aligned with main 8a5016d; 4 outdated screenshots to replace by hand; no commit made
 
+### [29/11/2026]
+[29/11/2026 19:37] | SESSION_START | socket-client | Start V2 frontend work for Trang: overview of all V2 tasks agreed with user; group 1 (overdue, mock-able) first, starting with socket-client on branch feature/socket-client
+[29/11/2026 19:37] | VERIFIED | global | Baseline on main 3e2258b: ./mvnw -q -o verify exit 0 (common, user, admin incl. FxmlLoadTest and NavigationTest)
+[29/11/2026 19:37] | QUESTION | socket-client | Asked user how to handle protocol envelope owned by Minh (common/protocol); user chose to wait for Minh, so TcpServerConnection is deferred and only wire-format-independent parts are planned
+[29/11/2026 19:37] | PLAN_CREATED | socket-client | Created docs/frontend/ai/socket-client/plan.md - AppConfig, javafx optional in common, ServerConnection interface, MockServerConnection, AppSession; TCP class deferred
+[29/11/2026 19:37] | QUESTION | socket-client | Plan assumptions 2-5 sent for review: String command type until MessageType exists, defaults when config.properties missing, chat.mock=false fails fast until TCP exists, ServerException keeps String code
+
+[29/11/2026 19:45] | QUESTION | socket-client | User asked who owns config.example.properties and the .gitignore entry; answered Minh per roadmap (26/11 [M]), AppConfig reader stays with Trang
+[29/11/2026 19:45] | PLAN_APPROVED | socket-client | User approved the plan incl. assumptions 2-5; commit under user's name, push branch without opening a PR
+[29/11/2026 19:45] | CODE_START | socket-client | Started src/common/pom.xml, AppConfig, ServerConnection, ServerException, MockServerConnection, AppSession
+
+[29/11/2026 19:48] | FILE_MODIFIED | socket-client | src/common/pom.xml - javafx-controls optional, junit-jupiter test dependency
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/common/src/main/java/com/chatapp/common/config/AppConfig.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/common/src/test/java/com/chatapp/common/config/AppConfigTest.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/user/src/main/java/com/chatapp/user/net/ServerConnection.java, ServerException.java, MockServerConnection.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/user/src/test/java/com/chatapp/user/net/MockServerConnectionTest.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/user/src/main/java/com/chatapp/user/AppSession.java
+[29/11/2026 19:48] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/UserApp.java - open AppSession on start, close on stop
+[29/11/2026 19:48] | DECISION | socket-client | AppConfig fails fast when -Dchat.config points to a missing file instead of silently using defaults
+[29/11/2026 19:48] | CODE_DONE | socket-client | Implementation finished (TCP connection deferred until Minh's protocol envelope)
+[29/11/2026 19:48] | VERIFIED | socket-client | ./mvnw -q -o verify exit 0: AppConfigTest 6/6, MockServerConnectionTest 5/5, user FxmlLoadTest 21, NavigationTest 8, admin tests pass (criteria 1-3 PASS)
+[29/11/2026 19:48] | VERIFIED | socket-client | dependency:tree -pl src/common shows javafx-controls (optional) (criterion 4 PASS)
+[29/11/2026 19:48] | BUG_FOUND | socket-client | Manual launch from classpath failed: 'JavaFX runtime components are missing', then NoClassDefFoundError AppConfig from stale common jar in ~/.m2
+[29/11/2026 19:48] | BUG_FIXED | socket-client | Not a code bug: relaunched with JavaFX on --module-path and src/common/target/classes first on the classpath
+[29/11/2026 19:48] | VERIFIED | socket-client | UserApp with chat.mock=true ran 12 s without exception; without config start failed with IllegalStateException asking for chat.mock=true (criterion 5 PASS)
+[29/11/2026 19:48] | DOC_CREATED | socket-client | Created docs/frontend/ai/socket-client/socket-client.md; plan.md status DONE
+[29/11/2026 19:48] | COMMIT_REMINDER | socket-client | Commit made for user: feat(socket-client): add AppConfig, ServerConnection and mock server for UserApp
+[29/11/2026 19:48] | SESSION_END | socket-client | socket-client round 1 done on feature/socket-client and pushed without PR per user; next: auth-ui on top of this branch
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -514,7 +543,7 @@ Trang
 | ui-user-screens | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ui-admin-screens | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | socket-server | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| socket-client | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| socket-client | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
