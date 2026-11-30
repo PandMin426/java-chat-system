@@ -577,6 +577,38 @@ Trang
 [30/11/2026 14:52] | COMMIT_REMINDER | friend-ui | Commit made for user: feat(friend-ui): wire friends, user search and block confirmation to FriendApi on the mock server
 [30/11/2026 14:52] | SESSION_END | friend-ui | friend-ui done on feature/friend-ui (stacked on feature/auth-ui), pushed without PR; raise FRIEND_REQUEST_CANCEL with Minh; next: chat-1-1-ui
 
+[30/11/2026 15:35] | SESSION_START | chat-1-1-ui | Start chat-1-1-ui round 1 (roadmap 29/11): S04 list, open, history, send, mark read, MESSAGE_NEW; branch feature/chat-1-1-ui from feature/friend-ui
+[30/11/2026 15:35] | DECISION | chat-1-1-ui | Found Minh's draft docs/backend/protocol.md on origin/feature/create-protocol (27/11, unmerged); plan proposes naming ChatApi records after it; draft covers cancel as FRIEND_REQUEST_RESPOND action CANCEL
+[30/11/2026 15:35] | PLAN_CREATED | chat-1-1-ui | Created docs/frontend/ai/chat-1-1-ui/plan.md - ChatApi + ChatRules + MockChat (shares MockFriends state), real ChatController, Navigator.showChat for S06/S07 Nhắn tin, block/unfriend inside chat
+[30/11/2026 15:35] | QUESTION | chat-1-1-ui | Asked user: (1) follow protocol draft names; (2) groups in S04 list with 'N thành viên' preview; (3) rail badge '3' NOTE only; plus assumptions 4-8 in plan.md section 4; mock vs Minh split reported before coding
+
+[30/11/2026 15:44] | QUESTION | chat-1-1-ui | User asked to review Minh's draft protocol.md (origin/feature/create-protocol c281108) against roadmap, use cases, schema and current screens before coding; reported OK points, 6 must-fix items (admin socket vs JDBC/DAO conflict, no error field, null/unknown-field rules, LOAD_HISTORY has no afterMessageId, Đã gửi/Đã nhận unsupported, retry duplicates), 8 should-fix items and FE changes needed in auth-ui/friend-ui; protocol.md not edited (shared [C] file, Minh's)
+
+[30/11/2026 15:53] | DECISION | global | Opened PR #10 (feature/create-protocol -> main) under the user's account and posted the 14 review points as a PR comment for Minh; protocol.md itself not edited
+[30/11/2026 15:53] | PLAN_APPROVED | chat-1-1-ui | User approved building chat-1-1-ui fully on the mock until the official protocol lands; Q1 keep draft names on the mock, Q2 groups shown with 'N thành viên' and opening sample S05, Q3 rail badge stays a NOTE (recommended options, no objection); assumptions 4-8 confirmed
+[30/11/2026 15:53] | CODE_START | chat-1-1-ui | Start Step 1: ChatRules, ChatApi, MockChat, MockFriends state for MockChat
+
+[30/11/2026 15:58] | FILE_CREATED | chat-1-1-ui | src/user/src/main/java/com/chatapp/user/api/ChatApi.java, api/ChatRules.java, net/MockChat.java
+[30/11/2026 15:58] | FILE_MODIFIED | chat-1-1-ui | net/MockFriends.java - state moved to fields, install returns the instance, read access (user, idOf, findable, blockedByMe, blockedMe) for MockChat; AppSession.java - installs MockChat with the MockFriends state
+[30/11/2026 15:58] | FILE_CREATED | chat-1-1-ui | src/user/src/test/java/com/chatapp/user/api/ChatRulesTest.java, src/user/src/test/java/com/chatapp/user/ChatApiTest.java
+[30/11/2026 15:58] | VERIFIED | chat-1-1-ui | Step 1: ChatRulesTest 4/4, ChatApiTest 8/8; FriendApiTest 8/8 and FriendScreensTest 8/8 still pass after the MockFriends change
+[30/11/2026 15:58] | CODE_START | chat-1-1-ui | Steps 2-4: ChatView.fxml ids, ChatController, Navigator/MainController.showChat, Nhắn tin in S06/S07
+
+[30/11/2026 16:05] | FILE_MODIFIED | chat-1-1-ui | ChatView.fxml (fx:ids, error line, blocked bar, no defaultButton), ChatController.java (real S04), MainController.java + Navigator.java (showChat), FriendsController.java + SearchUsersController.java (Nhắn tin opens that person)
+[30/11/2026 16:05] | FILE_CREATED | chat-1-1-ui | src/user/src/test/java/com/chatapp/user/ChatScreenTest.java (16 tests); FILE_MODIFIED NavigationTest.java (enterMain waits for the newest chat)
+[30/11/2026 16:05] | VERIFIED | chat-1-1-ui | ChatScreenTest 16/16; mutation check: with the 2 offPush calls commented out the leak test fails (expected 1 but was 4); code restored
+[30/11/2026 16:05] | BUG_FOUND | chat-1-1-ui | ./mvnw -q -o verify: AuthApiTest.startToolkit fails 'Cannot load view ChatView.fxml' caused by 'AppSession is not open' - it loads ChatView as a placeholder before any session
+[30/11/2026 16:05] | PLAN_UPDATED | chat-1-1-ui | ITERATION 1 - AuthApiTest placeholder becomes ProfileView (file added to section 6); scroll position after loading older messages checked on probe screenshots because unshown windows have no ScrollPane size
+[30/11/2026 16:05] | BUG_FIXED | chat-1-1-ui | AuthApiTest.java uses ProfileView (no server call) as the placeholder screen
+
+[30/11/2026 16:07] | VERIFIED | chat-1-1-ui | ./mvnw -q -o verify exit 0: ChatScreenTest 16/16, ChatApiTest 8/8, ChatRulesTest 4/4, AuthApiTest 10, FriendApiTest 8, FriendScreensTest 8, FxmlLoadTest 21, NavigationTest 8, MockServerConnectionTest 6, common and admin tests pass (criteria 1-5 PASS)
+[30/11/2026 16:07] | VERIFIED | chat-1-1-ui | Temporary probe screenshots of S04 (Bích, after scroll-up with position kept, Kevin locked, Hùng refused, Dũng failed send + 2001 chars) look right; probe deleted, not committed (criterion 6 PASS); criterion 7 (two real apps, K1-K3) NOT RUN - needs Minh's server and TcpServerConnection
+[30/11/2026 16:07] | NOTE | chat-1-1-ui | MainView.fxml rail badge '3' still the V1 sample (user chose NOTE); GroupChatView still shows its sample conversation list; ScreenshotTool shoots S04 before the chat loads - left unchanged, out of scope
+[30/11/2026 16:07] | CODE_DONE | chat-1-1-ui | chat-1-1-ui round 1 finished on the mock
+[30/11/2026 16:07] | DOC_CREATED | chat-1-1-ui | Created docs/frontend/ai/chat-1-1-ui/chat-1-1-ui.md; plan.md status DONE
+[30/11/2026 16:07] | COMMIT_REMINDER | chat-1-1-ui | Commit made for user: feat(chat-1-1-ui): wire 1-1 chat screen to ChatApi on the mock server
+[30/11/2026 16:07] | SESSION_END | chat-1-1-ui | PR #10 opened on feature/create-protocol with 14 review points; chat-1-1-ui done on feature/chat-1-1-ui (stacked on feature/friend-ui), pushed without PR; align api/ with the official protocol when it lands
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -603,7 +635,8 @@ Trang
 | auth (→ tách thành auth-server / auth-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | friend-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
-| chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| chat-1-1-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
+| chat-1-1 (→ tách thành chat-1-1-server / chat-1-1-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |

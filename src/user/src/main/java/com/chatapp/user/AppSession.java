@@ -3,6 +3,7 @@ package com.chatapp.user;
 import com.chatapp.common.config.AppConfig;
 import com.chatapp.user.api.AuthApi.LoginResult;
 import com.chatapp.user.net.MockAuth;
+import com.chatapp.user.net.MockChat;
 import com.chatapp.user.net.MockFriends;
 import com.chatapp.user.net.MockServerConnection;
 import com.chatapp.user.net.ServerConnection;
@@ -24,7 +25,7 @@ public final class AppSession {
         }
         MockServerConnection mock = new MockServerConnection();
         MockAuth.install(mock);
-        MockFriends.install(mock);
+        MockChat.install(mock, MockFriends.install(mock));
         connection = mock;
         connection.onPush("FORCE_LOGOUT", payload -> endSession("Tài khoản của bạn vừa đăng nhập ở máy khác."));
         connection.onClosed(cause -> endSession("Mất kết nối máy chủ. Hãy đăng nhập lại."));

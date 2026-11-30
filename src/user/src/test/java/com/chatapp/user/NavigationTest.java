@@ -236,6 +236,8 @@ class NavigationTest {
             Navigator.showMain("ChatView");
             return null;
         });
+        // The newest chat arrives from the server after the view loads; the chat menu needs it.
+        assertTrue(FxTestSupport.waitFor(() -> containsText(root(), "bich_tran")));
     }
 
     private void clickRail(int index) throws Exception {

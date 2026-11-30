@@ -1,0 +1,261 @@
+package com.chatapp.user.net;
+
+import com.chatapp.user.api.ChatApi;
+import com.chatapp.user.api.ChatApi.ChatMessage;
+import com.chatapp.user.api.ChatApi.Conversation;
+import com.chatapp.user.api.ChatApi.ConversationPage;
+import com.chatapp.user.api.ChatApi.HistoryRequest;
+import com.chatapp.user.api.ChatApi.History;
+import com.chatapp.user.api.ChatApi.MarkRead;
+import com.chatapp.user.api.ChatApi.MessageNew;
+import com.chatapp.user.api.ChatApi.OpenRequest;
+import com.chatapp.user.api.ChatApi.Opened;
+import com.chatapp.user.api.ChatApi.PublicUser;
+import com.chatapp.user.api.ChatApi.ReadState;
+import com.chatapp.user.api.ChatApi.SendRequest;
+import com.chatapp.user.api.ChatApi.Sent;
+import com.chatapp.user.api.ChatRules;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Mock answers for the 1-1 chat commands, seen from {@code an_nguyen}. Conversations follow the V1 sample list;
+ * people and blocks come from {@link MockFriends}, so blocking in S06 also blocks the chat (BR-06).
+ * {@code MOCK_RECEIVE} exists only here: it plays the other person sending me a message, then pushes
+ * {@code MESSAGE_NEW}, which the real server does when someone else sends. Changes live only while the app runs.
+ */
+public final class MockChat {
+
+    /** Payload of the mock-only {@code MOCK_RECEIVE} command. */
+    public record Receive(long peerUserId, String text) {
+    }
+
+    /** {@code peer == null} for a group; groups keep only the list data, their text is encrypted. */
+    private static final class Conv {
+        final long id;
+        final Long peer;
+        final String groupName;
+        final int memberCount;
+        final Instant createdAt;
+        final List<ChatMessage> messages = new ArrayList<>();
+        long lastRead;
+        Instant groupLastAt;
+        long groupUnread;
+
+        Conv(long id, Long peer, String groupName, int memberCount, Instant createdAt) {
+            this.id = id;
+            this.peer = peer;
+            this.groupName = groupName;
+            this.memberCount = memberCount;
+            this.createdAt = createdAt;
+        }
+    }
+
+    // Handlers all run on the mock's single thread, so plain collections are enough.
+    private final Map<Long, Conv> conversations = new LinkedHashMap<>();
+    private final MockFriends people;
+    private final PublicUser me;
+    private long nextMessageId = 500;
+
+    private MockChat(MockFriends people) {
+        this.people = people;
+        this.me = publicUser(people.idOf("an_nguyen"));
+        Instant now = Instant.now();
+
+        Conv bich = privateChat("bich_tran", now.minus(Duration.ofDays(30)));
+        Instant old = now.minus(Duration.ofDays(2)).minus(Duration.ofMinutes(10L * 54));
+        for (int i = 1; i <= 54; i++) {
+            add(bich, i % 2 == 0, "Tin nhắn cũ số " + i, old.plus(Duration.ofMinutes(10L * i)));
+        }
+        add(bich, false, "Chào An, phần màn hình đăng nhập xong chưa?", now.minus(Duration.ofMinutes(300)));
+        add(bich, true, "Xong rồi, mình đang chỉnh lại giao diện phần đăng ký.", now.minus(Duration.ofMinutes(298)));
+        add(bich, false, "Ok, nhớ thêm thông báo lỗi khi trùng tên đăng nhập nhé.", now.minus(Duration.ofMinutes(297)));
+        add(bich, true, "Đã thêm. Màn hình quên mật khẩu cũng có rồi.", now.minus(Duration.ofMinutes(292)));
+        add(bich, false, "Tối nay mình ghép giao diện với socket server được không?", now.minus(Duration.ofMinutes(8)));
+        add(bich, false, "Mình đẩy code lên nhánh feature/socket-client rồi.", now.minus(Duration.ofMinutes(5)));
+        readAll(bich);
+
+        group("Đồ án Java", 4, now.minus(Duration.ofHours(1)), 3);
+
+        Conv ly = privateChat("camly_le", now.minus(Duration.ofDays(10)));
+        add(ly, true, "Mai nhóm mình họp nhé.", now.minus(Duration.ofHours(4)));
+        readAll(ly);
+        add(ly, false, "Chào An, mình là Ly nè.", now.minus(Duration.ofHours(3)).minus(Duration.ofMinutes(5)));
+        add(ly, false, "Bạn gửi giúp mình tài liệu đồ án với", now.minus(Duration.ofHours(3)));
+
+        Conv dung = privateChat("dung_pham", now.minus(Duration.ofDays(20)));
+        add(dung, false, "Báo cáo phần CSDL xong chưa bạn?", now.minus(Duration.ofDays(1)).minus(Duration.ofMinutes(30)));
+        add(dung, true, "Mai gửi bạn bản báo cáo nhé", now.minus(Duration.ofDays(1)));
+        readAll(dung);
+
+        Conv hoa = privateChat("hoa_nguyen", now.minus(Duration.ofDays(3)));
+        add(hoa, false, "Chào bạn, cho mình hỏi lịch nộp đồ án Java với", now.minus(Duration.ofDays(3)));
+
+        Conv kevin = privateChat("kevin_tran", now.minus(Duration.ofDays(4)));
+        add(kevin, false, "Nhận code hộ đồ án giá rẻ, inbox ngay", now.minus(Duration.ofDays(4)));
+        readAll(kevin);
+
+        // Hùng blocked me after this chat: the history stays, but neither side can send (BR-06).
+        Conv hung = privateChat("hung_nguyen", now.minus(Duration.ofDays(6)));
+        add(hung, true, "Hùng ơi, mai bạn có lên lớp không?", now.minus(Duration.ofDays(5)).minus(Duration.ofMinutes(20)));
+        add(hung, false, "Có nha", now.minus(Duration.ofDays(5)));
+        readAll(hung);
+
+        group("CLB Guitar K22", 12, now.minus(Duration.ofDays(6)), 5);
+    }
+
+    public static void install(MockServerConnection mock, MockFriends people) {
+        new MockChat(people).register(mock);
+    }
+
+    private void register(MockServerConnection mock) {
+        mock.handle("GET_CONVERSATIONS", payload -> {
+            List<Conversation> items = conversations.values().stream()
+                    .sorted(Comparator.comparing(this::lastAt).thenComparing(c -> c.id).reversed())
+                    .map(this::view)
+                    .toList();
+            return new ConversationPage(items, 1, ChatApi.PAGE_SIZE, items.size());
+        });
+        mock.handle("OPEN_CONVERSATION", payload -> {
+            long peer = ((OpenRequest) payload).peerUserId();
+            Conv existing = privateWith(peer);
+            if (existing != null) {
+                return new Opened(view(existing), false);
+            }
+            if (!people.findable(peer)) {
+                throw new ServerException("NOT_FOUND", "user");
+            }
+            if (blocked(peer)) {
+                throw new ServerException("BLOCKED", "blocked");
+            }
+            return new Opened(view(newPrivate(peer, Instant.now())), true);
+        });
+        mock.handle("LOAD_HISTORY", payload -> {
+            HistoryRequest request = (HistoryRequest) payload;
+            Conv c = conversation(request.conversationId());
+            List<ChatMessage> older = c.messages.stream()
+                    .filter(m -> request.beforeMessageId() == null || m.messageId() < request.beforeMessageId())
+                    .sorted(Comparator.comparingLong(ChatMessage::messageId).reversed())
+                    .toList();
+            int limit = Math.min(Math.max(request.limit(), 1), ChatApi.PAGE_SIZE);
+            List<ChatMessage> page = older.subList(0, Math.min(limit, older.size()));
+            Long next = older.size() > page.size() ? page.get(page.size() - 1).messageId() : null;
+            return new History(page, next, unread(c));
+        });
+        mock.handle("SEND_MESSAGE", payload -> {
+            SendRequest request = (SendRequest) payload;
+            Conv c = conversation(request.conversationId());
+            if (c.peer == null || ChatRules.textError(request.text()) != null) {
+                throw new ServerException("VALIDATION", "text");
+            }
+            if (blocked(c.peer)) {
+                throw new ServerException("BLOCKED", "blocked");
+            }
+            ChatMessage message = add(c, true, request.text(), Instant.now());
+            c.lastRead = message.messageId();
+            return new Sent(message);
+        });
+        mock.handle("MARK_READ", payload -> {
+            MarkRead request = (MarkRead) payload;
+            Conv c = conversation(request.conversationId());
+            if (c.messages.stream().noneMatch(m -> m.messageId() == request.messageId())) {
+                throw new ServerException("NOT_FOUND", "message");
+            }
+            c.lastRead = Math.max(c.lastRead, request.messageId());
+            return new ReadState(c.lastRead, unread(c));
+        });
+        mock.handle("MOCK_RECEIVE", payload -> {
+            Receive receive = (Receive) payload;
+            if (blocked(receive.peerUserId())) {
+                throw new ServerException("BLOCKED", "blocked");
+            }
+            Conv c = privateWith(receive.peerUserId());
+            if (c == null) {
+                c = newPrivate(receive.peerUserId(), Instant.now());
+            }
+            mock.push("MESSAGE_NEW", new MessageNew(add(c, false, receive.text(), Instant.now())));
+            return null;
+        });
+    }
+
+    private Conversation view(Conv c) {
+        ChatMessage last = c.messages.isEmpty() ? null : c.messages.get(c.messages.size() - 1);
+        if (c.peer == null) {
+            return new Conversation(c.id, ChatApi.GROUP, null, c.createdAt, null, c.groupLastAt, null,
+                    c.groupUnread, false, false, false, c.groupName, c.memberCount);
+        }
+        boolean blockedByMe = people.blockedByMe(c.peer);
+        boolean peerWrote = c.messages.stream().anyMatch(m -> m.sender().userId() == c.peer);
+        return new Conversation(c.id, ChatApi.PRIVATE, publicUser(c.peer), c.createdAt,
+                last == null ? null : last.messageId(), last == null ? null : last.sentAt(),
+                last == null ? null : last.text(), unread(c), !blocked(c.peer), blockedByMe, peerWrote, null, null);
+    }
+
+    private Instant lastAt(Conv c) {
+        if (c.peer == null) {
+            return c.groupLastAt;
+        }
+        return c.messages.isEmpty() ? c.createdAt : c.messages.get(c.messages.size() - 1).sentAt();
+    }
+
+    private long unread(Conv c) {
+        return c.peer == null ? c.groupUnread
+                : c.messages.stream().filter(m -> m.messageId() > c.lastRead && m.sender().userId() == c.peer).count();
+    }
+
+    /** BR-06: a block in either direction stops 1-1 messages both ways. */
+    private boolean blocked(long peer) {
+        return people.blockedByMe(peer) || people.blockedMe(peer);
+    }
+
+    private Conv conversation(long id) {
+        Conv c = conversations.get(id);
+        if (c == null) {
+            throw new ServerException("NOT_FOUND", "conversation");
+        }
+        return c;
+    }
+
+    private Conv privateWith(long peer) {
+        return conversations.values().stream().filter(c -> c.peer != null && c.peer == peer).findFirst().orElse(null);
+    }
+
+    private Conv privateChat(String username, Instant createdAt) {
+        return newPrivate(people.idOf(username), createdAt);
+    }
+
+    private Conv newPrivate(long peer, Instant createdAt) {
+        Conv c = new Conv(300L + conversations.size(), peer, null, 0, createdAt);
+        conversations.put(c.id, c);
+        return c;
+    }
+
+    private void group(String name, int memberCount, Instant lastAt, long unread) {
+        Conv c = new Conv(300L + conversations.size(), null, name, memberCount, lastAt.minus(Duration.ofDays(15)));
+        c.groupLastAt = lastAt;
+        c.groupUnread = unread;
+        conversations.put(c.id, c);
+    }
+
+    private ChatMessage add(Conv c, boolean mine, String text, Instant sentAt) {
+        PublicUser sender = mine ? me : publicUser(c.peer);
+        ChatMessage message = new ChatMessage(nextMessageId++, c.id, ChatApi.PRIVATE, sender, sentAt, text);
+        c.messages.add(message);
+        return message;
+    }
+
+    private static void readAll(Conv c) {
+        c.lastRead = c.messages.get(c.messages.size() - 1).messageId();
+    }
+
+    private PublicUser publicUser(long id) {
+        MockFriends.User u = people.user(id);
+        return new PublicUser(u.id(), u.username(), u.fullName());
+    }
+}
