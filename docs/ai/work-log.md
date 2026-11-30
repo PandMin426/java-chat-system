@@ -533,6 +533,10 @@ Trang
 [30/11/2026 16:50] | NOTE | use-case-sync | PR #10 comment 7273477971 updated: item 1 lists ADMIN_ONLINE_USERS as a new command for protocol.md batch 2; LOGIN/SD2 bullet; header names the two baseline files
 [30/11/2026 16:50] | SESSION_END | use-case-sync | Roadmap and Claude Doc consistent with each other; use case and PR #10 comment follow them; protocol.md (Minh) still has to apply the PR #10 points
 
+[30/11/2026 16:56] | SESSION_START | use-case-sync | Final check of the PR #10 review comment against the roadmap + Claude Doc baseline
+[30/11/2026 16:56] | NOTE | use-case-sync | PR #10 comment 7273477971 final: repo UC numbers replaced by use-case names (they clash with Claude Doc UC01-UC31), RESET_PASSWORD error code VALIDATION for missing or locked account, error.field flagged as a change to the baseline error = {code, message} pending Minh, reply-shape bullet points to roadmap + Doc section 4, chat-1-1-ui added to merge note
+[30/11/2026 16:56] | SESSION_END | use-case-sync | PR #10 comment final; only open baseline change is error.field if Minh agrees
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
