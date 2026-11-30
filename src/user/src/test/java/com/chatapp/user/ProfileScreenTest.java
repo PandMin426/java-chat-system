@@ -10,6 +10,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -27,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** S09 Hồ sơ on the mock server (UC-05, UC-06). Each test starts from fresh mock accounts. */
+/** S09 Hồ sơ and the D9 reminder on the mock server (UC-05, UC-06). Each test starts from fresh mock accounts. */
 class ProfileScreenTest {
 
     private static final int INFO = 0;
@@ -235,6 +236,54 @@ class ProfileScreenTest {
         assertTrue(FxTestSupport.waitFor(() -> !AppSession.currentUser().mustChangePassword()));
     }
 
+    @Test
+    void reminderIsHiddenWhenThePasswordNeedNotChange() throws Exception {
+        showProfile("an_nguyen");
+
+        FxTestSupport.onFx(() -> {
+            assertFalse(reminder().isVisible());
+            assertFalse(reminder().isManaged());
+            return null;
+        });
+    }
+
+    @Test
+    void reminderLinkOpensThePasswordTab() throws Exception {
+        showProfile("reset_demo");
+
+        FxTestSupport.onFx(() -> {
+            assertTrue(reminder().isVisible());
+            assertTrue(labelShown("Mật khẩu của bạn vừa được đặt lại. Hãy đổi mật khẩu mới.", reminder()));
+            assertEquals(INFO, tabs().getSelectionModel().getSelectedIndex());
+            ((ButtonBase) reminder().lookup(".hyperlink")).fire();
+            assertEquals(PASSWORD, tabs().getSelectionModel().getSelectedIndex());
+            assertTrue(((ToggleButton) stage.getScene().getRoot().lookup("#profileButton")).isSelected());
+            return null;
+        });
+    }
+
+    @Test
+    void reminderGoesAwayAfterThePasswordChangeAndStaysAway() throws Exception {
+        showProfile("reset_demo");
+
+        FxTestSupport.onFx(() -> {
+            ((ButtonBase) reminder().lookup(".hyperlink")).fire();
+            typePasswords("matkhau123", "matkhau456", "matkhau456");
+            button(PASSWORD, "Đổi mật khẩu").fire();
+            return null;
+        });
+
+        assertTrue(FxTestSupport.waitFor(() -> !reminder().isVisible()));
+        FxTestSupport.onFx(() -> {
+            Navigator.showMain("FriendsView");
+            assertFalse(reminder().isVisible());
+            // A main window built again (as after the next screen switch from S01) reads the cleared flag too.
+            stage.getScene().setRoot(Navigator.buildMain("ProfileView"));
+            assertFalse(reminder().isVisible());
+            return null;
+        });
+    }
+
     /** Logs in through the API (as S01 does) and opens S09 in the main window. */
     private void showProfile(String username) throws Exception {
         AppSession.setCurrentUser(AuthApi.login(username, "matkhau123").get(2, TimeUnit.SECONDS).profile());
@@ -276,6 +325,15 @@ class ProfileScreenTest {
     private String shownText(int tab, String id) {
         Label label = (Label) node(tab, id);
         return label.isVisible() ? label.getText() : null;
+    }
+
+    /** The D9 bar on top of the main window. */
+    private Node reminder() {
+        return stage.getScene().getRoot().lookup("#passwordReminder");
+    }
+
+    private static boolean labelShown(String text, Node parent) {
+        return parent.lookupAll(".label").stream().anyMatch(n -> text.equals(((Label) n).getText()));
     }
 
     private Label label(String id) {

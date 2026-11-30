@@ -642,6 +642,18 @@ Trang
 [30/11/2026 20:18] | FILE_MODIFIED | auth-ui | docs/frontend/ai/auth-ui/auth-ui.md (round 2 S09 sections), plan.md (criteria R2-1, R2-2 PASS)
 [30/11/2026 20:18] | COMMIT_REMINDER | auth-ui | Asked user to commit S09 before the banner: feat(auth-ui): wire profile screen S09 to UPDATE_PROFILE and CHANGE_PASSWORD on the mock server
 
+[30/11/2026 20:20] | CODE_START | auth-ui | Step R2-3: banner D9 (MainView.fxml, MainController, Navigator.refreshPasswordReminder, ProfileController.selectPasswordTab); S09 committed by user as 3905288 and pushed to origin/feature/auth-ui-2
+
+[30/11/2026 20:23] | FILE_MODIFIED | auth-ui | view/MainView.fxml (banner text for email and admin reset, link #onChangePassword), controller/MainController.java (initialize/refreshPasswordReminder, onChangePassword opens S09 on the password tab), Navigator.java (refreshPasswordReminder), controller/ProfileController.java (selectPasswordTab, refresh banner after a change)
+[30/11/2026 20:23] | FILE_MODIFIED | auth-ui | src/user/src/test/java/com/chatapp/user/ProfileScreenTest.java - 3 banner tests (12 total)
+[30/11/2026 20:23] | PLAN_UPDATED | auth-ui | ITERATION 3 - banner link handled by MainController.onChangePassword() instead of Navigator.showPasswordChange(), because the link is in MainView.fxml; behaviour unchanged
+[30/11/2026 20:23] | VERIFIED | auth-ui | Step R2-3: ./mvnw -q -o clean verify exit 0 (ProfileScreenTest 12/12, all other user/common/admin tests pass); mutation check: without Navigator.refreshPasswordReminder() the banner test fails, code restored (criteria R2-3, R2-4 PASS)
+[30/11/2026 20:23] | VERIFIED | auth-ui | Probe screenshots of the banner (S04 as reset_demo, password tab after the link, bar gone after the change) look right; probe deleted, not committed (criterion R2-5 PASS)
+[30/11/2026 20:23] | CODE_DONE | auth-ui | Round 2 finished on the mock: S09 and banner D9
+[30/11/2026 20:23] | DOC_CREATED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md for the banner; plan.md status DONE for round 2
+[30/11/2026 20:23] | COMMIT_REMINDER | auth-ui | Asked user to commit the banner separately: feat(auth-ui): show the D9 password reminder banner and open S09 on the password tab
+[30/11/2026 20:23] | SESSION_END | auth-ui | auth-ui round 2 done on feature/auth-ui-2 (stacked on chat-1-1-ui): S09 committed as 3905288, banner waiting for the user's commit; Minh to answer the CHANGE_PASSWORD error fields on PR #10; next round: S03 (02/12)
+
 <!-- APPEND NEW ENTRIES -->
 
 ---

@@ -5,7 +5,7 @@
 | Feature name | `auth-ui` |
 | Created | 29/11/2026 |
 | Owner(s) | Trang (TM2) |
-| Status | `IN_PROGRESS` (round 2, see [ITERATION 2 - 30/11]) |
+| Status | `DONE` (round 2, see [ITERATION 2 - 30/11]; round 3 S03 on 02/12) |
 | Plan approved by user | Round 1: YES (29/11/2026) · Round 2: YES (30/11/2026) |
 
 ---
@@ -245,9 +245,15 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 |---|---|---|---|
 | R2-1 | API + mock behave as in Step R2-1 | `AuthApiTest`, `AuthRulesTest` pass | PASS (15/15, 6/6) |
 | R2-2 | S09 shows, saves, undoes and changes the password as in 2b | `ProfileScreenTest` S09 cases pass | PASS (9/9) |
-| R2-3 | Banner shows only with the flag, opens the password tab, disappears after the change | `ProfileScreenTest` banner cases pass | NOT RUN |
-| R2-4 | Whole project builds, all old tests pass | `./mvnw -q -o verify` exits 0 | PASS after S09; rerun after the banner |
-| R2-5 | Screens look as in 2b | Probe screenshots | S09: PASS; banner: NOT RUN |
+| R2-3 | Banner shows only with the flag, opens the password tab, disappears after the change | `ProfileScreenTest` banner cases pass | PASS (3/3; mutation check: without the refresh call the 'goes away' test fails) |
+| R2-4 | Whole project builds, all old tests pass | `./mvnw -q -o verify` exits 0 | PASS (`clean verify` after S09 and after the banner) |
+| R2-5 | Screens look as in 2b | Probe screenshots | PASS (S09: 7 screenshots; banner: on S04, link to the password tab, gone after the change) |
+
+## [ITERATION 3 - 30/11]
+**Reason for change:** while coding Step R2-3, `Navigator.showPasswordChange()` turned out unnecessary: the banner link lives in `MainView.fxml`, so its handler is already in `MainController`.
+**Old approach:** link → `Navigator.showPasswordChange()`.
+**New approach:** link → `MainController.onChangePassword()`, which loads S09, calls `ProfileController.selectPasswordTab()` and selects the profile rail button (same pattern as `showChat`). `Navigator` only gets `refreshPasswordReminder()`.
+**Impact:** one method less in `Navigator`; behaviour and criteria in 2h unchanged.
 
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
@@ -257,9 +263,9 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 
 | Field | Value |
 |---|---|
-| Completion date | 29/11/2026 |
-| Commit message to use | `feat(auth-ui): wire login, register and logout screens to AuthApi on the mock server` |
-| Notes | Round 1 done on the mock: S01, S02, logout, FORCE_LOGOUT and lost connection. Not done: S09/D9 (round 2), S03 (round 3), real server. |
+| Completion date | Round 1: 29/11/2026 · Round 2: 30/11/2026 |
+| Commit message to use | Round 1: `feat(auth-ui): wire login, register and logout screens to AuthApi on the mock server` · Round 2: `feat(auth-ui): wire profile screen S09 to UPDATE_PROFILE and CHANGE_PASSWORD on the mock server`, then `feat(auth-ui): show the D9 password reminder banner and open S09 on the password tab` |
+| Notes | Round 1 done on the mock: S01, S02, logout, FORCE_LOGOUT and lost connection. Round 2 done on the mock: S09 (profile, password change) and banner D9. Not done: S03 (round 3, 02/12), real server, `CHANGE_PASSWORD` error fields to confirm with Minh (PR #10). |
 
 Do NOT write a commit hash here. This file is part of the commit itself, so the hash does not exist yet when the file is written.
 

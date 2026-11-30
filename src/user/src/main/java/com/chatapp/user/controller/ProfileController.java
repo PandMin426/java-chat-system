@@ -3,6 +3,7 @@ package com.chatapp.user.controller;
 import com.chatapp.common.DateFields;
 import com.chatapp.common.GenderFields;
 import com.chatapp.user.AppSession;
+import com.chatapp.user.Navigator;
 import com.chatapp.user.api.AuthApi;
 import com.chatapp.user.api.AuthApi.ChangePasswordRequest;
 import com.chatapp.user.api.AuthApi.Profile;
@@ -18,6 +19,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 
@@ -31,6 +33,8 @@ public class ProfileController {
 
     @FXML
     private TabPane tabs;
+    @FXML
+    private Tab passwordTab;
     @FXML
     private Label avatarLabel;
     @FXML
@@ -86,6 +90,11 @@ public class ProfileController {
         if (user != null) {
             fill(user);
         }
+    }
+
+    /** Opened from the D9 banner: start on the Đổi mật khẩu tab. */
+    public void selectPasswordTab() {
+        tabs.getSelectionModel().select(passwordTab);
     }
 
     /** UC-05: checks the fields, saves, then shows the saved values and "Đã lưu thay đổi.". */
@@ -166,6 +175,7 @@ public class ProfileController {
                         AppSession.setCurrentUser(new Profile(p.userId(), p.username(), p.fullName(), p.email(),
                                 p.address(), p.birthDate(), p.gender(), p.createdAt(), false));
                     }
+                    Navigator.refreshPasswordReminder();
                 }));
     }
 
