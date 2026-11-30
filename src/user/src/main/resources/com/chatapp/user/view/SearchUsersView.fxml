@@ -19,10 +19,11 @@
     </HBox>
     <HBox styleClass="toolbar">
         <StackPane styleClass="search" alignment="CENTER_LEFT" prefWidth="480">
-            <TextField text="nguyễn" promptText="Tên đăng nhập hoặc họ tên (gõ đúng dấu)"/>
+            <TextField fx:id="queryField" promptText="Tên đăng nhập hoặc họ tên (gõ đúng dấu), rồi nhấn Enter"/>
             <FontIcon iconLiteral="fth-search" translateX="10" mouseTransparent="true"/>
         </StackPane>
-        <Label text="4 kết quả" styleClass="small,muted"/>
+        <Label fx:id="countLabel" styleClass="small,muted"/>
+        <Label fx:id="messageLabel" styleClass="small,muted" wrapText="true"/>
     </HBox>
     <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
         <VBox fx:id="resultBox" styleClass="row-list,border-top"/>

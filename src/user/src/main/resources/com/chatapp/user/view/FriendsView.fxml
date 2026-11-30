@@ -18,7 +18,7 @@
     <HBox styleClass="page-head">
         <VBox spacing="4">
             <Label text="Bạn bè" styleClass="h1"/>
-            <Label text="7 bạn · 4 đang online · 3 lời mời đang chờ" styleClass="small,muted"/>
+            <Label fx:id="summaryLabel" styleClass="small,muted"/>
         </VBox>
         <Region HBox.hgrow="ALWAYS"/>
         <Button text="Tìm người để kết bạn" styleClass="primary" onAction="#onFindPeople">
@@ -27,21 +27,22 @@
     </HBox>
     <HBox styleClass="toolbar">
         <StackPane styleClass="search" alignment="CENTER_LEFT" prefWidth="320">
-            <TextField promptText="Lọc theo tên đăng nhập hoặc họ tên" styleClass="sm"/>
+            <TextField fx:id="filterField" promptText="Lọc theo tên đăng nhập hoặc họ tên" styleClass="sm"/>
             <FontIcon iconLiteral="fth-search" translateX="10" mouseTransparent="true"/>
         </StackPane>
+        <Label fx:id="errorLabel" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
     </HBox>
     <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
-        <Tab text="Tất cả · 7">
+        <Tab fx:id="allTab" text="Tất cả">
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER"><VBox fx:id="allBox" styleClass="row-list"/></ScrollPane>
         </Tab>
-        <Tab text="Đang online · 4">
+        <Tab fx:id="onlineTab" text="Đang online">
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER"><VBox fx:id="onlineBox" styleClass="row-list"/></ScrollPane>
         </Tab>
-        <Tab text="Lời mời · 3">
+        <Tab fx:id="requestTab" text="Lời mời">
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER"><VBox fx:id="requestBox" styleClass="row-list"/></ScrollPane>
         </Tab>
-        <Tab text="Đã chặn · 1">
+        <Tab fx:id="blockedTab" text="Đã chặn">
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER"><VBox fx:id="blockedBox" styleClass="row-list"/></ScrollPane>
         </Tab>
     </TabPane>

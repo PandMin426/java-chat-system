@@ -547,6 +547,36 @@ Trang
 [29/11/2026 20:03] | COMMIT_REMINDER | auth-ui | Commit made for user: feat(auth-ui): wire login, register and logout screens to AuthApi on the mock server
 [29/11/2026 20:03] | SESSION_END | auth-ui | auth-ui round 1 done on feature/auth-ui (stacked on feature/socket-client), pushed without PR; next: friend-ui
 
+[29/11/2026 20:21] | SESSION_START | friend-ui | Start friend-ui (S06 4 tabs, S07, D05) on branch feature/friend-ui created from feature/auth-ui; protocol round 1 from Minh still pending, work on MockServerConnection
+[29/11/2026 20:21] | PLAN_CREATED | friend-ui | Created docs/frontend/ai/friend-ui/plan.md - FriendApi + FriendRules + MockFriends from SampleData, offPush on ServerConnection, ConfirmController runs an action, S06/S07 wired, reload lists after each action
+[29/11/2026 20:21] | QUESTION | friend-ui | Asked user: no cancel-request command in protocol round 1; plan uses temporary FRIEND_REQUEST_CANCEL {userId} to raise with Minh; plus assumptions 1-8 in plan.md section 4
+
+### [30/11/2026]
+
+[30/11/2026 14:40] | PLAN_APPROVED | friend-ui | User approved the plan, including temporary FRIEND_REQUEST_CANCEL {userId} (to raise with Minh); assumptions 1-8 confirmed
+[30/11/2026 14:40] | CODE_START | friend-ui | Start Step 1: FriendRules, FriendApi, MockFriends, offPush
+
+[30/11/2026 14:52] | FILE_CREATED | friend-ui | src/user/src/main/java/com/chatapp/user/api/FriendApi.java, api/FriendRules.java, net/MockFriends.java
+[30/11/2026 14:52] | FILE_MODIFIED | friend-ui | net/ServerConnection.java + net/MockServerConnection.java - offPush; AppSession.java - install MockFriends
+[30/11/2026 14:52] | VERIFIED | friend-ui | Step 1: FriendRulesTest 4/4, FriendApiTest 8/8, MockServerConnectionTest 6/6 pass
+[30/11/2026 14:52] | FILE_MODIFIED | friend-ui | ConfirmController.java (setOnConfirm/onConfirm), ConfirmDialog.fxml (#onConfirm), Navigator.java (buildConfirm/openConfirm with Runnable), ChatViews.java (confirm overloads, initials)
+[30/11/2026 14:52] | FILE_MODIFIED | friend-ui | FriendsController.java, FriendsView.fxml - real S06; SearchUsersController.java, SearchUsersView.fxml - real S07
+[30/11/2026 14:52] | DECISION | friend-ui | Relation.BLOCKED added so S07 shows people I blocked with a badge and no buttons (D18 one-way search, UC-09); S07 searches on Enter only because focus-lost search redrew rows under the click
+[30/11/2026 14:52] | BUG_FOUND | friend-ui | FxmlLoadTest/ScreenshotTool load S06 without a session -> AppSession is not open; S06/S07 checks in NavigationTest would depend on test order because the class shares one mock session
+[30/11/2026 14:52] | BUG_FIXED | friend-ui | FxTestSupport.openMockSession() used by FxmlLoadTest and ScreenshotTool; screen checks moved to new FriendScreensTest with a fresh session per test
+[30/11/2026 14:52] | PLAN_UPDATED | friend-ui | ITERATION 1 - Relation.BLOCKED, Enter-only search, FriendScreensTest, FxmlLoadTest/ScreenshotTool session, ChatViews.initials; SampleData unchanged
+[30/11/2026 14:52] | FILE_CREATED | friend-ui | src/user/src/test/java/com/chatapp/user/FriendScreensTest.java; FILE_MODIFIED FxmlLoadTest.java (openMockSession, waitFor), NavigationTest.java (spam test waits for S06 rows), ScreenshotTool.java (mock session)
+[30/11/2026 14:52] | BUG_FOUND | friend-ui | FriendScreensTest compiled with results().size() on a Node (IDE reported it; Maven run showed 'Unresolved compilation problem')
+[30/11/2026 14:52] | BUG_FIXED | friend-ui | Use names(results()).size()
+[30/11/2026 14:52] | CODE_DONE | friend-ui | friend-ui finished on the mock
+[30/11/2026 14:52] | VERIFIED | friend-ui | ./mvnw -q -o verify exit 0: FriendScreensTest 8/8, FriendApiTest 8/8, FriendRulesTest 4/4, MockServerConnectionTest 6/6, AuthApiTest 10, FxmlLoadTest 21, NavigationTest 8, common and admin tests pass (criteria 1-5 PASS)
+[30/11/2026 14:52] | VERIFIED | friend-ui | Mutation check: with the 3 offPush calls commented out the leak test fails (expected 1 but was 4); code restored
+[30/11/2026 14:52] | VERIFIED | friend-ui | Temporary probe screenshots of S06 (all, requests, no match), S07 'nguyễn', D05 look right; probe deleted, not committed (criterion 6 PASS)
+[30/11/2026 14:52] | NOTE | friend-ui | MainView.fxml rail badge on Bạn bè is still the V1 sample '3'; ChatController online strip still uses SampleData.ONLINE_FRIENDS - not changed, belongs to chat-1-1-ui / later
+[30/11/2026 14:52] | DOC_CREATED | friend-ui | Created docs/frontend/ai/friend-ui/friend-ui.md; plan.md status DONE
+[30/11/2026 14:52] | COMMIT_REMINDER | friend-ui | Commit made for user: feat(friend-ui): wire friends, user search and block confirmation to FriendApi on the mock server
+[30/11/2026 14:52] | SESSION_END | friend-ui | friend-ui done on feature/friend-ui (stacked on feature/auth-ui), pushed without PR; raise FRIEND_REQUEST_CANCEL with Minh; next: chat-1-1-ui
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -572,6 +602,7 @@ Trang
 | socket-client | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | auth (→ tách thành auth-server / auth-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
+| friend-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |

@@ -1,75 +1,134 @@
 package com.chatapp.user.controller;
 
 import com.chatapp.user.Navigator;
-import com.chatapp.user.sample.SampleData;
-import com.chatapp.user.sample.SampleData.SearchUser;
+import com.chatapp.user.api.FriendApi;
+import com.chatapp.user.api.FriendApi.Relation;
+import com.chatapp.user.api.FriendApi.SearchResult;
+import com.chatapp.user.api.FriendRules;
+import com.chatapp.user.net.ErrorText;
+import com.chatapp.user.net.ServerException;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-/** S07 Tìm người dùng. V1: sample results for the query "nguyễn"; the relation button toggles locally. */
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
+
+/**
+ * S07 Tìm người dùng (UC-08, UC-09). Enter sends {@code SEARCH_USERS}; each result gets the button of its relation,
+ * and a button that succeeds redraws only its own row with the new relation.
+ */
 public class SearchUsersController {
 
+    @FXML
+    private TextField queryField;
+    @FXML
+    private Label countLabel;
+    @FXML
+    private Label messageLabel;
     @FXML
     private VBox resultBox;
 
     @FXML
     private void initialize() {
-        for (SearchUser u : SampleData.SEARCH_USERS) {
-            resultBox.getChildren().add(row(u));
-        }
+        queryField.setOnAction(e -> search());
     }
 
-    private Node row(SearchUser u) {
-        Label name = new Label(u.name());
+    private void search() {
+        String query = queryField.getText().trim();
+        resultBox.getChildren().clear();
+        countLabel.setText("");
+        String error = FriendRules.searchError(query);
+        if (error != null) {
+            messageLabel.setText(error);
+            return;
+        }
+        messageLabel.setText("");
+        FriendApi.search(query).whenComplete((results, failure) -> Platform.runLater(() -> {
+            if (failure != null) {
+                messageLabel.setText(ErrorText.of(failure));
+                return;
+            }
+            countLabel.setText(results.size() + " kết quả");
+            messageLabel.setText(results.isEmpty() ? "Không tìm thấy người dùng phù hợp." : "");
+            results.forEach(r -> resultBox.getChildren().add(row(r)));
+        }));
+    }
+
+    private Node row(SearchResult u) {
+        Label name = new Label(u.fullName());
         name.getStyleClass().add("strong");
         Label username = new Label(u.username());
         username.getStyleClass().addAll("mono", "small", "muted");
-        Label sub = new Label(u.sub());
-        sub.getStyleClass().addAll("small", "muted");
-        VBox text = new VBox(2, name, new HBox(0, username, sub));
+        VBox text = new VBox(2, name, username);
         HBox.setHgrow(text, Priority.ALWAYS);
-        HBox row = new HBox(12, ChatViews.avatar(u.initials(), null), text);
-        row.getChildren().addAll(actions(u));
-        // Anyone found can be messaged or put in a new group, friend or not.
-        Button chat = button("Nhắn tin", "sm");
-        chat.setOnAction(e -> Navigator.showMain("ChatView"));
-        Button group = button("Tạo nhóm", "sm");
-        group.setOnAction(e -> Navigator.openDialog("CreateGroupDialog", "Tạo nhóm chat"));
-        row.getChildren().addAll(chat, group);
+        HBox row = new HBox(12, ChatViews.avatar(ChatViews.initials(u.fullName()), null), text);
+        row.getChildren().addAll(actions(u, row));
+        // Anyone found can be messaged or put in a new group, friend or not, unless I blocked them (BR-06).
+        if (u.relation() != Relation.BLOCKED) {
+            Button chat = button("Nhắn tin", "sm");
+            chat.setOnAction(e -> Navigator.showMain("ChatView"));
+            Button group = button("Tạo nhóm", "sm");
+            group.setOnAction(e -> Navigator.openDialog("CreateGroupDialog", "Tạo nhóm chat"));
+            row.getChildren().addAll(chat, group);
+        }
         row.getStyleClass().add("person-row");
         return row;
     }
 
-    private Node[] actions(SearchUser u) {
+    private Node[] actions(SearchResult u, HBox row) {
         return switch (u.relation()) {
-            case NONE -> new Node[]{toggleRequest(false)};
-            case SENT -> new Node[]{toggleRequest(true)};
-            case INCOMING -> new Node[]{button("Từ chối", "sm"), button("Chấp nhận", "sm", "primary")};
-            case FRIEND -> {
-                Label friend = new Label("Bạn bè");
-                friend.getStyleClass().addAll("badge", "ok");
-                yield new Node[]{friend};
-            }
+            case NONE -> new Node[]{action("Kết bạn", () -> FriendApi.sendRequest(u.userId()), u, Relation.SENT,
+                    row, "sm", "primary")};
+            case SENT -> new Node[]{action("Đã gửi lời mời · Hủy", () -> FriendApi.cancelRequest(u.userId()), u,
+                    Relation.NONE, row, "sm", "sent")};
+            case INCOMING -> new Node[]{
+                    action("Từ chối", () -> FriendApi.respond(u.userId(), false), u, Relation.NONE, row, "sm"),
+                    action("Chấp nhận", () -> FriendApi.respond(u.userId(), true), u, Relation.FRIEND, row,
+                            "sm", "primary")};
+            case FRIEND -> new Node[]{badge("Bạn bè", "ok")};
+            case BLOCKED -> new Node[]{badge("Đã chặn", "bad")};
         };
     }
 
-    /** "Kết bạn" ↔ "Đã gửi lời mời · Hủy" (UC-09 send / cancel). */
-    private Button toggleRequest(boolean sent) {
-        Button button = button("", "sm");
-        setRequestState(button, sent);
-        button.setOnAction(e -> setRequestState(button, !button.getStyleClass().contains("sent")));
+    /** Sends the command once; on success the row is redrawn as {@code next}, on failure the reason is shown. */
+    private Button action(String text, Supplier<CompletableFuture<Void>> command, SearchResult u, Relation next,
+                          HBox row, String... classes) {
+        Button button = button(text, classes);
+        button.setOnAction(e -> {
+            button.setDisable(true);
+            command.get().whenComplete((v, failure) -> Platform.runLater(() -> {
+                if (failure != null) {
+                    button.setDisable(false);
+                    messageLabel.setText(errorText(failure));
+                    return;
+                }
+                messageLabel.setText("");
+                int index = resultBox.getChildren().indexOf(row);
+                if (index >= 0) {
+                    resultBox.getChildren().set(index,
+                            row(new SearchResult(u.userId(), u.username(), u.fullName(), next)));
+                }
+            }));
+        });
         return button;
     }
 
-    private static void setRequestState(Button button, boolean sent) {
-        button.setText(sent ? "Đã gửi lời mời · Hủy" : "Kết bạn");
-        button.getStyleClass().removeAll("primary", "sent");
-        button.getStyleClass().add(sent ? "sent" : "primary");
+    private static String errorText(Throwable failure) {
+        ServerException e = ErrorText.server(failure);
+        return e != null && "BLOCKED".equals(e.code()) ? "Không thể gửi lời mời tới người này." : ErrorText.of(failure);
+    }
+
+    private static Label badge(String text, String kind) {
+        Label badge = new Label(text);
+        badge.getStyleClass().addAll("badge", kind);
+        return badge;
     }
 
     private static Button button(String text, String... classes) {
