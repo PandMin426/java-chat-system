@@ -382,7 +382,7 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 - **Luồng chính — Gợi ý trả lời:**
   1. Người dùng bấm nút "AI" cạnh ô nhập → khung Trợ lý AI mở.
   2. Chọn "Gợi ý trả lời".
-  3. Client gửi yêu cầu tới server kèm ≤10 tin gần nhất; server gọi LLM.
+  3. Client gửi `LLM_SUGGEST` với `conversationId`. Server lấy tối đa 10 tin gần nhất mà người dùng được xem trong chat 1-1 rồi gọi LLM.
   4. Hiện 3 gợi ý; bấm 1 gợi ý → nội dung được chèn vào ô nhập (**không tự gửi**).
 - **Luồng chính — Chỉnh câu:** Người dùng gõ bản nháp → chọn "Chỉnh câu" và kiểu (Sửa chính tả / Lịch sự hơn / Ngắn gọn hơn) → hiện bản đã chỉnh so với bản gốc → "Dùng bản này" thay nội dung ô nhập.
 - **Ngoại lệ:** LLM lỗi/hết thời gian (15 giây) → "Trợ lý AI tạm thời không phản hồi". Bản nháp rỗng khi chọn "Chỉnh câu" → nút bị vô hiệu. Trợ lý AI không có trong nhóm vì mọi nhóm mã hóa đầu cuối (D29, D35) (cập nhật 20/11/2026).

@@ -537,6 +537,13 @@ Trang
 [30/11/2026 16:56] | NOTE | use-case-sync | PR #10 comment 7273477971 final: repo UC numbers replaced by use-case names (they clash with Claude Doc UC01-UC31), RESET_PASSWORD error code VALIDATION for missing or locked account, error.field flagged as a change to the baseline error = {code, message} pending Minh, reply-shape bullet points to roadmap + Doc section 4, chat-1-1-ui added to merge note
 [30/11/2026 16:56] | SESSION_END | use-case-sync | PR #10 comment final; only open baseline change is error.field if Minh agrees
 
+[30/11/2026 20:34] | SESSION_START | protocol | Read both review comments from PR #10 and compared the requested changes with the merged roadmap and use-case specification.
+[30/11/2026 20:34] | DECISION | protocol | Minh approved the optional error.field proposed by Trang for form errors, including CHANGE_PASSWORD.
+[30/11/2026 20:38] | FILE_MODIFIED | protocol | Updated docs/backend/protocol.md for the AdminApp JDBC boundary, email reset and field errors, history pagination and send retries, friend and conversation behavior, group names, LLM suggestions, and command tracking.
+[30/11/2026 20:38] | FILE_MODIFIED | protocol | Aligned the LLM suggestion flow in use-case-specification.md with the conversationId-only request and server-selected context.
+[30/11/2026 20:38] | VERIFIED | protocol | Parsed and checked all 98 JSON examples and matched the 41 command entries and nine push types to the roadmap. Runtime FlowTests are pending server implementation.
+[30/11/2026 20:38] | SESSION_END | protocol | Applied the PR #10 protocol review locally and recorded Minh's approval of error.field.
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
