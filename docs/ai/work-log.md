@@ -492,6 +492,51 @@ Trang
 [20/11/2026 20:43] | COMMIT_REMINDER | report-v1-sync | Reminded user: feat(report-v1-sync): align V1 report and analysis doc with the current project
 [20/11/2026 20:43] | SESSION_END | report-v1-sync | Report and analysis doc aligned with main 8a5016d; 4 outdated screenshots to replace by hand; no commit made
 
+### [30/11/2026]
+[30/11/2026 16:21] | SESSION_START | use-case-sync | Align docs/ai/requirements-analysis/use-case-specification.md with the agreed analysis doc (D1-D43, SD1-SD12) on branch docs/use-case-sync from main 04d7655
+[30/11/2026 16:24] | DECISION | use-case-sync | Given by user: AdminApp uses JDBC (D1); lock/delete user = AdminApp writes DB then sends ADMIN_KICK {userId, adminToken} to ChatServer and waits for ACK (D12, SD12); only ADMIN_KICK goes over the socket
+[30/11/2026 16:24] | DECISION | use-case-sync | Given by user: reply shape follows protocol.md (reply reuses the request type, {type, reqId, ok, payload | error}), not {type:"RESPONSE", data} from section 4 of the agreed doc
+[30/11/2026 16:24] | DECISION | use-case-sync | Given by user: forgot password per D9 + SD3 - email only; no account or locked -> "Email không hợp lệ"; DB written only after the mail is sent; must_change_password set and reminder after login
+[30/11/2026 16:24] | DECISION | use-case-sync | Given by user: 1-1 chat has no "Đã gửi / Đã nhận" label, only the unread count (SD6, D24)
+[30/11/2026 16:24] | PLAN_CREATED | use-case-sync | Created docs/ai/use-case-sync/plan.md - table A (25 mismatches fixed per the agreed doc), table B (6 points where use case/roadmap is newer or the doc is silent, user chooses), table C (rows checked and matching)
+[30/11/2026 16:24] | QUESTION | use-case-sync | Asked user to approve the plan and choose options for B1 unblock, B2 leave group, B3 admin Online column, B4 admin reset must_change_password, B5 clear flag after password change, B6 pending questions M7/M12/M15/M18
+[30/11/2026 16:24] | NOTE | use-case-sync | Outside scope, not changed: roadmap 02/12 says forgot password checks username + email (contradicts D9); protocol.md draft puts AdminApp on socket, RESET_PASSWORD on username + email, BLOCK_USER push only to blocker (SD5 also pushes to blocked user); agreed doc section 4 lacks UNBLOCK_USER, GET_BLOCKED, GET_GROUP_MEMBERS
+[30/11/2026 16:28] | PLAN_APPROVED | use-case-sync | User approved ("ok sửa file đi"); table B uses the recommended options B1 a, B2 b, B3 a, B4 b, B5 a, B6 a; user also asked to update the PR #10 review comment afterwards
+[30/11/2026 16:28] | CODE_START | use-case-sync | Started editing docs/ai/requirements-analysis/use-case-specification.md
+[30/11/2026 16:31] | FILE_MODIFIED | use-case-sync | docs/ai/requirements-analysis/use-case-specification.md - v0.3: K3/6.5/UC-30 AdminApp on JDBC; M22/UC-34/UC-35 ADMIN_KICK + ACK/retry; M1/UC-31 no Online column; M2/UC-34 last-admin per D33; M3/M4/SMTP actor no email from AdminApp; M6 D38 states; M21/UC-04 email only per SD3, UC-02 reminder, UC-06 clears flag; BR-06 both-way requests; BR-10/UC-23 admin-only rename; UC-12 blocked side per SD5; UC-15 SEND_MESSAGE, unread count; UC-22 name required; UC-23/24/26 no system line; UC-24 block check; UC-27 SEND_MESSAGE/MESSAGE_NEW; M20 + new UC-29 Rời nhóm (list, diagram, trace note, S05, D06); section 8 M7/M12/M15/M18 decided
+[30/11/2026 16:31] | VERIFIED | use-case-sync | Word diff read hunk by hunk against plan tables A/B (criterion 1 PASS); grep: 0 PRIVATE_MSG, GROUP_MSG, tên ghép, lâu năm nhất, dòng hệ thống, username+email; ADMIN_KICK on K3, M22, 6.5, UC-34, UC-35 (criterion 2 PASS); git diff --stat shows only the 4 planned files (criterion 3 PASS)
+[30/11/2026 16:31] | CODE_DONE | use-case-sync | Implementation finished
+[30/11/2026 16:31] | DOC_CREATED | use-case-sync | Created docs/ai/use-case-sync/use-case-sync.md; plan.md status DONE
+[30/11/2026 16:31] | COMMIT_REMINDER | use-case-sync | Commit made on the user's request as feat(use-case-sync): align use-case spec with the agreed analysis doc, authored by JuliaTrang, no co-author line; branch pushed, no PR
+[30/11/2026 16:33] | VERIFIED | use-case-sync | Commit 32876ef author JuliaTrang <hoangtrang555htm@gmail.com>, no co-author line; git ls-remote shows origin/docs/use-case-sync at 32876ef; gh pr list --head docs/use-case-sync empty (criterion 4 PASS)
+[30/11/2026 16:33] | NOTE | use-case-sync | On user request, rewrote review comment 7273477971 on PR #10 (GitHub only, no repo file): shorter, no greeting; AdminApp JDBC + ADMIN_KICK and RESET_PASSWORD {email} marked decided, reply shape marked kept, use-case notes replaced by a pointer to docs/use-case-sync
+[30/11/2026 16:33] | SESSION_END | use-case-sync | use-case-specification.md v0.3 aligned with the agreed doc (25 fixes + 6 user choices, new UC-29); branch docs/use-case-sync pushed without PR; PR #10 comment updated; roadmap 02/12 username+email line still open
+[30/11/2026 16:38] | SESSION_START | use-case-sync | Final cross-document check requested by user; user answered: forgot password = email only, keep S11 Online/Offline filter, Q7 decided (admin reset forces password change)
+[30/11/2026 16:38] | PLAN_UPDATED | use-case-sync | Iteration 1: B3 reverted (Online kept, removal was an inference from D21 + only ADMIN_KICK over socket, not a documented rule), B4 applied (Q7 decided), docs/project_roadmap.md added to the file list
+[30/11/2026 16:39] | FILE_MODIFIED | use-case-sync | use-case-specification.md - M1 and UC-31 back to v0.2 text (Online kept); UC-36 sets must_change_password (Q7); UC-02 reminder after UC-04 or UC-36
+[30/11/2026 16:39] | FILE_MODIFIED | use-case-sync | docs/project_roadmap.md - 02/12 forgot password by email only (D9); Q7 row and 02/12 'chốt Q7' line marked decided 30/11
+[30/11/2026 16:39] | VERIFIED | use-case-sync | Sweep of all docs/*.md and README on the branch: 0 PRIVATE_MSG/GROUP_MSG/tên ghép/lâu năm nhất/dòng hệ thống/'tên đăng nhập + email' in spec and roadmap; D9 email-only already in FE ui-align-decisions; git diff --stat main = 5 planned files
+[30/11/2026 16:39] | NOTE | use-case-sync | Open, not changed: S11 Online column has no data source (online is server memory only, AdminApp on JDBC, only ADMIN_KICK over socket); feature branches carry older roadmap 3e2258b with username + email on 02/12; requirements-analysis.md line 49 names PRIVATE_MSG/GROUP_MSG (history); agreed Claude Doc section 4 reply shape and missing commands, section 8 extras list; protocol draft items are in the PR #10 comment
+[30/11/2026 16:39] | NOTE | use-case-sync | PR #10 comment 7273477971: removed the closing line about the roadmap 02/12 username + email, now fixed on this branch
+[30/11/2026 16:39] | SESSION_END | use-case-sync | Spec and roadmap consistent with the user's decisions; one open question (where AdminApp gets online status); commit pushed to docs/use-case-sync, no PR
+[30/11/2026 16:45] | SESSION_START | use-case-sync | Compare the two baseline files chosen by the user and report conflicts between them
+[30/11/2026 16:45] | DECISION | global | User set the baseline: docs/project_roadmap.md (main) + agreed analysis Claude Doc (D1-D43, SD1-SD12); all other docs are checked and fixed against these two; conflicts between the two go to the user
+[30/11/2026 16:45] | QUESTION | use-case-sync | Reported roadmap vs Claude Doc conflicts for the user to decide: reply shape, admin Online source, config key names, LOGIN result, unblock/leave group as extras, missing commands in doc section 4, Gson vs Jackson, two UC numberings, admin login audit event; no file changed until answered
+[30/11/2026 16:45] | SESSION_END | use-case-sync | Conflict list delivered; waiting for the user's decisions
+[30/11/2026 16:47] | SESSION_START | use-case-sync | Apply the 9 approved fixes between roadmap and Claude Doc
+[30/11/2026 16:47] | PLAN_APPROVED | use-case-sync | User approved all 9 proposals ("ok chốt hết"); plan.md iteration 2 adds the Claude Doc to the file list
+[30/11/2026 16:47] | DECISION | use-case-sync | New AdminApp socket command ADMIN_ONLINE_USERS {adminToken} -> {userIds} feeds the S11 Online column; AdminApp socket traffic = ADMIN_KICK + ADMIN_ONLINE_USERS, everything else JDBC
+[30/11/2026 16:50] | FILE_MODIFIED | use-case-sync | docs/project_roadmap.md - integration contract: reply shape and admin socket commands; ADMIN_ONLINE_USERS in architecture (diagram width kept), KickClient, S11 row, 03/12 tasks, batch 2 list; cut-down table names the use case instead of UC-12
+[30/11/2026 16:50] | FILE_MODIFIED | use-case-sync | Claude Doc rev 177->187: section 4 reply shape, config table and D6 keys (chat.*, admin.token, llm.api-key...), UNBLOCK_USER/GET_BLOCKED/GET_GROUP_MEMBERS/ADMIN_ONLINE_USERS, D12 sentence, D42; SD2 login result + banner; SD6 unread note; SD8 key; Gson->Jackson (D2, Q9); admin login in 7.1 audit list; unblock and leave group removed from section 8
+[30/11/2026 16:50] | FILE_MODIFIED | use-case-sync | use-case-specification.md - K3, M1, 6.5, UC-31 name ADMIN_ONLINE_USERS for the Online column
+[30/11/2026 16:50] | VERIFIED | use-case-sync | Doc re-read: SD2 code block and section 8 list correct; repo docs grep: 0 server.host/Gson/llm.apiKey/llm.provider, server.port and RESPONSE only in the roadmap's own rules; schema.sql already allows LOGIN_SUCCESS
+[30/11/2026 16:50] | NOTE | use-case-sync | PR #10 comment 7273477971 updated: item 1 lists ADMIN_ONLINE_USERS as a new command for protocol.md batch 2; LOGIN/SD2 bullet; header names the two baseline files
+[30/11/2026 16:50] | SESSION_END | use-case-sync | Roadmap and Claude Doc consistent with each other; use case and PR #10 comment follow them; protocol.md (Minh) still has to apply the PR #10 points
+
+[30/11/2026 16:56] | SESSION_START | use-case-sync | Final check of the PR #10 review comment against the roadmap + Claude Doc baseline
+[30/11/2026 16:56] | NOTE | use-case-sync | PR #10 comment 7273477971 final: repo UC numbers replaced by use-case names (they clash with Claude Doc UC01-UC31), RESET_PASSWORD error code VALIDATION for missing or locked account, error.field flagged as a change to the baseline error = {code, message} pending Minh, reply-shape bullet points to roadmap + Doc section 4, chat-1-1-ui added to merge note
+[30/11/2026 16:56] | SESSION_END | use-case-sync | PR #10 comment final; only open baseline change is error.field if Minh agrees
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -536,5 +581,6 @@ Trang
 | docs-restructure | ✅ | ✅ | ✅ | ✅ | ✅ |
 | db-fe-conflict-fix | ✅ | ✅ | ✅ | ✅ | ✅ |
 | report-v1-sync | ✅ | ✅ | ✅ | ✅ | ⬜ |
+| use-case-sync | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 **database-schema current phase:** IN_PROGRESS after final documentation review; approved SQL/test sources unchanged. Recorded new-model execution on jcs_schema_test_20261119_120407_2ed14e (PostgreSQL17.11) has A48/B40/C11 SQL simulations PASS and unchanged rollback fingerprint; not rerun in review. Required V2/V4-V9 boundary/writer/committed-race acceptance remains incomplete; downstream D application/E2EE NOT RUN. Decision coverage and README/use-case/UI handoff documented. Plan/Code/Doc complete; Verified in progress; Committed unconfirmed by user despite visible Git history.
