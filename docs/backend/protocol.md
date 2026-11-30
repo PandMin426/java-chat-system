@@ -1,16 +1,16 @@
 # Hợp đồng socket Java Chat System
 
-**Phiên bản giao thức 1 · Bản để Minh và Trang tích hợp.** UserApp và AdminApp kết nối đến server Java bằng TCP với `java.net.Socket` và `java.net.ServerSocket`. Cả hai app gửi lệnh JSON. Server truy cập PostgreSQL và trả kết quả. Tài liệu này xác định dữ liệu trao đổi để frontend làm mock và backend cài handler.
+**Phiên bản giao thức 1 · Bản để Minh và Trang tích hợp.** UserApp trao đổi JSON với ChatServer qua TCP bằng `java.net.Socket` và `java.net.ServerSocket`. AdminApp truy cập PostgreSQL qua JDBC và dùng socket cho `ADMIN_KICK` và `ADMIN_ONLINE_USERS`. Tài liệu này xác định dữ liệu trao đổi để frontend làm mock và backend cài handler.
 
-Tên lệnh và push của ba đợt giữ theo [Hợp đồng tích hợp trong roadmap](../project_roadmap.md). Mục AdminApp chuyển các thao tác S10–S17 mà roadmap cũ giao cho DAO thành lệnh socket, theo yêu cầu áp dụng socket cho toàn bộ giao tiếp. `ADMIN_KICK` dùng phiên ADMIN trên socket và giữ vai trò thử lại ngắt phiên. Quy tắc nghiệp vụ lấy từ [use cases](../ai/requirements-analysis/use-case-specification.md), [thiết kế PostgreSQL](../database/design-baseline.md) và [truy vấn mẫu](../../script/queries.sql).
+Tên lệnh và push của ba đợt theo [Hợp đồng tích hợp trong roadmap](../project_roadmap.md). Quy tắc nghiệp vụ lấy từ [use cases](../ai/requirements-analysis/use-case-specification.md), [thiết kế PostgreSQL](../database/design-baseline.md) và [truy vấn mẫu](../../script/queries.sql).
 
 ## Đóng khung và phân luồng
 
 - Một frame là đúng một JSON object UTF-8 trên một dòng, kết thúc bằng LF (`\n`). Xuống dòng trong nội dung tin được escape trong chuỗi JSON. Bên nhận đọc đến LF trước khi parse. Bên gửi ghi trọn từng frame rồi flush, kể cả khi phản hồi và push cùng chờ gửi.
 - `reqId` là số nguyên dương Java `long`, tăng dần trên từng kết nối. Kết nối mới có dãy riêng. Client đối chiếu phản hồi theo `reqId`. Push có thể đến xen giữa các phản hồi, được nhận diện bằng việc không có `reqId`.
-- `type` là tên lệnh chữ hoa. Phản hồi dùng lại `type` và `reqId` của request. `payload` luôn là object, kể cả lệnh không cần đầu vào hoặc kết quả rỗng. Thành công có `ok: true` và `payload`. Thất bại có `ok: false` và `error`.
+- `type` là tên lệnh chữ hoa. Phản hồi dùng lại `type` và `reqId` của request. `payload` là object khi xuất hiện, kể cả lệnh không cần đầu vào hoặc kết quả rỗng. Phản hồi thành công có `ok: true` và `payload`. Phản hồi lỗi có `ok: false` và `error`. Client bỏ qua trường lạ ở mọi cấp của phản hồi và push.
 - Payload sai kiểu, thiếu trường bắt buộc, thừa trường hoặc có khóa JSON trùng trả `VALIDATION` nếu xác định được `type` và `reqId`. Nếu frame bị lỗi đến mức không xác định được request nào, hoặc EOF đến giữa frame, kết thúc kết nối để client xử lý các request đang chờ. Lệnh chưa biết nhưng frame còn hợp lệ trả `VALIDATION` với cùng `type` và `reqId`.
-- Đăng nhập gắn danh tính với chính socket. UserApp gọi `LOGIN`, AdminApp gọi `ADMIN_LOGIN`. `REGISTER`, `RESET_PASSWORD` và hai lệnh login dùng trước khi xác thực. `LOGOUT` dùng cho cả hai loại phiên. Các lệnh còn lại lấy người gọi, vai trò và quyền thiết bị từ phiên. `userId` trong payload, nếu có, là đối tượng thao tác.
+- UserApp dùng `LOGIN` để gắn danh tính với socket. `REGISTER`, `LOGIN` và `RESET_PASSWORD` dùng trước khi xác thực. Các lệnh UserApp còn lại, kể cả `LOGOUT`, lấy danh tính và quyền thiết bị từ phiên. AdminApp có thể gọi hai lệnh của mình trên kết nối mới bằng `adminToken` trong từng request. `userId` trong payload, nếu có, là đối tượng thao tác.
 - Khi mất kết nối, client kết thúc các request đang chờ, kết nối lại và đăng nhập. Sau đó lấy lại danh sách, lời mời và lịch sử cần thiết. Push chỉ phục vụ phiên online, dữ liệu đã lưu là nguồn để đọc bù. Không tự gửi lại lệnh thay đổi dữ liệu khi chưa biết request cũ đã thực hiện hay chưa. `reqId` dùng để ghép phản hồi trong một kết nối.
 - Một UserApp đang hoạt động cho mỗi tài khoản. Đăng nhập thành công ở kết nối mới thu hồi phiên cũ bằng `FORCE_LOGOUT` và đóng socket cũ. Khóa/xóa thu hồi phiên mục tiêu. Server kiểm tra lại trạng thái tài khoản và quyền trước thao tác có bảo vệ, kể cả khi không gửi được thông báo ngắt phiên.
 
@@ -87,27 +87,28 @@ JSON trong tài liệu được trình bày nhiều dòng để dễ đọc. Khi
 
 | Dữ liệu | Kiểu và cách dùng |
 |---|---|
-| ID, số đếm | JSON integer. ID nghiệp vụ và `reqId` là Java `long` dương. Số đếm là `long` không âm. `deviceUid` và `operationId` là chuỗi UUID. |
-| Ngày giờ | Instant ISO-8601 UTC ví dụ `2026-11-27T03:30:00Z`. `birthDate`, `from`, `to` là ngày `YYYY-MM-DD`. Ngày báo cáo dùng `Asia/Ho_Chi_Minh`, đếm từ đầu ngày `from` đến trước đầu ngày sau `to`. `from ≤ to`. |
-| Optional và null | Trường có dấu `?` trong mô tả là tùy chọn. Các trường request trong mẫu còn lại là bắt buộc. Response giữ các trường như mẫu, kể cả key có giá trị `null`. Quy tắc PATCH ghi riêng theo từng lệnh. |
-| Danh sách | `page` và `pageSize` tùy chọn, mặc định 1 và 50. Kích thước 1–50. Kết quả có `items,page,pageSize,totalItems`. Lọc trước khi đếm, trả `items: []` khi trang rỗng. Sort dạng `field,asc` hoặc `field,desc` theo whitelist mỗi lệnh, mặc định `createdAt,desc` cho các danh sách quản trị có trường đó, `reportedAt,desc` cho báo cáo spam. Dùng thêm ID để ổn định khi khóa sắp xếp chính trùng. |
-| Tin nhắn | `limit` tùy chọn, mặc định 50 và trong khoảng 1–50. `nextBeforeMessageId` là ID cuối của trang nếu còn tin cũ hơn, `null` nếu hết. Tiếp trang bằng `beforeMessageId` của đúng hội thoại hoặc đúng bộ lọc tìm kiếm. |
-| Báo cáo số lượng | `countOperator` nhận `EQ`, `LT`, `GT`. `countValue` là số nguyên không âm. Hai trường bỏ cùng nhau hoặc gửi cùng nhau. `year` là số nguyên 1–9999. |
-| Hồ sơ | `PublicUser` gồm `userId,username,fullName`. Dữ liệu hồ sơ bản thân và cho ADMIN có thêm thông tin tương ứng trong từng mẫu. `address,birthDate,gender` có thể `null`. Ghi giới tính dùng `Nam`, `Nữ`, `Khác` hoặc null. Khi đọc có thể gặp nhãn cũ đã lưu. |
-| Hội thoại | `conversationId` dùng chung cho PRIVATE và GROUP. Trường `conversationType` quyết định dạng JSON. PRIVATE có `peer` và nội dung xem trước. GROUP có `groupName,closedAt,myGroupRole,memberCount,epochStatus`, không có nội dung xem trước bằng văn bản. `lastMessageId,lastMessageAt` null nếu chưa có tin hiển thị. `myGroupRole` null nếu không còn role hiện hành. |
+| ID, số đếm | JSON integer. ID nghiệp vụ và `reqId` là Java `long` dương. Số đếm là `long` không âm. `deviceUid` là chuỗi UUID. |
+| Ngày giờ | Instant ISO-8601 UTC ví dụ `2026-11-27T03:30:00Z`. `birthDate` là ngày `YYYY-MM-DD`. |
+| Optional và null | Trường được mô tả là tùy chọn hoặc có dấu `?` có thể bỏ qua. `null` trong request tương đương bỏ qua trường tùy chọn. `UPDATE_PROFILE` áp dụng quy tắc PATCH riêng. Trường bắt buộc phải có giá trị đúng kiểu. Phản hồi giữ các trường theo hợp đồng, kể cả trường có giá trị `null`. |
+| Danh sách | `page` và `pageSize` tùy chọn, mặc định 1 và 50. Kích thước 1–50. Kết quả có `items,page,pageSize,totalItems`. Lọc trước khi đếm, trả `items: []` khi trang rỗng. Dùng thêm ID để ổn định khi khóa sắp xếp chính trùng. Với `GET_FRIENDS`, `GET_FRIEND_REQUESTS` và `GET_BLOCKED`, client cần tải thêm từng trang nếu chưa phủ `totalItems`, giữ nguyên bộ lọc và thứ tự sắp xếp. |
+| Tin nhắn | `limit` tùy chọn, mặc định 50 và trong khoảng 1–50. Dùng `nextBeforeMessageId` cho tin cũ hơn hoặc `nextAfterMessageId` trong `LOAD_HISTORY` cho tin mới hơn. Mốc cũ hơn lấy từ ID nhỏ nhất của trang, mốc mới hơn lấy từ ID lớn nhất của trang. Mốc là `null` nếu hết tin theo hướng tương ứng. Giữ nguyên hội thoại và bộ lọc khi tải tiếp. |
+| Hồ sơ | `PublicUser` gồm `userId,username,fullName`. Với tài khoản đã xóa mềm còn xuất hiện trong dữ liệu lịch sử, server giữ `userId`, trả `username: null` và `fullName: "Người dùng đã bị xóa"` (D11). Hồ sơ bản thân có thêm thông tin như trong mẫu. `address,birthDate,gender` có thể `null`. Ghi giới tính dùng `Nam`, `Nữ`, `Khác` hoặc `null`. Khi đọc có thể gặp nhãn cũ đã lưu. |
+| Hội thoại | `conversationId` dùng chung cho PRIVATE và GROUP. `conversationType` xác định dạng JSON. PRIVATE dùng `peerIsFriend` để nhận diện bạn bè hoặc hiển thị nhãn Người lạ. `peerOnline` là `true` hoặc `false` khi là bạn, `null` trong các trường hợp còn lại (D21). Client khóa ô nhập PRIVATE khi `blockedByMe: true`. Server kiểm tra hai hướng chặn khi gửi và trả `BLOCKED` với thông báo chung. GROUP có `groupName,closedAt,myGroupRole,memberCount,epochStatus,canSend` và không có nội dung xem trước bằng văn bản. `lastMessageId,lastMessageAt` là `null` nếu chưa có tin hiển thị. `myGroupRole` là `null` nếu không còn vai trò hiện hành. |
 | Tin và mã hóa nhóm | PRIVATE có `text`. GROUP có `ciphertext,payloadVersion,epochId,senderDeviceId,senderPeriodId`. `publicKey,wrappedKey,ciphertext` là Base64 chuẩn của dữ liệu byte. `keyFormatVersion,envelopeVersion,payloadVersion` là số nguyên 1–32767. Các chuỗi Base64 mẫu chỉ minh họa định dạng truyền. |
-| Trạng thái | Tài khoản `ACTIVE/LOCKED`, xóa mềm bằng `deletedAt`. Vai trò hệ thống `USER/ADMIN`. Vai trò nhóm `MEMBER/ADMIN`. Lời mời `PENDING/ACCEPTED/REJECTED/CANCELLED`. Spam `PENDING/RESOLVED/DISMISSED`. Epoch `PENDING/ACTIVE/CLOSED`. Trạng thái ngắt phiên `ACKNOWLEDGED/FAILED/UNKNOWN`. |
-| Bảo mật dữ liệu | Mật khẩu chỉ có trong request tương ứng. Không gửi bản băm, khóa riêng, khóa nhóm dạng rõ, cấu hình DB hoặc bí mật SMTP/AI trong phản hồi/push. AdminApp xem siêu dữ liệu nhóm. Server lấy sender và phạm vi khóa từ phiên hiện tại. |
+| Trạng thái | Tài khoản `ACTIVE/LOCKED`, xóa mềm bằng `deletedAt`. Vai trò hệ thống `USER/ADMIN`. Vai trò nhóm `MEMBER/ADMIN`. Lời mời `PENDING/ACCEPTED/REJECTED/CANCELLED`. Spam `PENDING/RESOLVED/DISMISSED`. Epoch `PENDING/ACTIVE/CLOSED`. |
+| Bảo mật dữ liệu | Mật khẩu và `adminToken` chỉ có trong request tương ứng. Không gửi bản băm, khóa riêng, khóa nhóm dạng rõ, cấu hình DB hoặc bí mật SMTP/AI trong phản hồi/push. Server lấy sender và phạm vi khóa từ phiên hiện tại. |
 
-Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví dụ ở các mục độc lập với nhau. Mật khẩu trong mẫu chỉ dùng minh họa.
+Mỗi lệnh có ví dụ JSON cho yêu cầu và phản hồi. Ví dụ ở các mục độc lập với nhau. Mật khẩu và token trong mẫu chỉ dùng minh họa.
 
 ## Mã lỗi
+
+`error` gồm `code`, `message` và trường tùy chọn `field`. Khi lỗi liên quan tới một ô nhập, `field` là tên trường trong request. Client gắn lỗi vào ô tương ứng hoặc hiển thị lỗi chung nếu `field` vắng hay chưa nhận diện được.
 
 | Code | Trường hợp |
 |---|---|
 | `VALIDATION` | Frame nhận diện được nhưng dữ liệu sai kiểu, thiếu trường, giá trị sai hoặc lệnh không được hỗ trợ. |
 | `UNAUTHENTICATED` | Chưa đăng nhập, sai thông tin đăng nhập, hoặc phiên đã bị thu hồi. |
-| `FORBIDDEN` | Có phiên nhưng sai vai trò hoặc không có quyền làm hành động đó. |
+| `FORBIDDEN` | Người gọi thiếu quyền thực hiện hành động hoặc `adminToken` không hợp lệ. |
 | `NOT_FOUND` | Không tồn tại hoặc tài nguyên nằm ngoài phạm vi được xem. |
 | `CONFLICT` | Trùng dữ liệu, trạng thái đã đổi hoặc điều kiện ghi không còn đúng. |
 | `BLOCKED` | Quy tắc chặn ngăn thao tác. Thông báo không tiết lộ ai đã chặn người gọi. |
@@ -124,7 +125,7 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 
 **Quyền** — Chưa đăng nhập. username 3–30 ký tự ASCII chữ/số/gạch dưới, email đúng định dạng. username/email duy nhất không phân biệt hoa thường, gồm tài khoản đã xóa mềm. password ≥8 ký tự có chữ và số. address, birthDate, gender tùy chọn, có thể null. Tạo USER SELF_REGISTERED. Người dùng đăng nhập bằng LOGIN sau khi đăng ký.
 
-**Lỗi** — `VALIDATION`, `CONFLICT`.
+**Lỗi** — `VALIDATION`, `CONFLICT`. Tên đăng nhập hoặc email trùng trả `CONFLICT` với `field: "username"` hoặc `field: "email"` tương ứng.
 
 **Yêu cầu**
 
@@ -168,6 +169,8 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 ### `LOGIN`
 
 **Quyền** — Chưa đăng nhập. So username không phân biệt hoa thường. Kiểm tra mật khẩu trước khi báo LOCKED. Mỗi lần thành công ghi một login_history. Phiên UserApp mới thay phiên cũ. Sau khi trả kết quả, các client đọc lại danh sách hội thoại/lời mời để lấy dữ liệu bỏ lỡ.
+
+UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi mật khẩu, rồi gọi `GET_FRIENDS` và `GET_CONVERSATIONS` để tải dữ liệu màn hình chính.
 
 **Lỗi** — `VALIDATION`, `UNAUTHENTICATED`, `LOCKED`, `FORBIDDEN`, `UNAVAILABLE`.
 
@@ -238,9 +241,9 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 
 ### `UPDATE_PROFILE`
 
-**Quyền** — UserApp. Có ít nhất một trường trong fullName, email, address, birthDate, gender. Bỏ trường giữ nguyên. null chỉ cho address, birthDate, gender. Tên đăng nhập bất biến. Email trùng trả CONFLICT.
+**Quyền** — UserApp. Gửi ít nhất một trường trong `fullName`, `email`, `address`, `birthDate`, `gender`. Bỏ trường thì giữ nguyên giá trị. `null` xóa giá trị của `address`, `birthDate` hoặc `gender`. `fullName` và `email` phải là chuỗi hợp lệ khi được gửi. Tên đăng nhập bất biến.
 
-**Lỗi** — `VALIDATION`, `CONFLICT`.
+**Lỗi** — `VALIDATION`, `CONFLICT`. Email trùng trả `CONFLICT` với `field: "email"`.
 
 **Yêu cầu**
 
@@ -280,9 +283,9 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 
 ### `CHANGE_PASSWORD`
 
-**Quyền** — UserApp. Mật khẩu hiện tại phải đúng, mật khẩu mới đạt cùng điều kiện REGISTER và khác mật khẩu cũ. Hạ mustChangePassword sau khi lưu. Việc thu hồi phiên khi đổi mật khẩu xem mục Cần xác nhận.
+**Quyền** — UserApp. Mật khẩu hiện tại phải đúng. Mật khẩu mới đạt cùng điều kiện `REGISTER` và khác mật khẩu cũ. Server hạ `mustChangePassword` khi lưu thành công. UserApp tắt banner nhắc đổi mật khẩu khi nhận phản hồi thành công. Việc thu hồi phiên khi đổi mật khẩu xem mục Cần xác nhận.
 
-**Lỗi** — `VALIDATION`.
+**Lỗi** — Mật khẩu hiện tại sai trả `VALIDATION` với `field: "currentPassword"`. Mật khẩu mới trùng mật khẩu cũ hoặc không đạt quy tắc mật khẩu trả `VALIDATION` với `field: "newPassword"`.
 
 **Yêu cầu**
 
@@ -305,6 +308,21 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
   "reqId": 5,
   "ok": true,
   "payload": {}
+}
+```
+
+**Phản hồi khi mật khẩu hiện tại sai**
+
+```json
+{
+  "type": "CHANGE_PASSWORD",
+  "reqId": 5,
+  "ok": false,
+  "error": {
+    "code": "VALIDATION",
+    "message": "Mật khẩu hiện tại không đúng.",
+    "field": "currentPassword"
+  }
 }
 ```
 
@@ -587,7 +605,7 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`.
 
-**Push liên quan** — FRIEND_LIST_CHANGED chỉ cho người chặn.
+**Push liên quan** — `FRIEND_LIST_CHANGED` cho người chặn và cho người bị chặn nếu danh sách bạn hoặc lời mời của họ bị thay đổi. Mỗi bên nhận `peerUserId` của phía còn lại. Payload giống như khi hủy kết bạn và không có lý do chặn.
 
 **Yêu cầu**
 
@@ -727,7 +745,8 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
         "lastMessageAt": "2026-11-27T03:30:00Z",
         "privatePreviewText": "Mình đã xem báo cáo.",
         "unreadCount": 1,
-        "canSend": true,
+        "peerIsFriend": true,
+        "peerOnline": true,
         "blockedByMe": false,
         "canReportSpam": true
       },
@@ -792,7 +811,8 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
       "lastMessageAt": "2026-11-27T03:30:00Z",
       "privatePreviewText": "Mình đã xem báo cáo.",
       "unreadCount": 1,
-      "canSend": true,
+      "peerIsFriend": false,
+      "peerOnline": null,
       "blockedByMe": false,
       "canReportSpam": true
     },
@@ -806,6 +826,8 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 **Quyền** — UserApp. PRIVATE: text 1–2000 ký tự, có ký tự khác khoảng trắng. Server xác định sender và thời điểm gửi từ phiên và dữ liệu server. Cấm gửi nếu bị chặn hoặc tài khoản đối phương không phù hợp. Ghi tin đã lưu rồi mới phản hồi và phát push. GROUP dùng cùng type tại đợt 3.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `BLOCKED`, `FORBIDDEN`.
+
+**Khi mất phản hồi** — Áp dụng cho cả PRIVATE và GROUP. `ok: true` xác nhận server đã lưu tin. Lỗi nghiệp vụ như `VALIDATION` hoặc `BLOCKED` xác nhận lần gửi bị từ chối trước khi lưu. Khi mất kết nối hoặc hết thời gian chờ, client giữ trạng thái chưa xác nhận và không tự gửi lại. Sau khi kết nối lại, client gọi `LOAD_HISTORY` để đọc bù trước khi xử lý tin đang chờ. Chỉ hiện nút Thử lại khi có căn cứ biết lần gửi trước chưa lưu. Nội dung giống nhau không đủ để nhận diện cùng một lần gửi. `reqId` chỉ dùng để ghép phản hồi trên socket hiện tại.
 
 **Push liên quan** — MESSAGE_NEW.
 
@@ -882,7 +904,15 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 
 ### `LOAD_HISTORY`
 
-**Quyền** — UserApp. beforeMessageId? phân trang tin cũ hơn, cùng hội thoại. limit 1–50, mặc định 50. Sắp messageId giảm. Mốc phải còn nhìn thấy, mất quyền hoặc đã ẩn trả NOT_FOUND. Dùng điều kiện SQL Q01 gồm quyền, ẩn, xóa lịch sử riêng và grant thiết bị khi là GROUP.
+**Quyền** — UserApp. `limit` từ 1 đến 50, mặc định 50. `beforeMessageId` và `afterMessageId` là hai mốc tùy chọn. Gửi cả hai mốc khác `null` trả `VALIDATION`.
+
+| Mốc trong request | Trang trả về |
+|---|---|
+| Bỏ cả hai mốc | Các tin mới nhất, theo `messageId` giảm dần. |
+| `beforeMessageId` | Các tin liền trước mốc, theo `messageId` giảm dần. |
+| `afterMessageId` | Các tin liền sau mốc, theo `messageId` tăng dần. |
+
+Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không trả `NOT_FOUND`. Trang bỏ qua chính tin làm mốc. Cả hai hướng dùng cùng bộ lọc quyền xem của SQL Q01, gồm tin ẩn, lịch sử đã xóa riêng và grant thiết bị với GROUP. Hai mốc trả về cho biết còn tin theo từng hướng tính từ trang hiện tại. Trang rỗng trả `items: []` và cả hai mốc là `null`.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`.
 
@@ -894,7 +924,8 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
   "reqId": 19,
   "payload": {
     "conversationId": 301,
-    "limit": 50
+    "afterMessageId": 500,
+    "limit": 1
   }
 }
 ```
@@ -921,7 +952,8 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
         "text": "Mình đã xem báo cáo."
       }
     ],
-    "nextBeforeMessageId": null,
+    "nextBeforeMessageId": 501,
+    "nextAfterMessageId": null,
     "unreadCount": 1
   }
 }
@@ -1050,7 +1082,7 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 
 ### `LOAD_AROUND`
 
-**Quyền** — UserApp. Mốc phải nhìn thấy và thuộc đúng hội thoại. Trả tối đa limit gồm mốc, theo ID tăng, phần dư ưu tiên phía tin mới. Thiếu tin ở rìa thì trả ít hơn.
+**Quyền** — UserApp. Mốc phải nhìn thấy và thuộc đúng hội thoại. Trả tối đa `limit` tin gồm mốc, theo ID tăng, phần dư ưu tiên phía tin mới. Thiếu tin ở rìa thì trả ít hơn. Dùng ID tin đầu làm `beforeMessageId` để tải cũ hơn hoặc ID tin cuối làm `afterMessageId` để tải mới hơn qua `LOAD_HISTORY`.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`.
 
@@ -1097,9 +1129,9 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 
 ### `RESET_PASSWORD`
 
-**Quyền** — Chưa đăng nhập. Ví dụ theo roadmap dùng tên đăng nhập + email. S03 còn một ô email, xem mục Cần xác nhận. Với cặp khớp, gửi mật khẩu ngẫu nhiên 10 ký tự qua SMTP trước khi cập nhật bản băm và cờ nhắc đổi. Dùng cùng phản hồi cho cặp không khớp. UNAVAILABLE cho lỗi dịch vụ chung.
+**Quyền** — Chưa đăng nhập. S03 chỉ gửi `email`. Với tài khoản hợp lệ, server gửi mật khẩu ngẫu nhiên 10 ký tự qua SMTP. Khi SMTP chấp nhận thư, server ghi bản băm mới và đặt `must_change_password = true` trong cùng giao dịch. Chỉ phản hồi thành công sau khi commit. Nếu gửi mail thất bại, giữ nguyên mật khẩu và cờ. Nếu thư đã được chấp nhận nhưng giao dịch thất bại, trả `INTERNAL` và mật khẩu trong thư chưa có hiệu lực.
 
-**Lỗi** — `VALIDATION`, `RATE_LIMITED`, `UNAVAILABLE`.
+**Lỗi** — Email sai định dạng, không có tài khoản khả dụng hoặc tài khoản đang khóa đều trả `VALIDATION` với `message: "Email không hợp lệ"` và `field: "email"`. Gửi mail lỗi trả `UNAVAILABLE` với `message: "Không gửi được email, thử lại sau"`. Vượt giới hạn tần suất trả `RATE_LIMITED`.
 
 **Yêu cầu**
 
@@ -1108,7 +1140,6 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
   "type": "RESET_PASSWORD",
   "reqId": 24,
   "payload": {
-    "username": "an_nguyen",
     "email": "an@example.test"
   }
 }
@@ -1122,7 +1153,22 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
   "reqId": 24,
   "ok": true,
   "payload": {
-    "message": "Nếu thông tin đúng, mật khẩu mới đã được gửi."
+    "message": "Mật khẩu mới đã được gửi qua email."
+  }
+}
+```
+
+**Phản hồi khi email không hợp lệ**
+
+```json
+{
+  "type": "RESET_PASSWORD",
+  "reqId": 24,
+  "ok": false,
+  "error": {
+    "code": "VALIDATION",
+    "message": "Email không hợp lệ",
+    "field": "email"
   }
 }
 ```
@@ -1162,7 +1208,7 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 
 ### `LLM_SUGGEST`
 
-**Quyền** — UserApp. Chỉ PRIVATE. 1–10 ID tin gần nhất FE đang dùng, duy nhất, tăng dần. BE kiểm tra scope và tải nội dung. Trả ba gợi ý, FE tự để người dùng chọn. Có thông báo chia sẻ và giới hạn 15 giây.
+**Quyền** — UserApp. Chỉ dùng với hội thoại PRIVATE. Client gửi `conversationId`. Server kiểm tra quyền xem rồi lấy tối đa 10 tin mới nhất mà người gọi còn quyền xem theo bộ lọc lịch sử và đưa vào ngữ cảnh theo thứ tự từ cũ tới mới. Trả ba gợi ý để người dùng chọn. Có thông báo chia sẻ và giới hạn 15 giây.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `RATE_LIMITED`, `UNAVAILABLE`.
 
@@ -1173,10 +1219,7 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
   "type": "LLM_SUGGEST",
   "reqId": 26,
   "payload": {
-    "conversationId": 301,
-    "messageIds": [
-      501
-    ]
+    "conversationId": 301
   }
 }
 ```
@@ -1204,7 +1247,7 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
 
-**Push liên quan** — FRIEND_LIST_CHANGED chỉ cho người báo cáo khi blockUser=true.
+**Push liên quan** — Khi `blockUser: true`, áp dụng cùng quy tắc `FRIEND_LIST_CHANGED` như `BLOCK_USER` sau khi giao dịch commit.
 
 **Yêu cầu**
 
@@ -1253,7 +1296,7 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 
 ### `GROUP_CREATE`
 
-**Quyền** — UserApp. Tên khác rỗng sau trim. Ít nhất hai ID khác nhau ngoài người tạo, tất cả ACTIVE/chưa xóa. Kiểm tra chặn giữa người tạo và từng người được thêm. Người tạo là admin, tạo một epoch PENDING cùng giao dịch.
+**Quyền** — UserApp. Tên nhóm sau khi trim dài 1–50 ký tự, cùng quy tắc với `GROUP_RENAME`. Ít nhất hai ID khác nhau ngoài người tạo, tất cả ACTIVE/chưa xóa. Kiểm tra chặn giữa người tạo và từng người được thêm. Người tạo là admin, tạo một epoch PENDING cùng giao dịch.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `BLOCKED`.
 
@@ -1577,9 +1620,11 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 
 ### `ADMIN_KICK`
 
-**Quyền** — AdminApp · ADMIN hệ thống. Thử lại thao tác ngắt phiên ứng với lần khóa/xóa đã lưu, dùng đúng operationId cũ. Không thực hiện lại thay đổi trạng thái tài khoản. Server tự tra tài khoản và kiểm tra thao tác còn hiệu lực. ID không tìm thấy trả NOT_FOUND. Thao tác bị thay thế hoặc đang được xử lý trả CONFLICT.
+**Quyền** — AdminApp. `adminToken` phải khớp `admin.token` trong cấu hình ChatServer. AdminApp gửi lệnh sau khi commit giao dịch khóa hoặc xóa mềm tài khoản qua JDBC.
 
-**Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
+Server lấy phiên mục tiêu hiện hành, kiểm tra tài khoản vẫn đang khóa hoặc đã xóa mềm, rồi chỉ thu hồi phiên đã xác định. `ok: true` với `payload: {}` là ACK. Server trả ACK khi đã thu hồi phiên hoặc tài khoản đang khóa hay đã xóa và không còn phiên cần ngắt. AdminApp có thể thử lại sau khi hết thời gian chờ. Nếu tài khoản đã được mở khóa, server trả `CONFLICT` và giữ phiên hiện hành.
+
+**Lỗi** — `VALIDATION`, `FORBIDDEN` khi token sai, `NOT_FOUND` khi không có tài khoản, `CONFLICT` khi tài khoản vẫn hoạt động, `UNAVAILABLE` khi chưa xác minh được trạng thái tài khoản.
 
 **Push liên quan** — FORCE_LOGOUT nếu có phiên cần ngắt.
 
@@ -1590,7 +1635,8 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
   "type": "ADMIN_KICK",
   "reqId": 35,
   "payload": {
-    "operationId": "4ea47902-0cf9-4ce9-82dd-79d0de824037"
+    "userId": 102,
+    "adminToken": "MockAdminToken"
   }
 }
 ```
@@ -1602,10 +1648,37 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
   "type": "ADMIN_KICK",
   "reqId": 35,
   "ok": true,
+  "payload": {}
+}
+```
+
+### `ADMIN_ONLINE_USERS`
+
+**Quyền** — AdminApp. `adminToken` phải khớp `admin.token` trong cấu hình ChatServer. Trả `userIds` gồm các ID duy nhất có phiên UserApp hiện hành và tài khoản còn hoạt động. Trả mảng rỗng nếu không có user online. AdminApp dùng kết quả cho cột và bộ lọc Online ở S11. Nếu không lấy được trạng thái, cột Online để trống.
+
+**Lỗi** — `VALIDATION`, `FORBIDDEN` khi token sai, `UNAVAILABLE` khi chưa lấy được trạng thái phiên.
+
+**Yêu cầu**
+
+```json
+{
+  "type": "ADMIN_ONLINE_USERS",
+  "reqId": 41,
   "payload": {
-    "operationId": "4ea47902-0cf9-4ce9-82dd-79d0de824037",
-    "targetUserId": 102,
-    "deliveryStatus": "ACKNOWLEDGED"
+    "adminToken": "MockAdminToken"
+  }
+}
+```
+
+**Phản hồi thành công**
+
+```json
+{
+  "type": "ADMIN_ONLINE_USERS",
+  "reqId": 41,
+  "ok": true,
+  "payload": {
+    "userIds": [101, 103]
   }
 }
 ```
@@ -1837,1016 +1910,6 @@ Mỗi lệnh có hai khối JSON riêng cho yêu cầu và phản hồi. Ví d�
 }
 ```
 
-## AdminApp · Quản trị qua cùng giao thức
-
-### `ADMIN_LOGIN`
-
-**Quyền** — Chưa đăng nhập. Chỉ tài khoản ADMIN hệ thống hoạt động và chưa xóa. Kiểm tra mật khẩu trước khi báo khóa hoặc sai vai trò. Ghi audit LOGIN_SUCCESS, không ghi login_history của UserApp.
-
-**Lỗi** — `VALIDATION`, `UNAUTHENTICATED`, `LOCKED`, `FORBIDDEN`, `UNAVAILABLE`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_LOGIN",
-  "reqId": 41,
-  "payload": {
-    "username": "demo_admin",
-    "password": "MockAdmin2026"
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_LOGIN",
-  "reqId": 41,
-  "ok": true,
-  "payload": {
-    "admin": {
-      "userId": 901,
-      "username": "demo_admin",
-      "fullName": "Quản trị Demo"
-    },
-    "systemRole": "ADMIN"
-  }
-}
-```
-
-### `ADMIN_LIST_USERS`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Bỏ bản ghi xóa mềm. q, accountStatus, online, sort và phân trang đều tùy chọn. q tìm chuỗi con theo username/họ tên. accountStatus ∈ ACTIVE, LOCKED. Áp dụng lọc online trước khi đếm. sort theo fullName hoặc createdAt.
-
-**Lỗi** — `VALIDATION`, `UNAVAILABLE`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_LIST_USERS",
-  "reqId": 42,
-  "payload": {
-    "q": "an",
-    "accountStatus": "ACTIVE",
-    "online": true,
-    "sort": "createdAt,desc",
-    "page": 1,
-    "pageSize": 50
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_LIST_USERS",
-  "reqId": 42,
-  "ok": true,
-  "payload": {
-    "items": [
-      {
-        "userId": 101,
-        "username": "an_nguyen",
-        "fullName": "Nguyễn Văn An",
-        "email": "an@example.test",
-        "address": null,
-        "birthDate": "2004-05-12",
-        "gender": "Nam",
-        "createdAt": "2026-11-26T02:00:00Z",
-        "accountStatus": "ACTIVE",
-        "online": true,
-        "systemRole": "USER",
-        "deletedAt": null
-      }
-    ],
-    "page": 1,
-    "pageSize": 50,
-    "totalItems": 1
-  }
-}
-```
-
-### `ADMIN_GET_USER`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Có thể đọc hồ sơ đã xóa theo ID từ lịch sử hoặc báo cáo. Hồ sơ đã xóa chỉ đọc và online=false.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`, `UNAVAILABLE`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_GET_USER",
-  "reqId": 43,
-  "payload": {
-    "userId": 101
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_GET_USER",
-  "reqId": 43,
-  "ok": true,
-  "payload": {
-    "user": {
-      "userId": 101,
-      "username": "an_nguyen",
-      "fullName": "Nguyễn Văn An",
-      "email": "an@example.test",
-      "address": null,
-      "birthDate": "2004-05-12",
-      "gender": "Nam",
-      "createdAt": "2026-11-26T02:00:00Z",
-      "accountStatus": "ACTIVE",
-      "online": true,
-      "systemRole": "USER",
-      "deletedAt": null
-    }
-  }
-}
-```
-
-### `ADMIN_CREATE_USER`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Validation như REGISTER. Tạo tài khoản USER nguồn INTERNAL và ghi audit. Không nhận systemRole hoặc registrationSource từ FE.
-
-**Lỗi** — `VALIDATION`, `CONFLICT`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_CREATE_USER",
-  "reqId": 44,
-  "payload": {
-    "username": "hoa_nguyen",
-    "fullName": "Nguyễn Hoa",
-    "email": "hoa@example.test",
-    "password": "MockOnly2026"
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_CREATE_USER",
-  "reqId": 44,
-  "ok": true,
-  "payload": {
-    "user": {
-      "userId": 104,
-      "username": "hoa_nguyen",
-      "fullName": "Nguyễn Hoa",
-      "email": "hoa@example.test",
-      "address": null,
-      "birthDate": null,
-      "gender": null,
-      "createdAt": "2026-11-26T02:00:00Z",
-      "accountStatus": "ACTIVE",
-      "online": false,
-      "systemRole": "USER",
-      "deletedAt": null
-    }
-  }
-}
-```
-
-### `ADMIN_UPDATE_USER`
-
-**Quyền** — AdminApp · ADMIN hệ thống. patch như UPDATE_PROFILE. Chỉ sửa tài khoản chưa xóa và ghi audit cùng giao dịch.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `UNAVAILABLE`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_UPDATE_USER",
-  "reqId": 45,
-  "payload": {
-    "userId": 101,
-    "patch": {
-      "fullName": "Nguyễn An"
-    }
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_UPDATE_USER",
-  "reqId": 45,
-  "ok": true,
-  "payload": {
-    "user": {
-      "userId": 101,
-      "username": "an_nguyen",
-      "fullName": "Nguyễn An",
-      "email": "an@example.test",
-      "address": null,
-      "birthDate": "2004-05-12",
-      "gender": "Nam",
-      "createdAt": "2026-11-26T02:00:00Z",
-      "accountStatus": "ACTIVE",
-      "online": true,
-      "systemRole": "USER",
-      "deletedAt": null
-    }
-  }
-}
-```
-
-### `ADMIN_GET_DELETE_REQUIREMENTS`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Đọc các nhóm mở mà tài khoản là admin cuối. Mảng ứng viên rỗng nghĩa nhóm có thể đóng nếu điều kiện vẫn giữ lúc xóa.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_GET_DELETE_REQUIREMENTS",
-  "reqId": 46,
-  "payload": {
-    "userId": 101
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_GET_DELETE_REQUIREMENTS",
-  "reqId": 46,
-  "ok": true,
-  "payload": {
-    "userId": 101,
-    "groups": [
-      {
-        "conversationId": 401,
-        "groupName": "Đồ án Java",
-        "eligibleSuccessors": [
-          {
-            "userId": 102,
-            "username": "thao_tran",
-            "fullName": "Trần Thu Thảo"
-          },
-          {
-            "userId": 103,
-            "username": "binh_le",
-            "fullName": "Lê Văn Bình"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-### `ADMIN_DELETE_USER`
-
-**Quyền** — AdminApp · ADMIN hệ thống. confirmUsername phải khớp tên đang hiển thị. groupSuccessors? mỗi nhóm tối đa một lựa chọn. Xóa mềm, giữ lịch sử. Chuyển quyền hoặc đóng tất cả nhóm liên quan cùng giao dịch với xóa và audit. Bảo vệ ADMIN hệ thống hoạt động cuối. Thử ngắt phiên sau commit. Lặp xác nhận xóa bản ghi đã xóa trả operation hiện có nếu có.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
-
-**Push liên quan** — FORCE_LOGOUT và các thay đổi nhóm tương ứng.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_DELETE_USER",
-  "reqId": 47,
-  "payload": {
-    "userId": 101,
-    "confirmUsername": "an_nguyen",
-    "groupSuccessors": [
-      {
-        "conversationId": 401,
-        "successorUserId": 102
-      }
-    ]
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_DELETE_USER",
-  "reqId": 47,
-  "ok": true,
-  "payload": {
-    "operationId": "4ea47902-0cf9-4ce9-82dd-79d0de824037",
-    "targetUserId": 101,
-    "deliveryStatus": "UNKNOWN"
-  }
-}
-```
-
-### `ADMIN_LOCK_USER`
-
-**Quyền** — AdminApp · ADMIN hệ thống. reason? báo lý do trong audit. Từ S14 gửi reportId còn PENDING của đúng tài khoản. Nếu đã xử lý trả CONFLICT, nếu sai đối tượng trả NOT_FOUND. D38 xử lý toàn bộ báo cáo về tài khoản, kể cả đã bỏ qua, và giữ các sự kiện audit trước đó. Khóa, xử lý báo cáo và audit cùng giao dịch. Bảo vệ ADMIN hệ thống hoạt động cuối.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
-
-**Push liên quan** — FORCE_LOGOUT.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_LOCK_USER",
-  "reqId": 48,
-  "payload": {
-    "userId": 102,
-    "reportId": 551
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_LOCK_USER",
-  "reqId": 48,
-  "ok": true,
-  "payload": {
-    "operationId": "4ea47902-0cf9-4ce9-82dd-79d0de824037",
-    "targetUserId": 102,
-    "deliveryStatus": "UNKNOWN"
-  }
-}
-```
-
-### `ADMIN_UNLOCK_USER`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Chỉ tài khoản chưa xóa. Đã ACTIVE thì thành công. Không mở lại phiên cũ, không đổi lại trạng thái báo cáo. Vô hiệu lượt ngắt phiên cũ đã bị thay thế.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_UNLOCK_USER",
-  "reqId": 49,
-  "payload": {
-    "userId": 102
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_UNLOCK_USER",
-  "reqId": 49,
-  "ok": true,
-  "payload": {}
-}
-```
-
-### `ADMIN_RESET_PASSWORD`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Áp dụng validation mật khẩu mới. Admin nhập mật khẩu, không gửi qua email. Lưu lại audit. Cờ nhắc đổi và thu hồi phiên xem mục Cần xác nhận.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_RESET_PASSWORD",
-  "reqId": 50,
-  "payload": {
-    "userId": 102,
-    "newPassword": "MockReset2026"
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_RESET_PASSWORD",
-  "reqId": 50,
-  "ok": true,
-  "payload": {}
-}
-```
-
-### `ADMIN_LIST_USER_FRIENDS`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Admin đọc danh sách bạn hiện tại theo ID, gồm tài khoản đã xóa được lưu để đối chiếu. Sắp fullName rồi userId.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_LIST_USER_FRIENDS",
-  "reqId": 51,
-  "payload": {
-    "userId": 101,
-    "page": 1,
-    "pageSize": 50
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_LIST_USER_FRIENDS",
-  "reqId": 51,
-  "ok": true,
-  "payload": {
-    "items": [
-      {
-        "userId": 102,
-        "username": "thao_tran",
-        "fullName": "Trần Thu Thảo",
-        "friendsSince": "2026-11-26T02:00:00Z"
-      }
-    ],
-    "page": 1,
-    "pageSize": 50,
-    "totalItems": 1
-  }
-}
-```
-
-### `ADMIN_LIST_LOGIN_HISTORY`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Dùng cho S11/S12. userId? lấy lịch sử tài khoản, có thể bỏ cả hai ngày. Nếu thiếu userId, from và to bắt buộc. Nếu gửi một ngày phải gửi ngày còn lại. q? lọc tên lưu tại lúc đăng nhập. Sắp loggedInAt rồi loginId giảm. Chỉ UserApp, không trả IP. SQL Q03.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_LIST_LOGIN_HISTORY",
-  "reqId": 52,
-  "payload": {
-    "userId": 101,
-    "page": 1,
-    "pageSize": 50
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_LIST_LOGIN_HISTORY",
-  "reqId": 52,
-  "ok": true,
-  "payload": {
-    "items": [
-      {
-        "loginId": 1001,
-        "userId": 101,
-        "username": "an_nguyen",
-        "fullName": "Nguyễn An tại lúc đăng nhập",
-        "loggedInAt": "2026-11-27T03:30:00Z"
-      }
-    ],
-    "page": 1,
-    "pageSize": 50,
-    "totalItems": 1
-  }
-}
-```
-
-### `ADMIN_LIST_GROUPS`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Chỉ siêu dữ liệu. q? tìm tên nhóm, sort? groupName hoặc createdAt. Số đếm tính trên cùng danh sách thành viên như ADMIN_LIST_GROUP_MEMBERS.
-
-**Lỗi** — `VALIDATION`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_LIST_GROUPS",
-  "reqId": 53,
-  "payload": {
-    "q": "Java",
-    "sort": "createdAt,desc",
-    "page": 1,
-    "pageSize": 50
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_LIST_GROUPS",
-  "reqId": 53,
-  "ok": true,
-  "payload": {
-    "items": [
-      {
-        "conversationId": 401,
-        "groupName": "Đồ án Java",
-        "createdAt": "2026-11-26T02:00:00Z",
-        "closedAt": null,
-        "memberCount": 3,
-        "adminCount": 1
-      }
-    ],
-    "page": 1,
-    "pageSize": 50,
-    "totalItems": 1
-  }
-}
-```
-
-### `ADMIN_LIST_GROUP_MEMBERS`
-
-**Quyền** — AdminApp · ADMIN hệ thống. groupRole? giới hạn ADMIN/MEMBER. Mặc định danh sách thành viên hiện tại hoặc ngay trước khi nhóm đóng. Sắp joinedAt rồi periodId tăng. Không cấp quyền đọc tin hoặc khóa cho admin hệ thống. SQL Q09.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_LIST_GROUP_MEMBERS",
-  "reqId": 54,
-  "payload": {
-    "conversationId": 401,
-    "groupRole": "ADMIN",
-    "page": 1,
-    "pageSize": 50
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_LIST_GROUP_MEMBERS",
-  "reqId": 54,
-  "ok": true,
-  "payload": {
-    "items": [
-      {
-        "userId": 101,
-        "username": "an_nguyen",
-        "fullName": "Nguyễn Văn An",
-        "periodId": 901,
-        "groupRole": "ADMIN",
-        "joinedAt": "2026-11-26T02:00:00Z",
-        "leftAt": null
-      }
-    ],
-    "page": 1,
-    "pageSize": 50,
-    "totalItems": 1
-  }
-}
-```
-
-### `ADMIN_LIST_SPAM_REPORTS`
-
-**Quyền** — AdminApp · ADMIN hệ thống. from, to bắt buộc. status?, reportedUsername?, sort? lọc theo báo cáo, sort theo reportedAt hoặc reportedUsername. Trả lý do đã lưu, không trả nội dung tin làm căn cứ. SQL Q07.
-
-**Lỗi** — `VALIDATION`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_LIST_SPAM_REPORTS",
-  "reqId": 55,
-  "payload": {
-    "from": "2026-11-01",
-    "to": "2026-11-27",
-    "reportedUsername": "thao",
-    "status": "PENDING",
-    "sort": "reportedAt,desc",
-    "page": 1,
-    "pageSize": 50
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_LIST_SPAM_REPORTS",
-  "reqId": 55,
-  "ok": true,
-  "payload": {
-    "items": [
-      {
-        "reportId": 551,
-        "reporter": {
-          "userId": 101,
-          "username": "an_nguyen",
-          "fullName": "Nguyễn Văn An"
-        },
-        "reportedUser": {
-          "userId": 102,
-          "username": "thao_tran",
-          "fullName": "Trần Thu Thảo"
-        },
-        "reason": "Gửi tin nhắn hàng loạt",
-        "status": "PENDING",
-        "reportedAt": "2026-11-27T03:30:00Z",
-        "resolvedAt": null
-      }
-    ],
-    "page": 1,
-    "pageSize": 50,
-    "totalItems": 1
-  }
-}
-```
-
-### `ADMIN_DISMISS_SPAM_REPORT`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Chỉ thay đổi báo cáo này. PENDING → DISMISSED và ghi audit. Lặp với DISMISSED trả trạng thái hiện có. RESOLVED trả CONFLICT.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_DISMISS_SPAM_REPORT",
-  "reqId": 56,
-  "payload": {
-    "reportId": 551
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_DISMISS_SPAM_REPORT",
-  "reqId": 56,
-  "ok": true,
-  "payload": {
-    "report": {
-      "reportId": 551,
-      "reporter": {
-        "userId": 101,
-        "username": "an_nguyen",
-        "fullName": "Nguyễn Văn An"
-      },
-      "reportedUser": {
-        "userId": 102,
-        "username": "thao_tran",
-        "fullName": "Trần Thu Thảo"
-      },
-      "reason": "Gửi tin nhắn hàng loạt",
-      "status": "DISMISSED",
-      "reportedAt": "2026-11-27T03:30:00Z",
-      "resolvedAt": "2026-11-27T03:35:00Z"
-    }
-  }
-}
-```
-
-### `ADMIN_LIST_NEW_REGISTRATIONS`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Chỉ SELF_REGISTERED, giữ số liệu tài khoản đã xóa mềm. q và sort tùy chọn. sort theo fullName hoặc createdAt. SQL Q06.
-
-**Lỗi** — `VALIDATION`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_LIST_NEW_REGISTRATIONS",
-  "reqId": 57,
-  "payload": {
-    "from": "2026-11-01",
-    "to": "2026-11-27",
-    "q": "an",
-    "sort": "createdAt,desc",
-    "page": 1,
-    "pageSize": 50
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_LIST_NEW_REGISTRATIONS",
-  "reqId": 57,
-  "ok": true,
-  "payload": {
-    "items": [
-      {
-        "userId": 101,
-        "username": "an_nguyen",
-        "fullName": "Nguyễn Văn An",
-        "email": "an@example.test",
-        "createdAt": "2026-11-26T02:00:00Z"
-      }
-    ],
-    "page": 1,
-    "pageSize": 50,
-    "totalItems": 1
-  }
-}
-```
-
-### `ADMIN_GET_MONTHLY_REGISTRATIONS`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Áp dụng SELF_REGISTERED như Q06. Mỗi tháng một mục, tháng không có dữ liệu count=0. total là tổng 12 tháng.
-
-**Lỗi** — `VALIDATION`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_GET_MONTHLY_REGISTRATIONS",
-  "reqId": 58,
-  "payload": {
-    "year": 2026
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_GET_MONTHLY_REGISTRATIONS",
-  "reqId": 58,
-  "ok": true,
-  "payload": {
-    "year": 2026,
-    "months": [
-      {
-        "month": 1,
-        "count": 0
-      },
-      {
-        "month": 2,
-        "count": 0
-      },
-      {
-        "month": 3,
-        "count": 0
-      },
-      {
-        "month": 4,
-        "count": 0
-      },
-      {
-        "month": 5,
-        "count": 0
-      },
-      {
-        "month": 6,
-        "count": 0
-      },
-      {
-        "month": 7,
-        "count": 0
-      },
-      {
-        "month": 8,
-        "count": 0
-      },
-      {
-        "month": 9,
-        "count": 0
-      },
-      {
-        "month": 10,
-        "count": 0
-      },
-      {
-        "month": 11,
-        "count": 3
-      },
-      {
-        "month": 12,
-        "count": 0
-      }
-    ],
-    "total": 3
-  }
-}
-```
-
-### `ADMIN_LIST_FRIEND_COUNTS`
-
-**Quyền** — AdminApp · ADMIN hệ thống. countOperator và countValue tùy chọn nhưng đi cùng nhau, áp dụng trên số bạn trực tiếp. Chỉ đếm bạn cấp hai khác nhau, loại bản thân và bạn trực tiếp. q?, sort? theo fullName/createdAt. SQL Q02.
-
-**Lỗi** — `VALIDATION`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_LIST_FRIEND_COUNTS",
-  "reqId": 59,
-  "payload": {
-    "q": "an",
-    "countOperator": "GT",
-    "countValue": 5,
-    "sort": "fullName,asc",
-    "page": 1,
-    "pageSize": 50
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_LIST_FRIEND_COUNTS",
-  "reqId": 59,
-  "ok": true,
-  "payload": {
-    "items": [
-      {
-        "userId": 101,
-        "username": "an_nguyen",
-        "fullName": "Nguyễn Văn An",
-        "createdAt": "2026-11-26T02:00:00Z",
-        "directFriendCount": 6,
-        "levelTwoFriendCount": 2
-      }
-    ],
-    "page": 1,
-    "pageSize": 50,
-    "totalItems": 1
-  }
-}
-```
-
-### `ADMIN_LIST_ACTIVE_USERS`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Chỉ tài khoản có đăng nhập UserApp trong kỳ. Đếm số lần mở, số đối phương nhận tin riêng đã gửi và số nhóm đã gửi, mỗi đối tượng đếm một lần. countOperator/countValue? lọc appOpens. q?, sort? theo fullName/createdAt. SQL Q05.
-
-**Lỗi** — `VALIDATION`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_LIST_ACTIVE_USERS",
-  "reqId": 60,
-  "payload": {
-    "from": "2026-11-01",
-    "to": "2026-11-27",
-    "countOperator": "GT",
-    "countValue": 5,
-    "sort": "createdAt,desc",
-    "page": 1,
-    "pageSize": 50
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_LIST_ACTIVE_USERS",
-  "reqId": 60,
-  "ok": true,
-  "payload": {
-    "items": [
-      {
-        "userId": 101,
-        "username": "an_nguyen",
-        "fullName": "Nguyễn Văn An",
-        "createdAt": "2026-11-26T02:00:00Z",
-        "appOpens": 6,
-        "peopleChatted": 3,
-        "groupsChatted": 1
-      }
-    ],
-    "page": 1,
-    "pageSize": 50,
-    "totalItems": 1
-  }
-}
-```
-
-### `ADMIN_GET_MONTHLY_ACTIVITY`
-
-**Quyền** — AdminApp · ADMIN hệ thống. Đếm người khác nhau đã đăng nhập UserApp trong từng tháng. Đủ 12 tháng, tháng rỗng count=0. SQL Q04.
-
-**Lỗi** — `VALIDATION`.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_GET_MONTHLY_ACTIVITY",
-  "reqId": 61,
-  "payload": {
-    "year": 2026
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_GET_MONTHLY_ACTIVITY",
-  "reqId": 61,
-  "ok": true,
-  "payload": {
-    "year": 2026,
-    "months": [
-      {
-        "month": 1,
-        "count": 0
-      },
-      {
-        "month": 2,
-        "count": 0
-      },
-      {
-        "month": 3,
-        "count": 0
-      },
-      {
-        "month": 4,
-        "count": 0
-      },
-      {
-        "month": 5,
-        "count": 0
-      },
-      {
-        "month": 6,
-        "count": 0
-      },
-      {
-        "month": 7,
-        "count": 0
-      },
-      {
-        "month": 8,
-        "count": 0
-      },
-      {
-        "month": 9,
-        "count": 0
-      },
-      {
-        "month": 10,
-        "count": 0
-      },
-      {
-        "month": 11,
-        "count": 3
-      },
-      {
-        "month": 12,
-        "count": 0
-      }
-    ]
-  }
-}
-```
-
 ## Push từ server
 
 Push phát sau khi thay đổi đã được ghi thành công. FE kiểm tra phạm vi của hội thoại và tải lại dữ liệu khi cần. Tài khoản offline đọc lại dữ liệu từ API đọc tương ứng khi đăng nhập.
@@ -2856,7 +1919,7 @@ Push phát sau khi thay đổi đã được ghi thành công. FE kiểm tra ph�
 | `FORCE_LOGOUT` | Cuối phiên bị thu hồi | Phiên UserApp bị thay hoặc phiên của tài khoản bị thu hồi. reason ∈ REPLACED, LOCKED, DELETED. Nếu không nhận được push, EOF hoặc UNAUTHENTICATED cũng kết thúc phiên. |
 | `FRIEND_STATUS` | Sau thay đổi online thực tế | Bạn bè còn quan hệ và đang kết nối. Cập nhật chấm trạng thái hoặc gọi GET_FRIENDS. |
 | `FRIEND_REQUEST_NEW` | Lời mời mới đã lưu | Chỉ người nhận. Cập nhật badge/lời mời INCOMING. |
-| `FRIEND_LIST_CHANGED` | Quan hệ hoặc lời mời đổi | Các phía liên quan được phép biết. Tải lại bạn và lời mời. Khi chặn/bỏ chặn chỉ gửi tới người thực hiện. |
+| `FRIEND_LIST_CHANGED` | Quan hệ, lời mời hoặc danh sách chặn đổi | Tải lại danh sách liên quan. Khi chặn, phía bị chặn nhận cùng payload như hủy kết bạn nếu danh sách bạn hoặc lời mời của họ thay đổi. Khi bỏ chặn, chỉ người thực hiện nhận push. |
 | `MESSAGE_NEW` | Tin đã lưu | Người nhận đủ quyền và đang online. GROUP chỉ gửi ciphertext cho phiên/thiết bị hợp lệ. FE bỏ trùng theo messageId và tải lại lịch sử nếu đã ngắt mạng. |
 | `GROUP_UPDATED` | Đổi tên, thành viên, vai trò hoặc epoch vừa ACTIVE | Thành viên hiện tại. Tải lại GET_CONVERSATIONS hoặc GET_GROUP_MEMBERS theo ID. |
 | `GROUP_REMOVED_YOU` | Đã kết thúc lần tham gia | Chỉ người bị xóa. Bỏ nhóm khỏi sidebar theo quyền hiện thời. |
@@ -2994,28 +2057,78 @@ Push phát sau khi thay đổi đã được ghi thành công. FE kiểm tra ph�
 
 ## Đối chiếu màn hình AdminApp
 
-| Màn hình | Lệnh |
-|---|---|
-| S10 Đăng nhập / thoát | `ADMIN_LOGIN`, `LOGOUT` |
-| S11 Người dùng | `ADMIN_LIST_USERS`, `ADMIN_GET_USER`, `ADMIN_CREATE_USER`, `ADMIN_UPDATE_USER`, `ADMIN_GET_DELETE_REQUIREMENTS`, `ADMIN_DELETE_USER`, `ADMIN_LOCK_USER`, `ADMIN_UNLOCK_USER`, `ADMIN_RESET_PASSWORD`, `ADMIN_LIST_USER_FRIENDS`, `ADMIN_LIST_LOGIN_HISTORY`, `ADMIN_KICK` |
-| S12 Nhật ký đăng nhập | `ADMIN_LIST_LOGIN_HISTORY`, `ADMIN_GET_USER` |
-| S13 Nhóm chat | `ADMIN_LIST_GROUPS`, `ADMIN_LIST_GROUP_MEMBERS` |
-| S14 Báo cáo spam | `ADMIN_LIST_SPAM_REPORTS`, `ADMIN_DISMISS_SPAM_REPORT`, `ADMIN_LOCK_USER`, `ADMIN_KICK` |
-| S15–S17 Báo cáo và biểu đồ | `ADMIN_LIST_NEW_REGISTRATIONS`, `ADMIN_GET_MONTHLY_REGISTRATIONS`, `ADMIN_LIST_FRIEND_COUNTS`, `ADMIN_LIST_ACTIVE_USERS`, `ADMIN_GET_MONTHLY_ACTIVITY` |
+| Màn hình | JDBC | Socket |
+|---|---|---|
+| S10 Đăng nhập | Xác thực tài khoản admin và ghi audit. | — |
+| S11 Người dùng | Quản lý tài khoản, bạn bè và nhật ký. Đặt lại mật khẩu bật `must_change_password` theo Q7. | `ADMIN_ONLINE_USERS` cho cột và bộ lọc Online. `ADMIN_KICK` sau khi khóa hoặc xóa mềm. |
+| S12 Nhật ký đăng nhập | Đọc nhật ký. | — |
+| S13 Nhóm chat | Đọc thông tin nhóm và thành viên. | — |
+| S14 Báo cáo spam | Đọc và xử lý báo cáo. Nếu chọn khóa, ghi trạng thái tài khoản cùng giao dịch xử lý báo cáo. | `ADMIN_KICK` sau khi khóa. |
+| S15–S17 Báo cáo và biểu đồ | Đọc số liệu thống kê. | — |
 
-Khi `ADMIN_LOCK_USER` hoặc `ADMIN_DELETE_USER` trả `ok: true`, trạng thái tài khoản đã được ghi. `deliveryStatus` là xác nhận cho bước ngắt phiên. `ACKNOWLEDGED` nghĩa là server đã xử lý ngắt hoặc xác định không có phiên cần ngắt. `FAILED` nghĩa là bước đó thất bại. `UNKNOWN` nghĩa là chưa có xác nhận. FE có thể thử lại qua `ADMIN_KICK` với cùng operationId khi FAILED hoặc UNKNOWN. Server từ chối thao tác cũ đã bị thay thế để tránh ngắt nhầm phiên mới.
+Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa xác nhận và cho thử lại. Giao dịch khóa hoặc xóa mềm đã commit vẫn có hiệu lực.
+
+## Theo dõi triển khai theo lệnh
+
+Đánh dấu ✅ sau khi lệnh chạy với server thật và luồng tương ứng đã qua `FlowTest`, theo tiêu chí hoàn tất trong roadmap. ⬜ là chưa xác minh.
+
+| Đợt | Lệnh | Đã kiểm chứng |
+|---|---|---|
+| 1 | `REGISTER` | ⬜ |
+| 1 | `LOGIN` | ⬜ |
+| 1 | `LOGOUT` | ⬜ |
+| 1 | `UPDATE_PROFILE` | ⬜ |
+| 1 | `CHANGE_PASSWORD` | ⬜ |
+| 1 | `GET_FRIENDS` | ⬜ |
+| 1 | `SEARCH_USERS` | ⬜ |
+| 1 | `FRIEND_REQUEST_SEND` | ⬜ |
+| 1 | `FRIEND_REQUEST_RESPOND` | ⬜ |
+| 1 | `GET_FRIEND_REQUESTS` | ⬜ |
+| 1 | `FRIEND_REMOVE` | ⬜ |
+| 1 | `BLOCK_USER` | ⬜ |
+| 1 | `UNBLOCK_USER` | ⬜ |
+| 1 | `GET_BLOCKED` | ⬜ |
+| 1 | `GET_CONVERSATIONS` | ⬜ |
+| 1 | `OPEN_CONVERSATION` | ⬜ |
+| 1 | `SEND_MESSAGE · PRIVATE` | ⬜ |
+| 1 | `MARK_READ` | ⬜ |
+| 1 | `LOAD_HISTORY` | ⬜ |
+| 2 | `HIDE_MESSAGES` | ⬜ |
+| 2 | `CLEAR_HISTORY` | ⬜ |
+| 2 | `SEARCH_MESSAGES` | ⬜ |
+| 2 | `LOAD_AROUND` | ⬜ |
+| 2 | `RESET_PASSWORD` | ⬜ |
+| 2 | `LLM_REWRITE` | ⬜ |
+| 2 | `LLM_SUGGEST` | ⬜ |
+| 2 | `REPORT_SPAM` | ⬜ |
+| 2 | `GROUP_CREATE` | ⬜ |
+| 2 | `GET_GROUP_MEMBERS` | ⬜ |
+| 2 | `GROUP_RENAME` | ⬜ |
+| 2 | `GROUP_ADD_MEMBER` | ⬜ |
+| 2 | `GROUP_SET_ADMIN` | ⬜ |
+| 2 | `GROUP_REMOVE_MEMBER` | ⬜ |
+| 2 | `GROUP_LEAVE` | ⬜ |
+| 2 | `ADMIN_KICK` | ⬜ |
+| 2 | `ADMIN_ONLINE_USERS` | ⬜ |
+| 3 | `UPLOAD_PUBLIC_KEY` | ⬜ |
+| 3 | `GET_MEMBER_KEYS` | ⬜ |
+| 3 | `UPLOAD_KEY_GRANTS` | ⬜ |
+| 3 | `GET_KEY_GRANTS` | ⬜ |
+| 3 | `SEND_MESSAGE · GROUP` | ⬜ |
 
 ## Kiểm tra khi ghép nối
 
 - Hai client lần lượt đăng nhập cùng tài khoản. Phiên cũ nhận `FORCE_LOGOUT`, phiên mới vẫn dùng được. Kiểm tra danh sách bạn và trạng thái online khi mất kết nối.
 - Gửi một tin PRIVATE, kiểm tra phản hồi có đúng reqId và đầu nhận thấy `MESSAGE_NEW`. Tắt đầu nhận rồi gửi thêm, đăng nhập lại và kiểm tra `LOAD_HISTORY` cùng số chưa đọc. Kiểm tra chặn hai chiều và không ảnh hưởng chat nhóm chung.
+- Tìm và nhảy tới tin bằng `LOAD_AROUND`, sau đó tải thêm tin cũ và mới qua `LOAD_HISTORY`. Kiểm tra thứ tự và tin làm mốc chỉ xuất hiện một lần. Mô phỏng mất phản hồi gửi tin và kiểm tra client đọc bù trước khi quyết định hiển thị Thử lại.
+- Chặn một người bạn đang online, kiểm tra hai bên nhận `FRIEND_LIST_CHANGED {peerUserId}` với ID của phía còn lại và giao diện bỏ quan hệ bạn bè. Kiểm tra `peerOnline` chỉ có giá trị khi là bạn.
+- Kiểm tra lỗi ở từng ô đổi mật khẩu, lỗi email không hợp lệ và SMTP lỗi. Sau khi đặt lại mật khẩu thành công, đăng nhập thấy banner. Đổi mật khẩu thành công thì banner tắt.
 - Một người tạo nhóm rồi thêm người. Kiểm tra `PENDING`, từ chối gửi sớm và từ chối batch grant cũ. Khi batch hợp lệ chuyển `ACTIVE`, thử gửi GROUP và thử đọc với thiết bị mới không có grant cũ.
-- Admin khóa tài khoản từ S14. Kiểm tra báo cáo cùng tài khoản được xử lý, đúng operationId và phiên mục tiêu mất quyền. Thử actor thường gọi lệnh ADMIN, rồi thử lại thao tác ngắt cũ sau mở khóa.
+- Admin khóa tài khoản từ S14 qua JDBC rồi gọi `ADMIN_KICK`. Kiểm tra báo cáo được xử lý và phiên mất quyền. Thử token sai với cả hai lệnh admin, thử lại `ADMIN_KICK` khi tài khoản vẫn khóa và đã offline, rồi thử lại sau mở khóa để kiểm tra phiên mới vẫn hoạt động. So `ADMIN_ONLINE_USERS` với danh sách phiên và kiểm tra cột Online ở S11.
 - Các ví dụ trên là fixture để làm client mock. Việc đánh dấu từng chức năng đã chạy theo roadmap cần kiểm tra với server thật.
 
 ## Cần xác nhận khi nối chức năng
 
-- **S03** hiện chỉ hiện email, còn `RESET_PASSWORD` theo roadmap minh họa thêm username. Chốt form cùng thứ tự gửi mail/cập nhật dữ liệu khi có lỗi và cờ nhắc đổi sau khi admin đặt lại mật khẩu.
-- **Phiên và gửi tin** cần chốt thời gian chờ, khi nào thu hồi phiên khi đổi mật khẩu, và có cần xác nhận đã nhận hoặc chống gửi trùng qua kết nối mới hay không. Phản hồi `SEND_MESSAGE` xác nhận đã lưu.
+- **Phiên** cần chốt thời gian chờ và khi nào thu hồi phiên sau khi đổi mật khẩu.
 - **Nhóm** cần chốt chi tiết định dạng và kiểm tra mã hóa giữa hai client, giới hạn byte và thiết bị nào thay thế người đang chuẩn bị khóa nếu họ mất mạng. Chốt UI cho nhóm đã rời/đã đóng và việc có lưu lâu dài dòng sự kiện nhóm hay không.
-- **Admin** cần chốt cách lấy lại operationId nếu mất cả phản hồi, và nhóm xử lý ra sao khi admin nhóm cuối bị khóa nhưng chưa rời nhóm.
+- **Admin** cần chốt nhóm xử lý ra sao khi admin nhóm cuối bị khóa nhưng chưa rời nhóm.
