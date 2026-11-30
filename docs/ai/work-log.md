@@ -544,6 +544,12 @@ Trang
 [30/11/2026 20:38] | VERIFIED | protocol | Parsed and checked all 98 JSON examples and matched the 41 command entries and nine push types to the roadmap. Runtime FlowTests are pending server implementation.
 [30/11/2026 20:38] | SESSION_END | protocol | Applied the PR #10 protocol review locally and recorded Minh's approval of error.field.
 
+[30/11/2026 20:55] | SESSION_START | error-field-sync | Read Minh's latest PR #10 comment and checked protocol.md (be4d956) against the 15 review points
+[30/11/2026 20:55] | VERIFIED | error-field-sync | protocol.md covers all 15 points: AdminApp JDBC + ADMIN_KICK/ADMIN_ONLINE_USERS, RESET_PASSWORD email only, error.field, null/unknown-field rules, afterMessageId, no auto-resend, BLOCK_USER push to both sides, peerIsFriend/peerOnline, deleted user name, group name 1-50, paging, LLM_SUGGEST, tracking column
+[30/11/2026 20:55] | FILE_MODIFIED | error-field-sync | docs/project_roadmap.md - error = {code, message, field?} in the conventions table and the reply shape, as Minh asked in PR #10
+[30/11/2026 20:55] | FILE_MODIFIED | error-field-sync | Claude Doc rev 187->189: section 4 error = {code, message, field?} with the field meaning (PR #10)
+[30/11/2026 20:58] | SESSION_END | error-field-sync | Roadmap and Claude Doc both carry error.field; PR #10 merged as b18fdc7 on the user's go-ahead; this branch rebased on it
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
