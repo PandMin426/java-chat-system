@@ -5,8 +5,8 @@
 | Feature name | `auth-ui` |
 | Created | 29/11/2026 |
 | Owner(s) | Trang (TM2) |
-| Status | `DONE` |
-| Plan approved by user | YES (29/11/2026) |
+| Status | `AWAITING_APPROVAL` (round 2, see [ITERATION 2 - 30/11]) |
+| Plan approved by user | Round 1: YES (29/11/2026) · Round 2: NO |
 
 ---
 
@@ -164,6 +164,90 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 **Old approach:** `src/user/src/test/java/com/chatapp/user/api/AuthApiTest.java` with its own JavaFX start-up.
 **New approach:** `src/user/src/test/java/com/chatapp/user/AuthApiTest.java` in the same package as the package-private `FxTestSupport`, reusing its start-up and `onFx`; `FxTestSupport` itself is unchanged.
 **Impact:** test file path in section 6 changed; no production code change; criteria in section 9 unchanged.
+
+## [ITERATION 2 - 30/11]
+**Reason for change:** Round 2 of `auth-ui` (roadmap 30/11): S09 Hồ sơ and the password reminder banner D9, which round 1 left out of scope. The user asked for S09 first, then the banner. Sources: roadmap 30/11, UC-05, UC-06, UC-02 step 5 (D9), the agreed analysis doc (SD2: LOGIN returns the profile with `mustChangePassword`; D9; Q7: admin reset also sets the flag) and Minh's draft `protocol.md` (PR #10) for `LOGIN`, `UPDATE_PROFILE`, `CHANGE_PASSWORD`.
+**Old approach:** `LoginResult` was flat (`userId, username, fullName, email, mustChangePassword`); S09 showed V1 sample values; the banner stayed hidden.
+**New approach:** below (2a–2h). Built on the mock like round 1.
+**Impact:** new branch, files and criteria below; round 1 behaviour (S01, S02, logout, `FORCE_LOGOUT`) unchanged.
+
+### 2a. Branch and commits
+- Branch `feature/auth-ui-2`, created from `feature/chat-1-1-ui` (local, not pushed yet). `feature/auth-ui` sits under `friend-ui` and `chat-1-1-ui`, which already changed `AppSession`, `MainController` and `AuthApiTest`; building on top avoids conflicts. PR order later: auth-ui → friend-ui → chat-1-1-ui → auth-ui-2.
+- Two commits, in the order the user asked: (1) S09, (2) banner D9. Both `feat(auth-ui): …`.
+
+### 2b. Input / output
+- **S09 Thông tin cá nhân (UC-05):** opens filled with the logged-in user (username read-only, full name, email, birth date, gender, address) and a header with initials, full name, `username · tham gia dd/MM/yyyy`. "Lưu thay đổi" → client checks (full name not empty, BR-02 email) → `UPDATE_PROFILE` → "Đã lưu thay đổi." and the header updates. Email taken (`CONFLICT`) → "Email đã được dùng cho tài khoản khác." under the email field. "Hoàn tác" puts back the saved values and clears errors.
+- **S09 Đổi mật khẩu (UC-06):** current, new, confirm → client checks (current not empty, BR-03, new ≠ current, confirm matches) → `CHANGE_PASSWORD` → "Đã đổi mật khẩu." and the three fields are cleared. Wrong current password → "Mật khẩu hiện tại không đúng." under that field.
+- **Banner D9:** after login, if `mustChangePassword` is true, the yellow bar on top of the main window shows "Mật khẩu của bạn vừa được đặt lại. Hãy đổi mật khẩu mới." with a link "Đổi mật khẩu" that opens S09 on the Đổi mật khẩu tab. It has no close button and disappears right after a successful password change. Not shown when the flag is false.
+
+### 2c. Scope
+- **In scope:** `AuthApi` profile records and `updateProfile` / `changePassword`; `MockAuth` keeps profile fields, the logged-in account, `UPDATE_PROFILE` and `CHANGE_PASSWORD`, plus demo account `reset_demo` with the flag on; `AppSession` keeps a `Profile`; `ProfileController` + `ProfileView.fxml`; `MainController` + `MainView.fxml` banner; `Navigator.showPasswordChange()` and `Navigator.refreshPasswordReminder()`; `AuthRules.samePasswordError`; tests.
+- **Out of scope:** rail avatar initials (still "AN"; NOTE from round 1); S03 Quên mật khẩu (round 3, 02/12); building `user.jar` (roadmap 30/11 item, belongs to `release-client`); the real TCP connection; any server code; logging other sessions out after a password change (draft protocol lists it under "Cần xác nhận").
+
+### 2d. Assumptions and open questions
+| # | Type | Description | Status |
+|---|---|---|---|
+| 7 | ASSUMPTION | `LOGIN` and `UPDATE_PROFILE` answer `{profile: {userId, username, fullName, email, address, birthDate, gender, createdAt, mustChangePassword}}` as in the draft protocol. `LoginResult` becomes `ProfileResult(Profile profile)`, used by both commands; `AppSession.currentUser()` returns the `Profile`. There is no `GET_PROFILE`, so S09 reads the profile kept since login. User 30/11: follow the current draft protocol. | CONFIRMED |
+| 8 | ASSUMPTION | `UPDATE_PROFILE` sends all 5 editable fields every time (allowed by the draft: a sent `null` clears `address`, `birthDate`, `gender`). An empty address or no gender is sent as `null`. | UNCONFIRMED |
+| 9 | ASSUMPTION | The draft lists only `VALIDATION` for `CHANGE_PASSWORD`. User 30/11: wrong current password = `VALIDATION` with `error.field = currentPassword`; new password rejected = `VALIDATION` with `error.field = newPassword` (PR #10 point 3, posted to Minh as a new PR comment). `ServerException` has no field yet, so the mock carries the field name in the message, as `CONFLICT` on register does; both move to `error.field` when `TcpServerConnection` is written. | CONFIRMED |
+| 10 | ASSUMPTION | After `CHANGE_PASSWORD` succeeds, the client sets `mustChangePassword = false` in its own copy of the profile (the server clears the flag and answers `{}`). | UNCONFIRMED |
+| 11 | ASSUMPTION | Banner text changes from "mật khẩu do hệ thống gửi qua email" to "Mật khẩu của bạn vừa được đặt lại. Hãy đổi mật khẩu mới." because Q7 makes an admin reset set the flag too, not only the email reset. User 30/11: use this shared text. | CONFIRMED |
+| 12 | ASSUMPTION | Mock data: `an_nguyen` gets the V1 S09 values (address "227 Nguyễn Văn Cừ, Quận 5, TP.HCM", 12/05/2004, Nam, joined 12/09/2026, flag off); new account `reset_demo` / `matkhau123` ("Tài khoản thử đặt lại") has the flag on. The mock remembers who logged in to answer the two new commands. | UNCONFIRMED |
+| 13 | QUESTION | "S09 hiển thị hồ sơ": the plan builds the whole S09 (show, edit and change password), as in the roadmap for 30/11. Should it only show the profile this round? User 30/11: build the whole S09. | RESOLVED |
+
+### 2e. Approach
+**Step R2-1: API and mock**
+- **Action:** `AuthApi`: records `Profile`, `ProfileResult`, `UpdateProfileRequest`, `ChangePasswordRequest`; `login` returns `ProfileResult`; new `updateProfile`, `changePassword`. `MockAuth`: profile fields on `Account`, `UPDATE_PROFILE` (email unique except self → `CONFLICT "email"`), `CHANGE_PASSWORD` (wrong current → `VALIDATION "currentPassword"`; same as current → `VALIDATION "newPassword"`; clears the flag), `reset_demo`. `AuthRules.samePasswordError(current, next)`.
+- **Verify:** `AuthApiTest` new cases pass: login returns the full profile; update returns the new profile; email of another account → `CONFLICT`; wrong current password → `VALIDATION currentPassword`; change then log in with the new password; `reset_demo` logs in with the flag on and without it after the change. `AuthRulesTest` covers `samePasswordError`.
+
+**Step R2-2: S09 (commit 1)**
+- **Action:** `AppSession` keeps `Profile`; `LoginController` stores `result.profile()`. `ProfileView.fxml`: `fx:id`s, sample values removed, error labels under full name, email, current/new/confirm password, one note line per tab. `ProfileController`: fill from `AppSession.currentUser()` (nothing filled when no user, so `FxmlLoadTest` and `ScreenshotTool` still load it), save, undo, change password, buttons disabled while waiting, every UI change in `Platform.runLater`; `selectPasswordTab()` for the banner.
+- **Verify:** new `ProfileScreenTest` passes: fields and header show `an_nguyen`; save changes the name and the header and shows "Đã lưu thay đổi."; email `cuong.le@gmail.com` shows the error under email; Hoàn tác restores; empty full name and bad email show their errors; wrong current password, weak new password, same password and confirm mismatch show their errors; success clears the fields and shows "Đã đổi mật khẩu.". `./mvnw -q -o verify` exit 0.
+
+**Step R2-3: Banner D9 (commit 2)**
+- **Action:** `MainController.initialize` shows `passwordReminder` when `currentUser().mustChangePassword()`; banner text from assumption 11; link → `Navigator.showPasswordChange()` (S09 on the Đổi mật khẩu tab, profile rail button selected). After a successful change, `ProfileController` calls `Navigator.refreshPasswordReminder()`, which hides the bar.
+- **Verify:** `ProfileScreenTest` banner cases pass: hidden for `an_nguyen`; shown for `reset_demo`; the link opens S09 on the password tab; after the change the bar is gone and stays gone when switching tabs in the rail. `./mvnw -q -o verify` exit 0.
+
+**Step R2-4: Look at the screens**
+- **Action:** temporary probe (not committed) saves screenshots: S09 filled, S09 with field errors, S09 password tab after success, main window with the banner.
+- **Verify:** layout matches 2b; probe deleted.
+
+### 2f. Files
+| Action | File path | Description |
+|---|---|---|
+| MODIFY | `src/user/src/main/java/com/chatapp/user/api/AuthApi.java` | `Profile`, `ProfileResult`, `UpdateProfileRequest`, `ChangePasswordRequest`; `updateProfile`, `changePassword` |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/api/AuthRules.java` | `samePasswordError` |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/net/MockAuth.java` | Profile fields, logged-in account, 2 new commands, `reset_demo` |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Current user is a `Profile` |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/Navigator.java` | `showPasswordChange()`, `refreshPasswordReminder()` |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/controller/LoginController.java` | Store `result.profile()` |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/controller/ProfileController.java` | Real S09 |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/controller/MainController.java` | Banner show/hide, open S09 on the password tab |
+| MODIFY | `src/user/src/main/resources/com/chatapp/user/view/ProfileView.fxml` | Ids, error and note labels, sample values removed |
+| MODIFY | `src/user/src/main/resources/com/chatapp/user/view/MainView.fxml` | Banner text and link handler |
+| MODIFY | `src/user/src/test/java/com/chatapp/user/AuthApiTest.java` | `ProfileResult`; new API cases |
+| MODIFY | `src/user/src/test/java/com/chatapp/user/api/AuthRulesTest.java` | `samePasswordError` case |
+| CREATE | `src/user/src/test/java/com/chatapp/user/ProfileScreenTest.java` | S09 and banner on the real screens |
+| MODIFY | `docs/frontend/ai/auth-ui/plan.md` | This iteration |
+| MODIFY | `docs/frontend/ai/auth-ui/auth-ui.md` | Round 2 sections |
+| MODIFY | `docs/ai/work-log.md` | Log entries and tracker |
+
+### 2g. Risks
+| Risk | Severity | Planned mitigation |
+|---|---|---|
+| Changing `LoginResult` breaks code from `friend-ui` / `chat-1-1-ui` | LOW | Only `AppSession`, `LoginController`, `MockAuth`, `AuthApiTest` use it (checked with `git grep`); full `verify` run |
+| Error codes for `CHANGE_PASSWORD` differ from assumption 9 | MEDIUM | One method in `ProfileController`; raise on PR #10 |
+| The official protocol drops the `profile` wrapper | LOW | Only `AuthApi`, `MockAuth`, `LoginController` change |
+| Screens open S09 with no logged-in user (tests, screenshot tool) | LOW | Controller fills nothing when `currentUser()` is `null` |
+
+### 2h. Success criteria (round 2)
+| # | Criterion (observable behavior) | How to verify | Result |
+|---|---|---|---|
+| R2-1 | API + mock behave as in Step R2-1 | `AuthApiTest`, `AuthRulesTest` pass | NOT RUN |
+| R2-2 | S09 shows, saves, undoes and changes the password as in 2b | `ProfileScreenTest` S09 cases pass | NOT RUN |
+| R2-3 | Banner shows only with the flag, opens the password tab, disappears after the change | `ProfileScreenTest` banner cases pass | NOT RUN |
+| R2-4 | Whole project builds, all old tests pass | `./mvnw -q -o verify` exits 0 | NOT RUN |
+| R2-5 | Screens look as in 2b | Probe screenshots | NOT RUN |
 
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 

@@ -615,6 +615,16 @@ Trang
 [30/11/2026 16:12] | FILE_MODIFIED | chat-1-1-ui | docs/frontend/ai/chat-1-1-ui/chat-1-1-ui.md - known issues renumbered to the updated PR #10 review; 'Đã gửi / Đã nhận' explained by the agreed doc (SD6, D24); no code change needed (chat screen already follows SD6)
 [30/11/2026 16:12] | SESSION_END | global | PR #10 review aligned with the agreed doc; points 1, 6 and 7 (admin path, response shape, RESET_PASSWORD) need a team decision with Minh
 
+[30/11/2026 17:19] | SESSION_START | auth-ui | Start auth-ui round 2 (roadmap 30/11): S09 Hồ sơ first, then banner D9, on new branch feature/auth-ui-2 created from feature/chat-1-1-ui
+[30/11/2026 17:19] | DECISION | auth-ui | Round 2 stays in docs/frontend/ai/auth-ui (roadmap lists auth-ui for 27/11, 30/11, 02/12); branch feature/auth-ui-2 stacked on chat-1-1-ui because friend-ui and chat-1-1-ui already changed AppSession, MainController and AuthApiTest
+[30/11/2026 17:19] | PLAN_UPDATED | auth-ui | ITERATION 2 - round 2 plan (S09 + D9): profile records after the draft protocol (LOGIN/UPDATE_PROFILE return {profile}), MockAuth UPDATE_PROFILE/CHANGE_PASSWORD and reset_demo, ProfileController, banner; status AWAITING_APPROVAL
+[30/11/2026 17:19] | QUESTION | auth-ui | Asked user: build the whole S09 (show, edit, change password) as in the roadmap, or only show the profile this round; assumptions 7-12 (profile wrapper, send all fields, CHANGE_PASSWORD error messages, local flag reset, banner text after Q7, mock data) to confirm
+
+[30/11/2026 17:39] | QUESTION | auth-ui | User answers: assumption 7 confirmed (follow the current draft protocol); question 13 resolved (build the whole S09); user asked for explanations of assumption 9 (CHANGE_PASSWORD errors) and 11 (banner text) before coding; coding still on hold
+
+[30/11/2026 17:42] | DECISION | auth-ui | User confirmed assumption 9 (CHANGE_PASSWORD errors: VALIDATION + error.field currentPassword / newPassword, mock keeps the field in the message like register) and assumption 11 (shared banner text 'Mật khẩu của bạn vừa được đặt lại. Hãy đổi mật khẩu mới.')
+[30/11/2026 17:42] | DECISION | global | Posted a new PR #10 comment for Minh (issuecomment-7275964550): CHANGE_PASSWORD errors use error.field (point 3), not UNAUTHENTICATED; protocol.md itself not edited
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
