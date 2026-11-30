@@ -327,7 +327,7 @@ Roadmap giả định **mỗi người khoảng 6 giờ/ngày, kể cả T7/CN**
 | Q4 | Nhà cung cấp LLM + API key (M17 còn mở) | Chọn 1 nhà cung cấp có gói miễn phí, gọi HTTP/JSON được | Cả nhóm | 29/11 |
 | Q5 | Tài khoản Gmail + App Password cho SMTP | Tạo tài khoản Gmail riêng cho nhóm, bật xác minh 2 bước | Minh | 30/11 |
 | Q6 | Lưu lý do báo cáo spam (diff.md A5) | Nối các nhãn bằng `"; "` vào cột `reason` | Cả nhóm | 30/11 |
-| Q7 | Admin đặt lại mật khẩu có bật `must_change_password` không (diff.md A3) | Có | Cả nhóm | 02/12 |
+| Q7 | Admin đặt lại mật khẩu có bật `must_change_password` không (diff.md A3) | **Đã chốt 30/11: Có** | Cả nhóm | 02/12 |
 | Q8 | Phạm vi "E2EE tối thiểu" cho Checkpoint 3 | Xem mục Cắt giảm | Cả nhóm | 03/12 |
 | Q9 | `script/` trong zip: chỉ `create_db.sql` hay kèm `schema.sql`, `queries.sql`, `tests/` | Chỉ `create_db.sql` + `demo_data.sql` | Cả nhóm | 09/12 |
 
@@ -473,10 +473,10 @@ Quy ước dòng: UTF-8, mỗi message 1 dòng kết thúc `\n`, `reqId` là s�
 - Bấm vào kết quả tìm → nhảy tới tin đó và tô sáng
 
 #### 02/12 (T4) — Quên mật khẩu, trợ lý AI, báo cáo spam
-*Chung:* chốt Q7 (admin đặt lại mật khẩu có bắt user đổi không).
+*Chung:* Q7 đã chốt 30/11: admin đặt lại mật khẩu thì bắt user đổi lại (`must_change_password`).
 
 **🔵 Minh**
-- Quên mật khẩu: kiểm tra tên đăng nhập + email khớp → sinh mật khẩu ngẫu nhiên 10 ký tự → **gửi email trước, gửi được mới ghi DB** → bật cờ bắt buộc đổi mật khẩu (`RESET_PASSWORD`, `MailService`, SD3)
+- Quên mật khẩu: chỉ nhập email (D9); không có tài khoản hoặc đang khóa → "Email không hợp lệ" → sinh mật khẩu ngẫu nhiên 10 ký tự → **gửi email trước, gửi được mới ghi DB** → bật cờ bắt buộc đổi mật khẩu (`RESET_PASSWORD`, `MailService`, SD3)
 - Trợ lý AI: sửa câu và gợi ý nội dung, gọi API LLM có timeout và giới hạn số lần gọi (`LLM_REWRITE`, `LLM_SUGGEST`, SD8)
 - Báo cáo spam: chỉ trong chat 1-1, đối phương phải đã gửi ít nhất 1 tin, mỗi cặp chỉ có 1 báo cáo đang chờ xử lý (`REPORT_SPAM`, SD12 nửa đầu)
 

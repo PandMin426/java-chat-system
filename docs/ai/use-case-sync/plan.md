@@ -148,6 +148,7 @@ This list is the boundary of the change (Rule 11).
 | MODIFY | `docs/ai/requirements-analysis/use-case-specification.md` | Rows in tables A and B (as chosen), version 0.3 |
 | CREATE | `docs/ai/use-case-sync/use-case-sync.md` | Feature description document (Rule 2) |
 | MODIFY | `docs/ai/work-log.md` | Log entries and progress tracker (Rule 3) |
+| MODIFY | `docs/project_roadmap.md` | Iteration 1: forgot password by email only (02/12), Q7 marked decided |
 
 ---
 
@@ -193,6 +194,12 @@ This list is the boundary of the change (Rule 11).
 ---
 
 ## 11. ITERATION LOG
+
+## [ITERATION 1 - 30/11]
+**Reason for change:** Final check requested by the user. The user answered three points: forgot password takes email only, so the roadmap must say so too; the S11 Online/Offline filter stays (no document requires removing it; B3 (a) was my inference from D21 + "only ADMIN_KICK over the socket", taken from a blanket "ok"); Q7 is decided: an admin password reset forces the user to change it.
+**Old approach:** B3 = (a) drop the Online column/filter; B4 = (b) leave UC-36 until Q7 is decided; roadmap out of scope.
+**New approach:** Revert M1 and UC-31 to their v0.2 text (Online kept). UC-36 sets `must_change_password` (Q7). Roadmap: 02/12 forgot-password line → email only (D9); Q7 row and the 02/12 "chốt Q7" line marked decided. Where AdminApp gets online status from is left as an open question for the user.
+**Impact:** Adds `docs/project_roadmap.md` to section 7. Criteria in section 10 unchanged; grep list adds `tên đăng nhập + email` on the roadmap.
 
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 

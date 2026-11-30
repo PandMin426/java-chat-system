@@ -511,6 +511,14 @@ Trang
 [30/11/2026 16:33] | VERIFIED | use-case-sync | Commit 32876ef author JuliaTrang <hoangtrang555htm@gmail.com>, no co-author line; git ls-remote shows origin/docs/use-case-sync at 32876ef; gh pr list --head docs/use-case-sync empty (criterion 4 PASS)
 [30/11/2026 16:33] | NOTE | use-case-sync | On user request, rewrote review comment 7273477971 on PR #10 (GitHub only, no repo file): shorter, no greeting; AdminApp JDBC + ADMIN_KICK and RESET_PASSWORD {email} marked decided, reply shape marked kept, use-case notes replaced by a pointer to docs/use-case-sync
 [30/11/2026 16:33] | SESSION_END | use-case-sync | use-case-specification.md v0.3 aligned with the agreed doc (25 fixes + 6 user choices, new UC-29); branch docs/use-case-sync pushed without PR; PR #10 comment updated; roadmap 02/12 username+email line still open
+[30/11/2026 16:38] | SESSION_START | use-case-sync | Final cross-document check requested by user; user answered: forgot password = email only, keep S11 Online/Offline filter, Q7 decided (admin reset forces password change)
+[30/11/2026 16:38] | PLAN_UPDATED | use-case-sync | Iteration 1: B3 reverted (Online kept, removal was an inference from D21 + only ADMIN_KICK over socket, not a documented rule), B4 applied (Q7 decided), docs/project_roadmap.md added to the file list
+[30/11/2026 16:39] | FILE_MODIFIED | use-case-sync | use-case-specification.md - M1 and UC-31 back to v0.2 text (Online kept); UC-36 sets must_change_password (Q7); UC-02 reminder after UC-04 or UC-36
+[30/11/2026 16:39] | FILE_MODIFIED | use-case-sync | docs/project_roadmap.md - 02/12 forgot password by email only (D9); Q7 row and 02/12 'chốt Q7' line marked decided 30/11
+[30/11/2026 16:39] | VERIFIED | use-case-sync | Sweep of all docs/*.md and README on the branch: 0 PRIVATE_MSG/GROUP_MSG/tên ghép/lâu năm nhất/dòng hệ thống/'tên đăng nhập + email' in spec and roadmap; D9 email-only already in FE ui-align-decisions; git diff --stat main = 5 planned files
+[30/11/2026 16:39] | NOTE | use-case-sync | Open, not changed: S11 Online column has no data source (online is server memory only, AdminApp on JDBC, only ADMIN_KICK over socket); feature branches carry older roadmap 3e2258b with username + email on 02/12; requirements-analysis.md line 49 names PRIVATE_MSG/GROUP_MSG (history); agreed Claude Doc section 4 reply shape and missing commands, section 8 extras list; protocol draft items are in the PR #10 comment
+[30/11/2026 16:39] | NOTE | use-case-sync | PR #10 comment 7273477971: removed the closing line about the roadmap 02/12 username + email, now fixed on this branch
+[30/11/2026 16:39] | SESSION_END | use-case-sync | Spec and roadmap consistent with the user's decisions; one open question (where AdminApp gets online status); commit pushed to docs/use-case-sync, no PR
 
 <!-- APPEND NEW ENTRIES -->
 

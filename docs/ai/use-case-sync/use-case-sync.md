@@ -29,7 +29,8 @@ Updates `docs/ai/requirements-analysis/use-case-specification.md` from v0.2 to v
 | Action | File path | Role |
 |---|---|---|
 | CREATED | `docs/ai/use-case-sync/plan.md` | Plan with the comparison tables A (fixed), B (user's choice), C (checked, unchanged) |
-| MODIFIED | `docs/ai/requirements-analysis/use-case-specification.md` | v0.3: header; K3; M1, M2, M3, M4, M6, M20, M21, M22; SMTP actor; UC list (UC-23 actor, new UC-29); diagram; trace note; BR-06, BR-10; UC-02, UC-04, UC-06, UC-12, UC-15, UC-22, UC-23, UC-24, UC-26, UC-27, new UC-29; 6.5 intro; UC-30, UC-31, UC-34, UC-35; screens S05, D06; section 8 |
+| MODIFIED | `docs/ai/requirements-analysis/use-case-specification.md` | v0.3: header; K3; M2, M3, M4, M6, M20, M21, M22; SMTP actor; UC list (UC-23 actor, new UC-29); diagram; trace note; BR-06, BR-10; UC-02, UC-04, UC-06, UC-12, UC-15, UC-22, UC-23, UC-24, UC-26, UC-27, new UC-29; 6.5 intro; UC-30, UC-34, UC-35, UC-36; screens S05, D06; section 8 |
+| MODIFIED | `docs/project_roadmap.md` | 02/12 forgot password by email only; Q7 decided (iteration 1) |
 | CREATED | `docs/ai/use-case-sync/use-case-sync.md` | This document |
 | MODIFIED | `docs/ai/work-log.md` | Session entries, 4 `DECISION` entries, tracker row `use-case-sync` |
 
@@ -38,8 +39,7 @@ What changed in the spec, by topic:
 | Topic | Change | Source |
 |---|---|---|
 | AdminApp connection | K3, 6.5 intro, UC-30: AdminApp uses JDBC. M22, UC-34, UC-35: lock/delete writes the DB, then `ADMIN_KICK {userId, adminToken}` and wait for ACK; no ACK → error + retry; unlock is DB only | D1, D12, SD12 |
-| Admin Online column | M1, UC-31: no Online column/filter (online state is server memory only) | D21, D42, user choice B3 |
-| Admin passwords | M3, M4, SMTP actor: no email from AdminApp | D6, D10 |
+| Admin passwords | M3, M4, SMTP actor: no email from AdminApp. UC-36: admin reset sets `must_change_password`; UC-02 reminds after UC-04 or UC-36 | D6, D10, roadmap Q7 (decided 30/11) |
 | Last group admin | M2, UC-34: choose a successor or close the group | D33 |
 | Forgot password | M21, UC-04: email only; "Email không hợp lệ" for no/locked account; DB written after the mail is sent; `must_change_password`. UC-02 shows the reminder, UC-06 clears it | D9, SD3, user choice B5 |
 | Block | BR-06: no friend requests either way. UC-12: blocked user only sees the friend disappear | SD4, SD5 |
@@ -52,7 +52,9 @@ What changed in the spec, by topic:
 | Leave group | M20 + new UC-29 (D06 transfer dialog, close group if no successor); UC list, diagram, trace note, S05, D06 | D33, roadmap 26/11, user choice B2 |
 | Open questions | M7, M12, M15, M18 marked decided (D22, D18, D25, D32); M17 still open | user choice B6 |
 
-Kept unchanged by user choice: unblock and "Đã chặn" tab (B1, roadmap 26/11); UC-36 admin reset does not mention `must_change_password` until roadmap Q7 is decided (B4).
+Kept unchanged by user choice: unblock and "Đã chặn" tab (B1, roadmap 26/11); Online column and filter in M1/UC-31 (iteration 1, the first version dropped them and was reverted).
+
+`docs/project_roadmap.md` (iteration 1): 02/12 forgot password = email only (D9); Q7 row and the 02/12 "chốt Q7" line marked decided.
 
 ---
 
@@ -88,8 +90,8 @@ git diff --word-diff=plain -U0 docs/ai/requirements-analysis/use-case-specificat
 | # | Test steps | Expected result | Result |
 |---|---|---|---|
 | 1 | Read every hunk of the word diff against tables A and B of `plan.md` | Each hunk maps to one row; no other line changed | PASS |
-| 2 | `grep -c` in the spec for `PRIVATE_MSG`, `GROUP_MSG`, `"Đã gửi" vs`, `tên ghép`, `tên đăng nhập + email`, `tên đăng nhập và email`, `lâu năm nhất`, `Mọi client đi qua server`, `dòng hệ thống`, `Đã khóa / Bỏ qua`, `U3, A1d`, `Giống UC-02` | 0 each (`Online / Offline` = 1, the new M1 sentence that drops the filter); `ADMIN_KICK` on K3, M22, 6.5, UC-34, UC-35 | PASS |
-| 3 | `git diff --stat main` | Only the 4 files of plan section 7 | PASS |
+| 2 | `grep -c` in the spec for `PRIVATE_MSG`, `GROUP_MSG`, `"Đã gửi" vs`, `tên ghép`, `tên đăng nhập + email`, `tên đăng nhập và email`, `lâu năm nhất`, `Mọi client đi qua server`, `dòng hệ thống`, `Đã khóa / Bỏ qua`, `U3, A1d`, `Giống UC-02` | 0 each; `ADMIN_KICK` on K3, M22, 6.5, UC-34, UC-35; roadmap has 0 `tên đăng nhập + email` | PASS |
+| 3 | `git diff --stat main` | Only the 5 files of plan section 7 | PASS |
 | 4 | `git log -1`, `git ls-remote origin docs/use-case-sync`, `gh pr list --head docs/use-case-sync` | Author JuliaTrang, no co-author line, branch on origin, no PR | Checked after commit, result in `work-log.md` |
 
 ---
@@ -101,12 +103,13 @@ git diff --word-diff=plain -U0 docs/ai/requirements-analysis/use-case-specificat
 - Networking: the spec keeps plain TCP + JSON lines (`java.net.Socket`); no WebSocket.
 
 ### Changes from the original plan
-None - implemented as planned, with the recommended option of every table B row.
+Iteration 1 (30/11): B3 reverted (Online kept), B4 applied (Q7 decided), roadmap 02/12 and Q7 lines fixed.
 
 ---
 
 ## 7. KNOWN ISSUES / LIMITATIONS
 
-- Not changed here (outside the file list), still contradicting the spec: `project_roadmap.md` 02/12 line "kiểm tra tên đăng nhập + email"; Minh's `protocol.md` draft (AdminApp over socket, `RESET_PASSWORD` with username + email, `BLOCK_USER` push only to the blocker); agreed doc section 4 reply shape and missing `UNBLOCK_USER`, `GET_BLOCKED`, `GET_GROUP_MEMBERS`.
-- FE S11 still has an Online/Offline filter that no longer has a data source (B3).
-- UC-36 waits for roadmap Q7 (admin reset sets `must_change_password` or not).
+- Not changed here, still contradicting the spec: Minh's `protocol.md` draft (AdminApp over socket, `RESET_PASSWORD` with username + email, `BLOCK_USER` push only to the blocker; listed in the PR #10 comment); agreed doc section 4 reply shape and missing `UNBLOCK_USER`, `GET_BLOCKED`, `GET_GROUP_MEMBERS`, section 8 listing unblock and leave group as extras.
+- Open: the Online column in S11/UC-31 needs a data source. Online state lives only in server memory (D21, baseline §9.6) and AdminApp reads the DB, while only `ADMIN_KICK` goes over the socket.
+- Feature branches (`auth-ui`, `friend-ui`, `chat-1-1-ui`, `socket-client`, `create-protocol`) carry the older roadmap 3e2258b, whose 02/12 row still says username + email; they pick up the fix when rebased on `main`.
+- `docs/ai/requirements-analysis/requirements-analysis.md` line 49 still names `PRIVATE_MSG`, `GROUP_MSG` (history of that feature; left unchanged).

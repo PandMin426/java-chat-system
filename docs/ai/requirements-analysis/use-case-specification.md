@@ -27,7 +27,7 @@
 
 | # | Yêu cầu | Chỗ mơ hồ | Đề xuất mặc định `[ĐX]` |
 |---|---|---|---|
-| M1 | A1a "lọc theo trạng thái" | Trạng thái nào? online/offline hay hoạt động/bị khóa? | Lọc theo **Tài khoản** (Hoạt động / Bị khóa). Không lọc Online / Offline: trạng thái online chỉ nằm trong bộ nhớ server (D21), AdminApp đọc CSDL nên không biết (D1, D42) (cập nhật 30/11/2026). |
+| M1 | A1a "lọc theo trạng thái" | Trạng thái nào? online/offline hay hoạt động/bị khóa? | 2 bộ lọc: **Tài khoản** (Hoạt động / Bị khóa) và **Kết nối** (Online / Offline). |
 | M2 | A1b "Xoá" người dùng | Xóa cứng làm mất tin nhắn, báo cáo spam, thống kê A5–A9; nhóm có thể mất admin duy nhất. | **Xóa mềm**: không đăng nhập, ẩn khỏi tìm kiếm, tin nhắn cũ hiện "Người dùng đã bị xóa"; vẫn tính trong thống kê quá khứ. Nếu là admin cuối của nhóm → quản trị viên chọn người nhận quyền admin; không còn ai đủ điều kiện thì đóng nhóm (D33). |
 | M3 | A1b "Thêm" người dùng | Ai đặt mật khẩu ban đầu? | Admin nhập mật khẩu ban đầu (hoặc bấm "Tạo ngẫu nhiên"). Không gửi email vì AdminApp không có cấu hình SMTP (D6). |
 | M4 | A1d "Cập nhật mật khẩu" | Admin gõ mật khẩu mới hay kích hoạt reset email? | Admin gõ mật khẩu mới (hoặc "Tạo ngẫu nhiên"); không gửi email (D10). |
@@ -258,7 +258,7 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
   2. Hệ thống xác thực, tạo phiên trên kết nối socket, ghi `login_history` (BR-05).
   3. Hệ thống gửi trạng thái **online** tới bạn bè đang online.
   4. Hệ thống giao các tin nhắn đến khi offline (U11b) và lời mời kết bạn mới.
-  5. Mở cửa sổ chính, tab Trò chuyện. Nếu `must_change_password` đang bật (sau UC-04) → hiện thanh nhắc đổi mật khẩu (UC-06) (D9).
+  5. Mở cửa sổ chính, tab Trò chuyện. Nếu `must_change_password` đang bật (sau UC-04 hoặc UC-36) → hiện thanh nhắc đổi mật khẩu (UC-06) (D9).
 - **Ngoại lệ:**
   - 2a. Sai tên đăng nhập/mật khẩu → "Tên đăng nhập hoặc mật khẩu không đúng" (không nói rõ sai phần nào).
   - 2b. Tài khoản bị khóa → "Tài khoản đã bị khóa. Liên hệ quản trị viên".
@@ -450,7 +450,7 @@ AdminApp đọc/ghi CSDL trực tiếp bằng JDBC (D1). Chỉ khi khóa hoặc 
 
 #### UC-31 — Xem, lọc, sắp xếp danh sách người dùng
 - **Yêu cầu:** A1a · **Màn hình:** S11
-- **Luồng chính:** Bảng: tên đăng nhập, họ tên, email, giới tính, ngày sinh, địa chỉ, ngày tạo, trạng thái tài khoản (không có cột online, M1). Ô tìm theo **họ tên / tên đăng nhập**, combobox **trạng thái** (M1), bấm tiêu đề cột **Họ tên / Ngày tạo** để sắp xếp tăng/giảm. Chọn 1 dòng → khung chi tiết bên phải có các tab Thông tin / Lịch sử đăng nhập (UC-37) / Bạn bè (UC-38) và các nút hành động.
+- **Luồng chính:** Bảng: tên đăng nhập, họ tên, email, giới tính, ngày sinh, địa chỉ, ngày tạo, trạng thái tài khoản, online. Ô tìm theo **họ tên / tên đăng nhập**, combobox **trạng thái** (M1), bấm tiêu đề cột **Họ tên / Ngày tạo** để sắp xếp tăng/giảm. Chọn 1 dòng → khung chi tiết bên phải có các tab Thông tin / Lịch sử đăng nhập (UC-37) / Bạn bè (UC-38) và các nút hành động.
 - **Phân trang:** 50 dòng/trang.
 
 #### UC-32 — Thêm người dùng
@@ -466,7 +466,7 @@ AdminApp đọc/ghi CSDL trực tiếp bằng JDBC (D1). Chỉ khi khóa hoặc 
 - **Yêu cầu:** A1c, A4d · "Khóa" → xác nhận (kèm lý do tùy chọn) → AdminApp ghi trạng thái *Bị khóa* vào CSDL rồi gửi `ADMIN_KICK {userId, adminToken}` tới server và chờ ACK; người dùng đang online bị đăng xuất ngay (M22). Không nhận được ACK → tài khoản vẫn đã khóa, AdminApp hiện lỗi và cho thử lại; người dùng bị chặn ở lần đăng nhập sau (D12, SD12). "Mở khóa" → trạng thái *Hoạt động*, chỉ ghi CSDL, không cần gọi server.
 
 #### UC-36 — Đặt lại mật khẩu người dùng
-- **Yêu cầu:** A1d · "Đặt lại mật khẩu" → hộp thoại: nhập mật khẩu mới (hoặc "Tạo ngẫu nhiên") → Lưu. Không gửi email (D10).
+- **Yêu cầu:** A1d · "Đặt lại mật khẩu" → hộp thoại: nhập mật khẩu mới (hoặc "Tạo ngẫu nhiên") → Lưu → bật `must_change_password`, lần đăng nhập sau người dùng bị nhắc đổi mật khẩu (UC-02) (Q7, chốt 30/11/2026). Không gửi email (D10).
 
 #### UC-37 — Xem lịch sử đăng nhập của một người dùng
 - **Yêu cầu:** A1e · Tab "Lịch sử đăng nhập" trong khung chi tiết: thời gian, mới nhất trước.
