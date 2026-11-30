@@ -18,7 +18,7 @@
 |---|---|---|---|
 | K1 | **Tech stack mâu thuẫn trong repo** | `README.md` ghi Frontend **React** + **MySQL**; `work-log.md` ghi **JavaFX + Spring Boot + PostgreSQL**. `YeuCau.txt` bắt buộc frontend là **Java** → React **không hợp lệ**. | **Đã chốt (08/11):** JavaFX 21 + FXML (có sẵn `BarChart` cho A6/A9) + **PostgreSQL**. README đã sửa. |
 | K2 | **Bản mockup HTML không được tính là `src`** | Phiên bản 1 yêu cầu thư mục `src` chứa *mã nguồn các màn hình*. 15 file trong `design-ui/` là HTML, không phải mã Java. | Prototype chỉ dùng để duyệt UX; V1 phải nộp màn hình JavaFX (FXML + controller rỗng). |
-| K3 | **Kiến trúc & số file jar** | Yêu cầu: ≥2 jar (quản lý, người dùng) + 1 file cấu hình *lưu thông tin kết nối CSDL*. Nhưng chat realtime cần một **socket server** → thực tế có 3 tiến trình. Câu hỏi: admin.jar nối thẳng CSDL (JDBC) hay đi qua server? | **Đã chốt (08/11):** 3 jar: `server.jar`, `user.jar`, `admin.jar` + 1 `config.properties` dùng chung. `user.jar` chỉ nói chuyện với server (socket thuần); `admin.jar` nối thẳng CSDL bằng JDBC và chỉ gửi `ADMIN_KICK {userId, adminToken}` tới server khi khóa/xóa user để ngắt kết nối ngay (cập nhật 30/11/2026, D1, D12). API key LLM và mật khẩu SMTP chỉ nằm ở server, không lộ trong `user.jar`. |
+| K3 | **Kiến trúc & số file jar** | Yêu cầu: ≥2 jar (quản lý, người dùng) + 1 file cấu hình *lưu thông tin kết nối CSDL*. Nhưng chat realtime cần một **socket server** → thực tế có 3 tiến trình. Câu hỏi: admin.jar nối thẳng CSDL (JDBC) hay đi qua server? | **Đã chốt (08/11):** 3 jar: `server.jar`, `user.jar`, `admin.jar` + 1 `config.properties` dùng chung. `user.jar` chỉ nói chuyện với server (socket thuần); `admin.jar` nối thẳng CSDL bằng JDBC, chỉ gửi 2 lệnh tới server: `ADMIN_KICK {userId, adminToken}` khi khóa/xóa user để ngắt kết nối ngay và `ADMIN_ONLINE_USERS {adminToken}` để lấy danh sách đang online (cập nhật 30/11/2026, D1, D12, D42). API key LLM và mật khẩu SMTP chỉ nằm ở server, không lộ trong `user.jar`. |
 | K4 | **Mã hóa nhóm (U12g) xung đột với nhiều yêu cầu khác** | "Tham khảo Facebook" = mã hóa đầu-cuối (E2EE): server **không đọc được** nội dung. Hệ quả: (1) U3 reset mật khẩu ngẫu nhiên và A1d admin đặt mật khẩu → mất khóa riêng nếu khóa riêng được bảo vệ bằng mật khẩu; (2) U11g tìm kiếm phía server không tìm được tin mã hóa; (3) U11h gửi nội dung cho LLM bên ngoài phá vỡ E2EE; (4) admin không xem được nội dung (vốn không có yêu cầu xem → ổn). | **Đã chốt (08/11): phương án đơn giản** — server giữ khóa nhóm, tin nhắn được mã hóa khi lưu vào CSDL (xem UC-28). Vì server giải mã được nên reset mật khẩu, tìm kiếm và trợ lý AI hoạt động bình thường. Đổi lại đây **không phải** E2EE như Facebook: người có quyền trên server đọc được tin nhắn. **Cập nhật 20/11/2026 (D35/D36, CSDL):** thay bằng E2EE bắt buộc theo thiết bị; server không đọc được tin nhóm nên nhóm không có tìm kiếm và trợ lý AI (xem UC-28). |
 | K5 | **Deadline mâu thuẫn** | `README.md`: V1 = 18/10/2026; `project_roadmap.md`: V1 = 22/11, V2 = 12/12. | **Đã chốt (08/11):** V1 = 22/11/2026, V2 = 12/12/2026. README đã sửa. |
 | K6 | **Hai bộ luật AI khác nhau** | `.agent/rules/CLAUDE.md` (bản cũ) và `code/.agent/rules/rule.md` (bản mới, có thêm template). `rule.md` trỏ tới `docs/ai/templates/` nhưng thư mục thật là `docs/ai/_template/`. | Giữ 1 bản (`rule.md`), đổi tên thư mục cho khớp. |
@@ -27,7 +27,7 @@
 
 | # | Yêu cầu | Chỗ mơ hồ | Đề xuất mặc định `[ĐX]` |
 |---|---|---|---|
-| M1 | A1a "lọc theo trạng thái" | Trạng thái nào? online/offline hay hoạt động/bị khóa? | 2 bộ lọc: **Tài khoản** (Hoạt động / Bị khóa) và **Kết nối** (Online / Offline). |
+| M1 | A1a "lọc theo trạng thái" | Trạng thái nào? online/offline hay hoạt động/bị khóa? | 2 bộ lọc: **Tài khoản** (Hoạt động / Bị khóa) và **Kết nối** (Online / Offline). Online lấy từ server bằng `ADMIN_ONLINE_USERS`; server không chạy thì để trống (D42, cập nhật 30/11/2026). |
 | M2 | A1b "Xoá" người dùng | Xóa cứng làm mất tin nhắn, báo cáo spam, thống kê A5–A9; nhóm có thể mất admin duy nhất. | **Xóa mềm**: không đăng nhập, ẩn khỏi tìm kiếm, tin nhắn cũ hiện "Người dùng đã bị xóa"; vẫn tính trong thống kê quá khứ. Nếu là admin cuối của nhóm → quản trị viên chọn người nhận quyền admin; không còn ai đủ điều kiện thì đóng nhóm (D33). |
 | M3 | A1b "Thêm" người dùng | Ai đặt mật khẩu ban đầu? | Admin nhập mật khẩu ban đầu (hoặc bấm "Tạo ngẫu nhiên"). Không gửi email vì AdminApp không có cấu hình SMTP (D6). |
 | M4 | A1d "Cập nhật mật khẩu" | Admin gõ mật khẩu mới hay kích hoạt reset email? | Admin gõ mật khẩu mới (hoặc "Tạo ngẫu nhiên"); không gửi email (D10). |
@@ -443,14 +443,14 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 
 ### 6.5. Quản trị
 
-AdminApp đọc/ghi CSDL trực tiếp bằng JDBC (D1). Chỉ khi khóa hoặc xóa user, AdminApp mới gửi `ADMIN_KICK {userId, adminToken}` tới server để ngắt kết nối (D12, SD12).
+AdminApp đọc/ghi CSDL trực tiếp bằng JDBC (D1). AdminApp chỉ gửi 2 lệnh tới server: `ADMIN_KICK {userId, adminToken}` khi khóa hoặc xóa user để ngắt kết nối (D12, SD12) và `ADMIN_ONLINE_USERS {adminToken}` cho cột Online ở UC-31 (D42).
 
 #### UC-30 — Đăng nhập quản trị *(bổ sung)*
 - **Màn hình:** S10. AdminApp kiểm tra tài khoản trực tiếp trong CSDL bằng JDBC, không qua server (D1, D7); chỉ chấp nhận tài khoản vai trò ADMIN; tài khoản thường → "Tài khoản không có quyền quản trị". Không ghi vào thống kê "mở ứng dụng".
 
 #### UC-31 — Xem, lọc, sắp xếp danh sách người dùng
 - **Yêu cầu:** A1a · **Màn hình:** S11
-- **Luồng chính:** Bảng: tên đăng nhập, họ tên, email, giới tính, ngày sinh, địa chỉ, ngày tạo, trạng thái tài khoản, online. Ô tìm theo **họ tên / tên đăng nhập**, combobox **trạng thái** (M1), bấm tiêu đề cột **Họ tên / Ngày tạo** để sắp xếp tăng/giảm. Chọn 1 dòng → khung chi tiết bên phải có các tab Thông tin / Lịch sử đăng nhập (UC-37) / Bạn bè (UC-38) và các nút hành động.
+- **Luồng chính:** Bảng: tên đăng nhập, họ tên, email, giới tính, ngày sinh, địa chỉ, ngày tạo, trạng thái tài khoản, online (lấy từ server, M1). Ô tìm theo **họ tên / tên đăng nhập**, combobox **trạng thái** (M1), bấm tiêu đề cột **Họ tên / Ngày tạo** để sắp xếp tăng/giảm. Chọn 1 dòng → khung chi tiết bên phải có các tab Thông tin / Lịch sử đăng nhập (UC-37) / Bạn bè (UC-38) và các nút hành động.
 - **Phân trang:** 50 dòng/trang.
 
 #### UC-32 — Thêm người dùng

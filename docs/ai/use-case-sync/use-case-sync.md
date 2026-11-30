@@ -30,7 +30,8 @@ Updates `docs/ai/requirements-analysis/use-case-specification.md` from v0.2 to v
 |---|---|---|
 | CREATED | `docs/ai/use-case-sync/plan.md` | Plan with the comparison tables A (fixed), B (user's choice), C (checked, unchanged) |
 | MODIFIED | `docs/ai/requirements-analysis/use-case-specification.md` | v0.3: header; K3; M2, M3, M4, M6, M20, M21, M22; SMTP actor; UC list (UC-23 actor, new UC-29); diagram; trace note; BR-06, BR-10; UC-02, UC-04, UC-06, UC-12, UC-15, UC-22, UC-23, UC-24, UC-26, UC-27, new UC-29; 6.5 intro; UC-30, UC-34, UC-35, UC-36; screens S05, D06; section 8 |
-| MODIFIED | `docs/project_roadmap.md` | 02/12 forgot password by email only; Q7 decided (iteration 1) |
+| MODIFIED | `docs/project_roadmap.md` | 02/12 forgot password by email only; Q7 decided (iteration 1). Reply shape, `ADMIN_ONLINE_USERS`, cut-down table wording (iteration 2) |
+| MODIFIED | Claude Doc (agreed analysis, outside the repo) | Iteration 2, rev 177 → 187 (section 7) |
 | CREATED | `docs/ai/use-case-sync/use-case-sync.md` | This document |
 | MODIFIED | `docs/ai/work-log.md` | Session entries, 4 `DECISION` entries, tracker row `use-case-sync` |
 
@@ -104,12 +105,14 @@ git diff --word-diff=plain -U0 docs/ai/requirements-analysis/use-case-specificat
 
 ### Changes from the original plan
 Iteration 1 (30/11): B3 reverted (Online kept), B4 applied (Q7 decided), roadmap 02/12 and Q7 lines fixed.
+Iteration 2 (30/11): baseline set to roadmap + Claude Doc; the 9 conflicts between them fixed as approved (details in section 7); use-case K3, M1, 6.5, UC-31 name `ADMIN_ONLINE_USERS`.
 
 ---
 
 ## 7. KNOWN ISSUES / LIMITATIONS
 
-- Not changed here, still contradicting the spec: Minh's `protocol.md` draft (AdminApp over socket, `RESET_PASSWORD` with username + email, `BLOCK_USER` push only to the blocker; listed in the PR #10 comment); agreed doc section 4 reply shape and missing `UNBLOCK_USER`, `GET_BLOCKED`, `GET_GROUP_MEMBERS`, section 8 listing unblock and leave group as extras.
-- Open: the Online column in S11/UC-31 needs a data source. Online state lives only in server memory (D21, baseline §9.6) and AdminApp reads the DB, while only `ADMIN_KICK` goes over the socket.
+- Not changed here, still contradicting the baseline: Minh's `protocol.md` draft (AdminApp over socket, `RESET_PASSWORD` with username + email, `BLOCK_USER` push only to the blocker, no `ADMIN_ONLINE_USERS`; listed in the PR #10 comment).
+- Iteration 2 (30/11): baseline = roadmap + Claude Doc. Claude Doc rev 177 → 187: section 4 reply shape, config keys (`chat.*`, `admin.token`, `llm.api-key`…), `UNBLOCK_USER`, `GET_BLOCKED`, `GET_GROUP_MEMBERS`, `ADMIN_ONLINE_USERS`; D6, D42; SD2 login result; SD6 note; SD8 key name; Gson → Jackson (D2, section 9); admin login in the audit list (7.1); unblock and leave group removed from section 8. Roadmap: reply shape and admin socket commands in the integration contract, `ADMIN_ONLINE_USERS` in the architecture, S11, KickClient and 03/12 tasks; cut-down table names the use case instead of "UC-12".
+- Resolved in iteration 2: the S11/UC-31 Online column gets its data from the new `ADMIN_ONLINE_USERS {adminToken}` command (roadmap integration contract, Claude Doc D42 and section 4). `protocol.md` still has to add it.
 - Feature branches (`auth-ui`, `friend-ui`, `chat-1-1-ui`, `socket-client`, `create-protocol`) carry the older roadmap 3e2258b, whose 02/12 row still says username + email; they pick up the fix when rebased on `main`.
 - `docs/ai/requirements-analysis/requirements-analysis.md` line 49 still names `PRIVATE_MSG`, `GROUP_MSG` (history of that feature; left unchanged).

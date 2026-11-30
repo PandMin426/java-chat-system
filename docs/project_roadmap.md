@@ -11,7 +11,7 @@
  user.jar (JavaFX) ──TCP/JSON lines──►  server.jar (Spring Boot, không web)  ──JdbcTemplate──►  PostgreSQL 17
                                            │  ├─ ChatServer (ServerSocket + ExecutorService)
  admin.jar (JavaFX) ──JDBC (HikariCP)───────┼────────────────────────────────────────────────►  PostgreSQL 17
-        └──── ADMIN_KICK + adminToken (TCP) ►│  ├─ SMTP (Spring Mail / Jakarta Mail, Gmail App Password)
+        └── ADMIN_KICK · ONLINE_USERS (TCP) ►│  ├─ SMTP (Spring Mail / Jakarta Mail, Gmail App Password)
                                            │  └─ LLM API (java.net.http.HttpClient)
 ```
 
@@ -108,7 +108,7 @@ code/                                   ← gốc repo
 │   ├── db/Db.java                           03/12  HikariDataSource từ db.*, inTransaction(...)
 │   ├── dao/  AdminAuthDao · UserDao · LoginHistoryDao · GroupDao · SpamDao · StatsDao · AuditDao
 │   │                                         SQL lấy từ script/queries.sql (Q02–Q07, Q09) khi có sẵn
-│   ├── net/KickClient.java                  04/12  nối ChatServer, gửi ADMIN_KICK + admin.token, chờ ACK
+│   ├── net/KickClient.java                  04/12  nối ChatServer, gửi ADMIN_KICK + admin.token, chờ ACK; hỏi ADMIN_ONLINE_USERS cho cột Online ở S11
 │   ├── model/                               03/12  chuyển các record UserRow, LoginRow, GroupRow, SpamRow,
 │   │                                         NewUserRow, FriendStatRow, ActiveRow… từ sample/SampleData sang đây,
 │   │                                         DAO trả về đúng các record này để controller sửa ít nhất
@@ -261,7 +261,7 @@ Thầy chấm chỉ cần sửa `db.*` trong `config.properties` (và `smtp.*`, 
 | Màn hình | Controller | DAO / SQL | Ngày |
 |---|---|---|---|
 | S10 Đăng nhập | `AdminLoginController` | `AdminAuthDao.login` (`system_role=ADMIN`) + `AuditDao` LOGIN_SUCCESS | 03/12 |
-| S11 Người dùng (+ tab lịch sử, tab bạn bè) | `UsersController` | `UserDao` (lọc, sắp xếp, khóa/mở, xóa mềm), `LoginHistoryDao` (Q03), `UserDao.friendsOf` | 03/12 |
+| S11 Người dùng (+ tab lịch sử, tab bạn bè) | `UsersController` | `UserDao` (lọc, sắp xếp, khóa/mở, xóa mềm), `LoginHistoryDao` (Q03), `UserDao.friendsOf`; cột/bộ lọc Online từ `KickClient` (`ADMIN_ONLINE_USERS`) | 03/12 |
 | S11a/S11b Thêm/Sửa | `UserFormController` | `UserDao.create/update` + `Passwords.hash` | 03/12 |
 | S11c Đặt lại mật khẩu | `ResetPasswordController` | `UserDao.setPassword` + audit PASSWORD_RESET | 03/12 |
 | S12 Nhật ký đăng nhập | `LoginLogController` | `LoginHistoryDao` (Q03) | 03/12 |
@@ -345,10 +345,14 @@ Roadmap giả định **mỗi người khoảng 6 giờ/ngày, kể cả T7/CN**
 | Đợt | Hạn chốt | Command | Push |
 |---|---|---|---|
 | 1 | 26/11 | `REGISTER`, `LOGIN`, `LOGOUT`, `UPDATE_PROFILE`, `CHANGE_PASSWORD`, `GET_FRIENDS`, `SEARCH_USERS`, `FRIEND_REQUEST_SEND`, `FRIEND_REQUEST_RESPOND`, `GET_FRIEND_REQUESTS`, `FRIEND_REMOVE`, `BLOCK_USER`, `UNBLOCK_USER`, `GET_BLOCKED`, `GET_CONVERSATIONS`, `OPEN_CONVERSATION`, `SEND_MESSAGE` (PRIVATE), `MARK_READ`, `LOAD_HISTORY` | `FORCE_LOGOUT`, `FRIEND_STATUS`, `FRIEND_REQUEST_NEW`, `FRIEND_LIST_CHANGED`, `MESSAGE_NEW` |
-| 2 | 30/11 | `HIDE_MESSAGES`, `CLEAR_HISTORY`, `SEARCH_MESSAGES`, `LOAD_AROUND`, `RESET_PASSWORD`, `LLM_REWRITE`, `LLM_SUGGEST`, `REPORT_SPAM`, `GROUP_CREATE`, `GET_GROUP_MEMBERS`, `GROUP_RENAME`, `GROUP_ADD_MEMBER`, `GROUP_SET_ADMIN`, `GROUP_REMOVE_MEMBER`, `GROUP_LEAVE`, `ADMIN_KICK` | `GROUP_UPDATED`, `GROUP_REMOVED_YOU`, `GROUP_CLOSED` |
+| 2 | 30/11 | `HIDE_MESSAGES`, `CLEAR_HISTORY`, `SEARCH_MESSAGES`, `LOAD_AROUND`, `RESET_PASSWORD`, `LLM_REWRITE`, `LLM_SUGGEST`, `REPORT_SPAM`, `GROUP_CREATE`, `GET_GROUP_MEMBERS`, `GROUP_RENAME`, `GROUP_ADD_MEMBER`, `GROUP_SET_ADMIN`, `GROUP_REMOVE_MEMBER`, `GROUP_LEAVE`, `ADMIN_KICK`, `ADMIN_ONLINE_USERS` | `GROUP_UPDATED`, `GROUP_REMOVED_YOU`, `GROUP_CLOSED` |
 | 3 | 03/12 | `UPLOAD_PUBLIC_KEY`, `GET_MEMBER_KEYS`, `UPLOAD_KEY_GRANTS`, `GET_KEY_GRANTS`, `SEND_MESSAGE` (GROUP: ciphertext, epoch, thiết bị) | `GROUP_KEY_ROTATED` |
 
 Quy ước dòng: UTF-8, mỗi message 1 dòng kết thúc `\n`, `reqId` là số tăng dần do client tạo, push không có `reqId`.
+
+Dạng message (chốt 30/11): request `{type, reqId, payload}`; phản hồi dùng lại `type` và `reqId` của request: `{type, reqId, ok: true, payload}` hoặc `{type, reqId, ok: false, error: {code, message}}`; push `{type, payload}`. Không dùng `type: "RESPONSE"`.
+
+Lệnh AdminApp qua socket (kèm `adminToken` trong `config.properties`, chốt 30/11): `ADMIN_KICK {userId, adminToken}` → ACK; `ADMIN_ONLINE_USERS {adminToken}` → `{userIds}` cho cột/bộ lọc Online ở S11 (server không chạy thì cột Online để trống). Mọi việc khác của AdminApp đi qua JDBC.
 
 ---
 
@@ -497,11 +501,12 @@ Quy ước dòng: UTF-8, mỗi message 1 dòng kết thúc `\n`, `reqId` là s�
 - Rời nhóm (`GROUP_LEAVE`)
 - Báo realtime khi nhóm thay đổi hoặc khi mình bị xóa khỏi nhóm (push `GROUP_UPDATED`, `GROUP_REMOVED_YOU`)
 - Nhận lệnh "đá user" từ AdminApp: kiểm tra mã bí mật, đá phiên, trả xác nhận (`ADMIN_KICK`, `admin.token`, ACK)
+- Trả danh sách user đang online cho AdminApp, kiểm tra mã bí mật (`ADMIN_ONLINE_USERS`)
 
 **🟠 Trang: AdminApp phần người dùng (A1–A3)**
 - Cho AdminApp kết nối DB; chuyển các record từ dữ liệu mẫu sang `model/` (`db/Db`, `model/`)
 - Đăng nhập admin (S10): chỉ tài khoản ADMIN; ghi audit LOGIN_SUCCESS, không ghi `login_history` (`AdminAuthDao`)
-- Quản lý người dùng (S11): lọc, sắp xếp, khóa/mở khóa, xóa mềm, xem lịch sử đăng nhập và bạn bè của từng user (`UserDao`)
+- Quản lý người dùng (S11): lọc, sắp xếp, khóa/mở khóa, xóa mềm, xem lịch sử đăng nhập và bạn bè của từng user (`UserDao`); cột Online lấy từ server (`ADMIN_ONLINE_USERS`)
 - Thêm/Sửa user (S11a/S11b); Đặt lại mật khẩu (S11c), admin tự gõ mật khẩu mới (D10)
 - Nhật ký đăng nhập (S12) (`LoginHistoryDao`, Q03)
 - Danh sách nhóm chat (S13) (`GroupDao`, Q09)
@@ -625,7 +630,7 @@ Dùng cho cả 3 việc: test ở checkpoint, bug bash, và kịch bản quay vi
 | Checkpoint 1 | Chat 1-1 chưa chạy | Dời `UPDATE_PROFILE`/`CHANGE_PASSWORD` sang buffer 05/12; cả 2 dồn sức cho SD6 |
 | Checkpoint 2 | Chưa xong Admin hoặc ngoại vi | LLM chỉ làm chế độ "Sửa câu"; 2 biểu đồ A6, A9 gộp chung 1 màn hình có combobox |
 | 06/12 12h | E2EE chưa gửi/đọc được 1 tin nhóm | **Dự phòng**: server sinh khóa AES cho mỗi epoch nhóm, client mã hóa trước khi gửi. Không phải đổi schema, nhưng vẫn phải ghi đủ `e2ee_devices`, `group_key_epochs` (ACTIVE) và `group_key_grants` của người gửi, vì tin GROUP bắt buộc có `key_epoch_id`, `sender_device_id` và grant tương ứng (F22, F23). Ghi rõ trong báo cáo là "mã hóa lưu trữ, chưa đầu-cuối". Làm trong buffer 07/12 |
-| Luôn luôn | — | Mục "Làm thêm" ("đang gõ…", SystemTray, gửi file…) **chỉ làm sau 08/12** nếu còn thời gian. Bỏ chặn **không** phải làm thêm: đã có trong UC-12 và tab Đã chặn ở S06 |
+| Luôn luôn | — | Mục "Làm thêm" ("đang gõ…", SystemTray, gửi file…) **chỉ làm sau 08/12** nếu còn thời gian. Bỏ chặn **không** phải làm thêm: đã có trong use case Chặn / bỏ chặn và tab Đã chặn ở S06 |
 
 **E2EE tối thiểu (đề xuất cho Q8, mục tiêu của Checkpoint 3):**
 - Mỗi tài khoản 1 thiết bị; thiết bị mới không nhận khóa của epoch cũ.

@@ -148,7 +148,8 @@ This list is the boundary of the change (Rule 11).
 | MODIFY | `docs/ai/requirements-analysis/use-case-specification.md` | Rows in tables A and B (as chosen), version 0.3 |
 | CREATE | `docs/ai/use-case-sync/use-case-sync.md` | Feature description document (Rule 2) |
 | MODIFY | `docs/ai/work-log.md` | Log entries and progress tracker (Rule 3) |
-| MODIFY | `docs/project_roadmap.md` | Iteration 1: forgot password by email only (02/12), Q7 marked decided |
+| MODIFY | `docs/project_roadmap.md` | Iteration 1: forgot password by email only (02/12), Q7 marked decided. Iteration 2: reply shape, `ADMIN_ONLINE_USERS`, cut-down table wording |
+| MODIFY | Claude Doc (agreed analysis, outside the repo) | Iteration 2: items 1–7 and 9 of the conflict list |
 
 ---
 
@@ -200,6 +201,12 @@ This list is the boundary of the change (Rule 11).
 **Old approach:** B3 = (a) drop the Online column/filter; B4 = (b) leave UC-36 until Q7 is decided; roadmap out of scope.
 **New approach:** Revert M1 and UC-31 to their v0.2 text (Online kept). UC-36 sets `must_change_password` (Q7). Roadmap: 02/12 forgot-password line → email only (D9); Q7 row and the 02/12 "chốt Q7" line marked decided. Where AdminApp gets online status from is left as an open question for the user.
 **Impact:** Adds `docs/project_roadmap.md` to section 7. Criteria in section 10 unchanged; grep list adds `tên đăng nhập + email` on the roadmap.
+
+## [ITERATION 2 - 30/11]
+**Reason for change:** The user set the baseline to `docs/project_roadmap.md` + the agreed Claude Doc and approved all 9 proposals for the conflicts between them ("ok chốt hết").
+**Old approach:** Claude Doc treated as read-only; only the use-case spec and roadmap edited.
+**New approach:** Roadmap: reply shape in the integration contract (1); new admin command `ADMIN_ONLINE_USERS {adminToken}` → `{userIds}` for the S11 Online column (2); "UC-12" in the cut-down table replaced by the use-case name (8). Claude Doc: section 4 reply shape (1), `ADMIN_ONLINE_USERS` in D42/section 4 (2), config keys as in the roadmap (3), SD2 login result (4), unblock and leave group removed from section 8 (5), `UNBLOCK_USER`, `GET_BLOCKED`, `GET_GROUP_MEMBERS` added (6), Gson → Jackson (7), admin login in the audit event list (9). Then re-check the use-case spec and the PR #10 comment against both files.
+**Impact:** File list adds the Claude Doc (outside the repo). Use-case K3, M1, 6.5 mention `ADMIN_ONLINE_USERS`.
 
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 

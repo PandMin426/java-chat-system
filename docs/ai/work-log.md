@@ -523,6 +523,15 @@ Trang
 [30/11/2026 16:45] | DECISION | global | User set the baseline: docs/project_roadmap.md (main) + agreed analysis Claude Doc (D1-D43, SD1-SD12); all other docs are checked and fixed against these two; conflicts between the two go to the user
 [30/11/2026 16:45] | QUESTION | use-case-sync | Reported roadmap vs Claude Doc conflicts for the user to decide: reply shape, admin Online source, config key names, LOGIN result, unblock/leave group as extras, missing commands in doc section 4, Gson vs Jackson, two UC numberings, admin login audit event; no file changed until answered
 [30/11/2026 16:45] | SESSION_END | use-case-sync | Conflict list delivered; waiting for the user's decisions
+[30/11/2026 16:47] | SESSION_START | use-case-sync | Apply the 9 approved fixes between roadmap and Claude Doc
+[30/11/2026 16:47] | PLAN_APPROVED | use-case-sync | User approved all 9 proposals ("ok chốt hết"); plan.md iteration 2 adds the Claude Doc to the file list
+[30/11/2026 16:47] | DECISION | use-case-sync | New AdminApp socket command ADMIN_ONLINE_USERS {adminToken} -> {userIds} feeds the S11 Online column; AdminApp socket traffic = ADMIN_KICK + ADMIN_ONLINE_USERS, everything else JDBC
+[30/11/2026 16:50] | FILE_MODIFIED | use-case-sync | docs/project_roadmap.md - integration contract: reply shape and admin socket commands; ADMIN_ONLINE_USERS in architecture (diagram width kept), KickClient, S11 row, 03/12 tasks, batch 2 list; cut-down table names the use case instead of UC-12
+[30/11/2026 16:50] | FILE_MODIFIED | use-case-sync | Claude Doc rev 177->187: section 4 reply shape, config table and D6 keys (chat.*, admin.token, llm.api-key...), UNBLOCK_USER/GET_BLOCKED/GET_GROUP_MEMBERS/ADMIN_ONLINE_USERS, D12 sentence, D42; SD2 login result + banner; SD6 unread note; SD8 key; Gson->Jackson (D2, Q9); admin login in 7.1 audit list; unblock and leave group removed from section 8
+[30/11/2026 16:50] | FILE_MODIFIED | use-case-sync | use-case-specification.md - K3, M1, 6.5, UC-31 name ADMIN_ONLINE_USERS for the Online column
+[30/11/2026 16:50] | VERIFIED | use-case-sync | Doc re-read: SD2 code block and section 8 list correct; repo docs grep: 0 server.host/Gson/llm.apiKey/llm.provider, server.port and RESPONSE only in the roadmap's own rules; schema.sql already allows LOGIN_SUCCESS
+[30/11/2026 16:50] | NOTE | use-case-sync | PR #10 comment 7273477971 updated: item 1 lists ADMIN_ONLINE_USERS as a new command for protocol.md batch 2; LOGIN/SD2 bullet; header names the two baseline files
+[30/11/2026 16:50] | SESSION_END | use-case-sync | Roadmap and Claude Doc consistent with each other; use case and PR #10 comment follow them; protocol.md (Minh) still has to apply the PR #10 points
 
 <!-- APPEND NEW ENTRIES -->
 
