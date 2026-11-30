@@ -492,6 +492,23 @@ Trang
 [20/11/2026 20:43] | COMMIT_REMINDER | report-v1-sync | Reminded user: feat(report-v1-sync): align V1 report and analysis doc with the current project
 [20/11/2026 20:43] | SESSION_END | report-v1-sync | Report and analysis doc aligned with main 8a5016d; 4 outdated screenshots to replace by hand; no commit made
 
+### [30/11/2026]
+[30/11/2026 16:21] | SESSION_START | use-case-sync | Align docs/ai/requirements-analysis/use-case-specification.md with the agreed analysis doc (D1-D43, SD1-SD12) on branch docs/use-case-sync from main 04d7655
+[30/11/2026 16:24] | DECISION | use-case-sync | Given by user: AdminApp uses JDBC (D1); lock/delete user = AdminApp writes DB then sends ADMIN_KICK {userId, adminToken} to ChatServer and waits for ACK (D12, SD12); only ADMIN_KICK goes over the socket
+[30/11/2026 16:24] | DECISION | use-case-sync | Given by user: reply shape follows protocol.md (reply reuses the request type, {type, reqId, ok, payload | error}), not {type:"RESPONSE", data} from section 4 of the agreed doc
+[30/11/2026 16:24] | DECISION | use-case-sync | Given by user: forgot password per D9 + SD3 - email only; no account or locked -> "Email không hợp lệ"; DB written only after the mail is sent; must_change_password set and reminder after login
+[30/11/2026 16:24] | DECISION | use-case-sync | Given by user: 1-1 chat has no "Đã gửi / Đã nhận" label, only the unread count (SD6, D24)
+[30/11/2026 16:24] | PLAN_CREATED | use-case-sync | Created docs/ai/use-case-sync/plan.md - table A (25 mismatches fixed per the agreed doc), table B (6 points where use case/roadmap is newer or the doc is silent, user chooses), table C (rows checked and matching)
+[30/11/2026 16:24] | QUESTION | use-case-sync | Asked user to approve the plan and choose options for B1 unblock, B2 leave group, B3 admin Online column, B4 admin reset must_change_password, B5 clear flag after password change, B6 pending questions M7/M12/M15/M18
+[30/11/2026 16:24] | NOTE | use-case-sync | Outside scope, not changed: roadmap 02/12 says forgot password checks username + email (contradicts D9); protocol.md draft puts AdminApp on socket, RESET_PASSWORD on username + email, BLOCK_USER push only to blocker (SD5 also pushes to blocked user); agreed doc section 4 lacks UNBLOCK_USER, GET_BLOCKED, GET_GROUP_MEMBERS
+[30/11/2026 16:28] | PLAN_APPROVED | use-case-sync | User approved ("ok sửa file đi"); table B uses the recommended options B1 a, B2 b, B3 a, B4 b, B5 a, B6 a; user also asked to update the PR #10 review comment afterwards
+[30/11/2026 16:28] | CODE_START | use-case-sync | Started editing docs/ai/requirements-analysis/use-case-specification.md
+[30/11/2026 16:31] | FILE_MODIFIED | use-case-sync | docs/ai/requirements-analysis/use-case-specification.md - v0.3: K3/6.5/UC-30 AdminApp on JDBC; M22/UC-34/UC-35 ADMIN_KICK + ACK/retry; M1/UC-31 no Online column; M2/UC-34 last-admin per D33; M3/M4/SMTP actor no email from AdminApp; M6 D38 states; M21/UC-04 email only per SD3, UC-02 reminder, UC-06 clears flag; BR-06 both-way requests; BR-10/UC-23 admin-only rename; UC-12 blocked side per SD5; UC-15 SEND_MESSAGE, unread count; UC-22 name required; UC-23/24/26 no system line; UC-24 block check; UC-27 SEND_MESSAGE/MESSAGE_NEW; M20 + new UC-29 Rời nhóm (list, diagram, trace note, S05, D06); section 8 M7/M12/M15/M18 decided
+[30/11/2026 16:31] | VERIFIED | use-case-sync | Word diff read hunk by hunk against plan tables A/B (criterion 1 PASS); grep: 0 PRIVATE_MSG, GROUP_MSG, tên ghép, lâu năm nhất, dòng hệ thống, username+email; ADMIN_KICK on K3, M22, 6.5, UC-34, UC-35 (criterion 2 PASS); git diff --stat shows only the 4 planned files (criterion 3 PASS)
+[30/11/2026 16:31] | CODE_DONE | use-case-sync | Implementation finished
+[30/11/2026 16:31] | DOC_CREATED | use-case-sync | Created docs/ai/use-case-sync/use-case-sync.md; plan.md status DONE
+[30/11/2026 16:31] | COMMIT_REMINDER | use-case-sync | Commit made on the user's request as feat(use-case-sync): align use-case spec with the agreed analysis doc, authored by JuliaTrang, no co-author line; branch pushed, no PR
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -536,5 +553,6 @@ Trang
 | docs-restructure | ✅ | ✅ | ✅ | ✅ | ✅ |
 | db-fe-conflict-fix | ✅ | ✅ | ✅ | ✅ | ✅ |
 | report-v1-sync | ✅ | ✅ | ✅ | ✅ | ⬜ |
+| use-case-sync | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 **database-schema current phase:** IN_PROGRESS after final documentation review; approved SQL/test sources unchanged. Recorded new-model execution on jcs_schema_test_20261119_120407_2ed14e (PostgreSQL17.11) has A48/B40/C11 SQL simulations PASS and unchanged rollback fingerprint; not rerun in review. Required V2/V4-V9 boundary/writer/committed-race acceptance remains incomplete; downstream D application/E2EE NOT RUN. Decision coverage and README/use-case/UI handoff documented. Plan/Code/Doc complete; Verified in progress; Committed unconfirmed by user despite visible Git history.
