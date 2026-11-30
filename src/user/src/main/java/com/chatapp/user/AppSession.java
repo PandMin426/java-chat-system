@@ -1,7 +1,7 @@
 package com.chatapp.user;
 
 import com.chatapp.common.config.AppConfig;
-import com.chatapp.user.api.AuthApi.LoginResult;
+import com.chatapp.user.api.AuthApi.Profile;
 import com.chatapp.user.net.MockAuth;
 import com.chatapp.user.net.MockChat;
 import com.chatapp.user.net.MockFriends;
@@ -13,7 +13,7 @@ import javafx.application.Platform;
 public final class AppSession {
 
     private static ServerConnection connection;
-    private static volatile LoginResult currentUser;
+    private static volatile Profile currentUser;
 
     private AppSession() {
     }
@@ -39,11 +39,11 @@ public final class AppSession {
     }
 
     /** The logged-in user, or {@code null} before login and after logout. */
-    public static LoginResult currentUser() {
+    public static Profile currentUser() {
         return currentUser;
     }
 
-    public static void setCurrentUser(LoginResult user) {
+    public static void setCurrentUser(Profile user) {
         currentUser = user;
     }
 

@@ -15,7 +15,8 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- S09 Hồ sơ (UC-05, UC-06) -->
+<!-- S09 Hồ sơ (UC-05, UC-06). ProfileController fills the fields from the logged-in user; each error label stays
+     hidden until it finds a problem with its field, each note until a save or password change succeeds. -->
 <ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.chatapp.user.controller.ProfileController"
             fitToWidth="true" hbarPolicy="NEVER" styleClass="profile-page">
@@ -23,14 +24,14 @@
         <padding><Insets top="28" bottom="28" left="24" right="24"/></padding>
         <VBox spacing="20" maxWidth="680">
             <HBox spacing="16" alignment="CENTER_LEFT">
-                <Label text="AN" styleClass="avatar,lg"/>
+                <Label fx:id="avatarLabel" styleClass="avatar,lg"/>
                 <VBox spacing="4">
-                    <Label text="Nguyễn Văn An" styleClass="h1"/>
-                    <Label text="an_nguyen · tham gia 12/09/2026" styleClass="small,muted"/>
+                    <Label fx:id="nameLabel" styleClass="h1"/>
+                    <Label fx:id="accountLabel" styleClass="small,muted"/>
                 </VBox>
             </HBox>
             <VBox styleClass="card">
-                <TabPane tabClosingPolicy="UNAVAILABLE">
+                <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE">
                     <Tab text="Thông tin cá nhân">
                         <VBox spacing="16">
                             <padding><Insets top="20" bottom="20" left="20" right="20"/></padding>
@@ -41,16 +42,18 @@
                                 </columnConstraints>
                                 <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="0">
                                     <Label text="Tên đăng nhập" styleClass="small,strong"/>
-                                    <TextField text="an_nguyen" disable="true" styleClass="mono"/>
+                                    <TextField fx:id="usernameField" disable="true" styleClass="mono"/>
                                     <Label text="Không đổi được." styleClass="hint"/>
                                 </VBox>
                                 <VBox spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="0">
                                     <Label text="Họ tên" styleClass="small,strong"/>
-                                    <TextField text="Nguyễn Văn An"/>
+                                    <TextField fx:id="fullNameField"/>
+                                    <Label fx:id="fullNameError" styleClass="error-text" visible="false" managed="false"/>
                                 </VBox>
                                 <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="1" GridPane.columnSpan="2">
                                     <Label text="Email" styleClass="small,strong"/>
-                                    <TextField text="an.nguyen@gmail.com"/>
+                                    <TextField fx:id="emailField"/>
+                                    <Label fx:id="emailError" styleClass="error-text" visible="false" managed="false"/>
                                 </VBox>
                                 <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="2">
                                     <Label text="Ngày sinh" styleClass="small,strong"/>
@@ -62,33 +65,45 @@
                                 </VBox>
                                 <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">
                                     <Label text="Địa chỉ" styleClass="small,strong"/>
-                                    <TextField text="227 Nguyễn Văn Cừ, Quận 5, TP.HCM"/>
+                                    <TextField fx:id="addressField"/>
                                 </VBox>
                             </GridPane>
+                            <HBox fx:id="infoNotice" styleClass="note,acc" visible="false" managed="false">
+                                <Label text="Đã lưu thay đổi."/>
+                            </HBox>
+                            <Label fx:id="infoError" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
                             <HBox spacing="8" alignment="CENTER_RIGHT">
-                                <Button text="Hoàn tác"/>
-                                <Button text="Lưu thay đổi" styleClass="primary"/>
+                                <Button text="Hoàn tác" onAction="#onUndo"/>
+                                <Button fx:id="saveButton" text="Lưu thay đổi" styleClass="primary" onAction="#onSave"/>
                             </HBox>
                         </VBox>
                     </Tab>
-                    <Tab text="Đổi mật khẩu">
+                    <Tab fx:id="passwordTab" text="Đổi mật khẩu">
                         <VBox spacing="14" maxWidth="420">
                             <padding><Insets top="20" bottom="20" left="20" right="20"/></padding>
                             <VBox spacing="6">
                                 <Label text="Mật khẩu hiện tại" styleClass="small,strong"/>
-                                <PasswordField/>
+                                <PasswordField fx:id="currentPasswordField"/>
+                                <Label fx:id="currentPasswordError" styleClass="error-text" visible="false" managed="false"/>
                             </VBox>
                             <VBox spacing="6">
                                 <Label text="Mật khẩu mới" styleClass="small,strong"/>
-                                <PasswordField/>
+                                <PasswordField fx:id="newPasswordField"/>
                                 <Label text="Ít nhất 8 ký tự, có chữ và số." styleClass="hint"/>
+                                <Label fx:id="newPasswordError" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
                             </VBox>
                             <VBox spacing="6">
                                 <Label text="Nhập lại mật khẩu mới" styleClass="small,strong"/>
-                                <PasswordField/>
+                                <PasswordField fx:id="confirmPasswordField"/>
+                                <Label fx:id="confirmPasswordError" styleClass="error-text" visible="false" managed="false"/>
                             </VBox>
+                            <HBox fx:id="passwordNotice" styleClass="note,acc" visible="false" managed="false">
+                                <Label text="Đã đổi mật khẩu."/>
+                            </HBox>
+                            <Label fx:id="passwordFormError" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
                             <HBox alignment="CENTER_LEFT">
-                                <Button text="Đổi mật khẩu" styleClass="primary"/>
+                                <Button fx:id="changePasswordButton" text="Đổi mật khẩu" styleClass="primary"
+                                        onAction="#onChangePassword"/>
                             </HBox>
                         </VBox>
                     </Tab>

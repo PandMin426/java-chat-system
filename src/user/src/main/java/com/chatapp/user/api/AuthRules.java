@@ -3,7 +3,7 @@ package com.chatapp.user.api;
 import java.util.regex.Pattern;
 
 /**
- * Quick client-side checks for S02 (BR-01, BR-02, BR-03). Each method returns the message shown under the field,
+ * Quick client-side checks for S02 and S09 (BR-01, BR-02, BR-03). Each method returns the message shown under the field,
  * or {@code null} when the value is fine. The server checks everything again.
  */
 public final class AuthRules {
@@ -36,6 +36,11 @@ public final class AuthRules {
         boolean letter = password.chars().anyMatch(Character::isLetter);
         boolean digit = password.chars().anyMatch(Character::isDigit);
         return password.length() >= 8 && letter && digit ? null : "Mật khẩu cần ít nhất 8 ký tự, có cả chữ và số.";
+    }
+
+    /** UC-06: the new password must differ from the current one. */
+    public static String samePasswordError(String current, String next) {
+        return current.equals(next) ? "Mật khẩu mới phải khác mật khẩu hiện tại." : null;
     }
 
     public static String confirmError(String password, String confirm) {

@@ -45,6 +45,12 @@ class AuthRulesTest {
     }
 
     @Test
+    void newPasswordMustDifferFromCurrent() {
+        assertNull(AuthRules.samePasswordError("matkhau123", "matkhau456"));
+        assertNotNull(AuthRules.samePasswordError("matkhau123", "matkhau123"));
+    }
+
+    @Test
     void confirmMustMatch() {
         assertNull(AuthRules.confirmError("matkhau123", "matkhau123"));
         assertNotNull(AuthRules.confirmError("matkhau123", "matkhau124"));

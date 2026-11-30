@@ -625,6 +625,23 @@ Trang
 [30/11/2026 17:42] | DECISION | auth-ui | User confirmed assumption 9 (CHANGE_PASSWORD errors: VALIDATION + error.field currentPassword / newPassword, mock keeps the field in the message like register) and assumption 11 (shared banner text 'Mật khẩu của bạn vừa được đặt lại. Hãy đổi mật khẩu mới.')
 [30/11/2026 17:42] | DECISION | global | Posted a new PR #10 comment for Minh (issuecomment-7275964550): CHANGE_PASSWORD errors use error.field (point 3), not UNAUTHENTICATED; protocol.md itself not edited
 
+[30/11/2026 20:09] | PLAN_APPROVED | auth-ui | User approved round 2 (ITERATION 2): whole S09 first, then banner D9; assumptions 8, 10, 12 confirmed with the approval
+[30/11/2026 20:09] | CODE_START | auth-ui | Step R2-1: AuthApi profile records, MockAuth UPDATE_PROFILE / CHANGE_PASSWORD / reset_demo, AuthRules.samePasswordError
+
+[30/11/2026 20:10] | FILE_MODIFIED | auth-ui | api/AuthApi.java (Profile, ProfileResult replaces LoginResult, UpdateProfileRequest, ChangePasswordRequest, updateProfile, changePassword), api/AuthRules.java (samePasswordError), net/MockAuth.java (profile fields, logged-in account, UPDATE_PROFILE, CHANGE_PASSWORD, reset_demo), AppSession.java (current user is a Profile), controller/LoginController.java (stores result.profile())
+[30/11/2026 20:10] | FILE_MODIFIED | auth-ui | src/user/src/test/java/com/chatapp/user/AuthApiTest.java (ProfileResult, 5 new cases), api/AuthRulesTest.java (samePasswordError)
+[30/11/2026 20:10] | VERIFIED | auth-ui | Step R2-1: AuthApiTest 15/15, AuthRulesTest 6/6
+[30/11/2026 20:10] | CODE_START | auth-ui | Step R2-2: S09 ProfileView.fxml + ProfileController
+
+[30/11/2026 20:18] | FILE_MODIFIED | auth-ui | controller/ProfileController.java (real S09: fill from session, save, undo, change password), view/ProfileView.fxml (ids, error labels, notes, sample values removed)
+[30/11/2026 20:18] | FILE_CREATED | auth-ui | src/user/src/test/java/com/chatapp/user/ProfileScreenTest.java (9 tests on the real S09)
+[30/11/2026 20:18] | BUG_FOUND | auth-ui | ProfileScreenTest expected avatar 'AN' but got 'NA': ChatViews.initials uses the first and last word (friend-ui rule); the test expectation was wrong, fixed to 'NA'
+[30/11/2026 20:18] | BUG_FOUND | auth-ui | Probe screenshot: after 'Đã lưu thay đổi.' appeared the S09 fields were squeezed; TabPane prefHeight stayed 431 while the tab content needed 441
+[30/11/2026 20:18] | BUG_FIXED | auth-ui | ProfileController calls tabs.requestLayout() when it shows or hides a message; TabPane grows to 483 and the fields keep their height
+[30/11/2026 20:18] | VERIFIED | auth-ui | Step R2-2: ./mvnw -q -o clean verify exit 0 (ProfileScreenTest 9/9, AuthApiTest 15/15, AuthRulesTest 6/6, all other user/common/admin tests pass); probe screenshots of S09 (filled, errors, email taken, saved, password errors, wrong current, changed) look right; probe deleted, not committed
+[30/11/2026 20:18] | FILE_MODIFIED | auth-ui | docs/frontend/ai/auth-ui/auth-ui.md (round 2 S09 sections), plan.md (criteria R2-1, R2-2 PASS)
+[30/11/2026 20:18] | COMMIT_REMINDER | auth-ui | Asked user to commit S09 before the banner: feat(auth-ui): wire profile screen S09 to UPDATE_PROFILE and CHANGE_PASSWORD on the mock server
+
 <!-- APPEND NEW ENTRIES -->
 
 ---

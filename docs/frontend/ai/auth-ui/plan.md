@@ -5,8 +5,8 @@
 | Feature name | `auth-ui` |
 | Created | 29/11/2026 |
 | Owner(s) | Trang (TM2) |
-| Status | `AWAITING_APPROVAL` (round 2, see [ITERATION 2 - 30/11]) |
-| Plan approved by user | Round 1: YES (29/11/2026) · Round 2: NO |
+| Status | `IN_PROGRESS` (round 2, see [ITERATION 2 - 30/11]) |
+| Plan approved by user | Round 1: YES (29/11/2026) · Round 2: YES (30/11/2026) |
 
 ---
 
@@ -188,11 +188,11 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 | # | Type | Description | Status |
 |---|---|---|---|
 | 7 | ASSUMPTION | `LOGIN` and `UPDATE_PROFILE` answer `{profile: {userId, username, fullName, email, address, birthDate, gender, createdAt, mustChangePassword}}` as in the draft protocol. `LoginResult` becomes `ProfileResult(Profile profile)`, used by both commands; `AppSession.currentUser()` returns the `Profile`. There is no `GET_PROFILE`, so S09 reads the profile kept since login. User 30/11: follow the current draft protocol. | CONFIRMED |
-| 8 | ASSUMPTION | `UPDATE_PROFILE` sends all 5 editable fields every time (allowed by the draft: a sent `null` clears `address`, `birthDate`, `gender`). An empty address or no gender is sent as `null`. | UNCONFIRMED |
+| 8 | ASSUMPTION | `UPDATE_PROFILE` sends all 5 editable fields every time (allowed by the draft: a sent `null` clears `address`, `birthDate`, `gender`). An empty address or no gender is sent as `null`. User approved the plan 30/11. | CONFIRMED |
 | 9 | ASSUMPTION | The draft lists only `VALIDATION` for `CHANGE_PASSWORD`. User 30/11: wrong current password = `VALIDATION` with `error.field = currentPassword`; new password rejected = `VALIDATION` with `error.field = newPassword` (PR #10 point 3, posted to Minh as a new PR comment). `ServerException` has no field yet, so the mock carries the field name in the message, as `CONFLICT` on register does; both move to `error.field` when `TcpServerConnection` is written. | CONFIRMED |
-| 10 | ASSUMPTION | After `CHANGE_PASSWORD` succeeds, the client sets `mustChangePassword = false` in its own copy of the profile (the server clears the flag and answers `{}`). | UNCONFIRMED |
+| 10 | ASSUMPTION | After `CHANGE_PASSWORD` succeeds, the client sets `mustChangePassword = false` in its own copy of the profile (the server clears the flag and answers `{}`). User approved the plan 30/11. | CONFIRMED |
 | 11 | ASSUMPTION | Banner text changes from "mật khẩu do hệ thống gửi qua email" to "Mật khẩu của bạn vừa được đặt lại. Hãy đổi mật khẩu mới." because Q7 makes an admin reset set the flag too, not only the email reset. User 30/11: use this shared text. | CONFIRMED |
-| 12 | ASSUMPTION | Mock data: `an_nguyen` gets the V1 S09 values (address "227 Nguyễn Văn Cừ, Quận 5, TP.HCM", 12/05/2004, Nam, joined 12/09/2026, flag off); new account `reset_demo` / `matkhau123` ("Tài khoản thử đặt lại") has the flag on. The mock remembers who logged in to answer the two new commands. | UNCONFIRMED |
+| 12 | ASSUMPTION | Mock data: `an_nguyen` gets the V1 S09 values (address "227 Nguyễn Văn Cừ, Quận 5, TP.HCM", 12/05/2004, Nam, joined 12/09/2026, flag off); new account `reset_demo` / `matkhau123` ("Tài khoản thử đặt lại") has the flag on. The mock remembers who logged in to answer the two new commands. User approved the plan 30/11. | CONFIRMED |
 | 13 | QUESTION | "S09 hiển thị hồ sơ": the plan builds the whole S09 (show, edit and change password), as in the roadmap for 30/11. Should it only show the profile this round? User 30/11: build the whole S09. | RESOLVED |
 
 ### 2e. Approach
@@ -243,11 +243,11 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 ### 2h. Success criteria (round 2)
 | # | Criterion (observable behavior) | How to verify | Result |
 |---|---|---|---|
-| R2-1 | API + mock behave as in Step R2-1 | `AuthApiTest`, `AuthRulesTest` pass | NOT RUN |
-| R2-2 | S09 shows, saves, undoes and changes the password as in 2b | `ProfileScreenTest` S09 cases pass | NOT RUN |
+| R2-1 | API + mock behave as in Step R2-1 | `AuthApiTest`, `AuthRulesTest` pass | PASS (15/15, 6/6) |
+| R2-2 | S09 shows, saves, undoes and changes the password as in 2b | `ProfileScreenTest` S09 cases pass | PASS (9/9) |
 | R2-3 | Banner shows only with the flag, opens the password tab, disappears after the change | `ProfileScreenTest` banner cases pass | NOT RUN |
-| R2-4 | Whole project builds, all old tests pass | `./mvnw -q -o verify` exits 0 | NOT RUN |
-| R2-5 | Screens look as in 2b | Probe screenshots | NOT RUN |
+| R2-4 | Whole project builds, all old tests pass | `./mvnw -q -o verify` exits 0 | PASS after S09; rerun after the banner |
+| R2-5 | Screens look as in 2b | Probe screenshots | S09: PASS; banner: NOT RUN |
 
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
