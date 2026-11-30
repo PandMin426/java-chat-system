@@ -1,12 +1,19 @@
 # Tracking công việc: Final + Seminar
 
-*Cập nhật: T2 30/11/2026, 21:21.* Đối chiếu với:
+*Cập nhật: T2 30/11/2026, 21:30.* Đối chiếu với:
 - **Final:** repo `java-chat-system` (`docs/project_roadmap.md` bản 3, mọi nhánh trên `origin`, PR #1–#12)
-- **Seminar:** repo `seminar-java` (`canteen-order`, PR #1–#4), file `Kế hoạch Seminar Servlet – Nhóm 5 (Java KTMP2).md`, file Word báo cáo (bản trong máy)
+- **Seminar:** repo `seminar-java` (`canteen-order`, PR #1–#4, nhánh `trang/add-gson-jbcrypt`), file `Kế hoạch Seminar Servlet – Nhóm 5 (Java KTMP2).md`, file Word báo cáo (bản trong máy)
 
 Ký hiệu: ✅ xong · 🔄 đang làm / xong một phần · ⬜ chưa làm · ⚠️ quá hạn
 
 ## Thay đổi so với lần trước
+
+**21:21 → 21:30**
+
+| Project | Ai | Việc |
+|---|---|---|
+| Final | — | Không có commit hay PR mới (ngoài nhánh `docs/tracking-update` của file này) |
+| Seminar | Trang | Thêm Gson 2.15.0 + jBCrypt 0.4 vào `pom.xml` (nhánh `trang/add-gson-jbcrypt`, commit `acc9381`, đã push). `mvnw clean package` thành công, WAR có đủ postgresql, HikariCP, gson, jbcrypt. **Chưa mở PR** |
 
 **21:05 → 21:21**
 
@@ -140,13 +147,14 @@ Rủi ro lớn nhất bây giờ là **server Final**. Không có server thì kh
 | Minh | API contract 13 thao tác (`docs/api-contract.md`, `docs/openapi.yaml`) — Mốc 1 | `main` (PR #2) | ✅ |
 | Minh | Wireframe tương tác 6 màn hình (`wireframe/`) | `main` (PR #2) | ✅ |
 | Minh | Thêm PostgreSQL JDBC + HikariCP vào `pom.xml` | `main` (PR #4) | ✅ |
+| Trang | Thêm Gson + jBCrypt vào `pom.xml`, build WAR thử thành công | `trang/add-gson-jbcrypt` | 🔄 đã push, chưa PR |
 | Minh | File báo cáo Word: trang bìa + khung mục lục | Drive | 🔄 chưa có nội dung |
 
 ### 2.2. Chưa xong — Trang
 
 | # | Việc | Hạn | Trạng thái |
 |---|---|---|---|
-| ST1 | `JsonUtil`: trả JSON kèm status 200/201/400/401/403/404 | 02/12 | ⬜ cần Gson (SC0) |
+| ST1 | `JsonUtil`: trả JSON kèm status 200/201/400/401/403/404 | 02/12 | ⬜ làm được ngay trên nhánh có Gson |
 | ST2 | `Dish` (model) + `DishDao`: danh sách có lọc danh mục, tìm theo tên; chi tiết theo id | 02/12 | ⬜ làm được ngay (đã có JDBC + HikariCP) |
 | ST3 | `DishServlet`: `GET /api/dishes?category=&q=`, `GET /api/dishes/{id}` | 02/12 | ⬜ |
 | ST4 | FE: trang menu + trang chi tiết món (dựa wireframe, mock trước, có API thì nối) | 02/12 | ⬜ |
@@ -180,7 +188,7 @@ Rủi ro lớn nhất bây giờ là **server Final**. Không có server thì kh
 
 | # | Việc | Hạn | Trạng thái |
 |---|---|---|---|
-| SC0 | Thêm dependency vào `pom.xml`: PostgreSQL JDBC, HikariCP, Gson, jBCrypt. Ai làm trước thì mở PR, người kia duyệt | ngay | 🔄 JDBC + HikariCP xong (PR #4); **còn Gson** (chặn `JsonUtil`) **và jBCrypt** (chặn Auth) |
+| SC0 | Thêm dependency vào `pom.xml`: PostgreSQL JDBC, HikariCP, Gson, jBCrypt. Ai làm trước thì mở PR, người kia duyệt | ngay | 🔄 JDBC + HikariCP đã merge (PR #4); Gson + jBCrypt đã push ở `trang/add-gson-jbcrypt` → **Trang mở PR, Minh duyệt** |
 | SC1 | Mốc 1: schema DB + bảng API + mẫu JSON | 28/11 | ✅ merge 30/11 |
 | SC2 | Mốc 2: đăng nhập → xem menu chạy thật từ FE xuống DB, các filter chạy | 02/12 | ⬜ |
 | SC3 | Mốc 3: đủ MVP, báo cáo lý thuyết xong bản nháp; từ đây chỉ sửa lỗi | 05/12 | ⬜ |
@@ -197,4 +205,4 @@ Rủi ro lớn nhất bây giờ là **server Final**. Không có server thì kh
 1. **Minh – Final:** dựng `socket-server` tối thiểu + `auth-server` (M1–M2). Đây là đường găng của cả Final.
 2. **Cả hai – Final, tối nay:** Checkpoint 1 chắc chắn trễ → quyết định cắt giảm, đồng thời chốt Q4–Q6.
 3. **Trang – Final:** mở PR cho 6 nhánh (T1), rồi sửa `api/` theo protocol đã merge (T2) và làm banner D9 (T6).
-4. **Seminar:** thêm nốt Gson + jBCrypt vào `pom.xml` (SC0). Trang làm `DishDao` được ngay, rồi `JsonUtil` → `DishServlet`; Minh làm filter + listener + Auth, để kịp Mốc 2 ngày 02/12.
+4. **Seminar:** Trang mở PR cho `trang/add-gson-jbcrypt`, Minh duyệt (SC0). Sau đó Trang làm `DishDao` → `JsonUtil` → `DishServlet`; Minh làm filter + listener + Auth, để kịp Mốc 2 ngày 02/12.
