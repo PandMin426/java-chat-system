@@ -609,6 +609,12 @@ Trang
 [30/11/2026 16:07] | COMMIT_REMINDER | chat-1-1-ui | Commit made for user: feat(chat-1-1-ui): wire 1-1 chat screen to ChatApi on the mock server
 [30/11/2026 16:07] | SESSION_END | chat-1-1-ui | PR #10 opened on feature/create-protocol with 14 review points; chat-1-1-ui done on feature/chat-1-1-ui (stacked on feature/friend-ui), pushed without PR; align api/ with the official protocol when it lands
 
+[30/11/2026 16:12] | SESSION_START | global | Re-check the PR #10 protocol review against the agreed analysis & sequence-diagram doc (D1-D43, command list, SD1-SD12) given by the user
+[30/11/2026 16:12] | DECISION | global | Agreed doc resolves 'Đã gửi / Đã nhận' (SD6, D24: unread counts only) and contradicts the earlier S03 note (D9, SD3: reset by email only); it confirms admin JDBC + ADMIN_KICK {userId, adminToken} (D1, D12, SD12) and error per field (SD1); new mismatches found: response shape RESPONSE + data vs same type + payload, RESET_PASSWORD {email} vs {username, email}, FRIEND_LIST_CHANGED also to the blocked user (SD5), LOGIN payload (SD2), LLM_SUGGEST inputs (SD8)
+[30/11/2026 16:12] | DECISION | global | Edited the PR #10 review comment in place: 8 must-fix (3 new), 10 should-fix, 'Đã gửi / Đã nhận' moved to resolved, S03 note replaced by point 7; protocol.md itself not edited
+[30/11/2026 16:12] | FILE_MODIFIED | chat-1-1-ui | docs/frontend/ai/chat-1-1-ui/chat-1-1-ui.md - known issues renumbered to the updated PR #10 review; 'Đã gửi / Đã nhận' explained by the agreed doc (SD6, D24); no code change needed (chat screen already follows SD6)
+[30/11/2026 16:12] | SESSION_END | global | PR #10 review aligned with the agreed doc; points 1, 6 and 7 (admin path, response shape, RESET_PASSWORD) need a team decision with Minh
+
 <!-- APPEND NEW ENTRIES -->
 
 ---

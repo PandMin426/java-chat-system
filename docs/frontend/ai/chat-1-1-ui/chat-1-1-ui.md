@@ -114,8 +114,8 @@ Iteration 1 (30/11): `AuthApiTest` uses `ProfileView` as its placeholder because
 
 ## 7. KNOWN ISSUES / LIMITATIONS
 
-- Runs only on the mock until `TcpServerConnection`, Minh's `chat-1-1-server` and the official protocol exist. Points 3–9 of the PR #10 review touch this screen (null fields, `afterMessageId`, "Đã gửi / Đã nhận", retry rule, friend / online fields, deleted users, `canSend`).
-- "Đã gửi / Đã nhận" (UC-15 step 5) is not shown: no data in the protocol draft or the schema.
+- Runs only on the mock until `TcpServerConnection`, Minh's `chat-1-1-server` and the official protocol exist. Points 3, 4, 5, 6, 9, 10 and 11 of the PR #10 review (updated 30/11 against the agreed analysis & sequence-diagram doc) touch this screen: null fields, `afterMessageId`, retry rule, response shape (`RESPONSE` + `data` in the agreed doc vs same `type` + `payload` in the draft), friend / online fields, deleted users, `canSend`.
+- "Đã gửi / Đã nhận" (UC-15 step 5) is not shown: the agreed design (SD6, D24) only has unread counts; UC-15 step 5 in the repo is outdated.
 - With the real connection, push payloads will arrive as decoded JSON, not as `MessageNew` objects; the casts in `ChatController` must follow how `TcpServerConnection` decodes pushes (same as S06).
 - Only the first 50 conversations and the friend list from `GET_FRIENDS` are used; no paging.
 - Group rows open the sample S05; `GroupChatView` still shows its own sample conversation list.
