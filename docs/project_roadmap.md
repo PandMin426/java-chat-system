@@ -32,7 +32,7 @@ Thứ tự chạy: PostgreSQL → `server.jar` → `admin.jar` / `user.jar`.
 | File chung [C] | `pom.xml` (parent), `.gitignore`, `config.example.properties`, `src/common/**`, `docs/backend/protocol.md`, `docs/ai/work-log.md`, `script/schema.sql` |
 | Kiểu dữ liệu trong DTO | ID = `long`; thời điểm = `java.time.Instant` (JSON ISO-8601, nhờ `jackson-datatype-jsr310`); client hiển thị theo `Asia/Ho_Chi_Minh`; khóa/ciphertext = `byte[]` (Jackson tự mã hóa Base64) |
 | DTO | Java `record`, gom theo miền trong 1 file, ví dụ `AuthDto.LoginRequest`, `AuthDto.LoginResult` |
-| Lỗi | Server trả `error = {code, message}`; `code` lấy từ enum `ErrorCode` trong `common` (`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`, `CONFLICT`, `BLOCKED`, `LOCKED`, `RATE_LIMITED`, `UNAVAILABLE`, `INTERNAL`). Client đổi `code` → câu tiếng Việt |
+| Lỗi | Server trả `error = {code, message, field?}`; `code` lấy từ enum `ErrorCode` trong `common` (`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`, `CONFLICT`, `BLOCKED`, `LOCKED`, `RATE_LIMITED`, `UNAVAILABLE`, `INTERNAL`). Client đổi `code` → câu tiếng Việt. `field` tùy chọn (chốt 30/11, PR #10) là tên trường trong request bị lỗi (`username`, `email`, `currentPassword`, `newPassword`): client báo lỗi dưới ô đó, vắng `field` thì báo lỗi chung |
 | Luồng (thread) server | 1 thread/ client lấy từ `ExecutorService`; ghi xuống socket của 1 session phải `synchronized`; push gửi qua `SessionRegistry` |
 | Luồng client | **Không bao giờ chặn FX thread**: `ServerConnection` có thread đọc riêng; kết quả `CompletableFuture` → `Platform.runLater(...)` |
 | SQL | Chỉ nằm trong `repository/` (server) hoặc `dao/` (admin), viết bằng text block `"""…"""`, luôn dùng tham số `?`. Ghi nhiều bảng thì 1 transaction (`@Transactional` ở `service/` phía server; `Db.inTransaction(...)` phía admin), khóa theo thứ tự **user → conversation** |
@@ -350,7 +350,7 @@ Roadmap giả định **mỗi người khoảng 6 giờ/ngày, kể cả T7/CN**
 
 Quy ước dòng: UTF-8, mỗi message 1 dòng kết thúc `\n`, `reqId` là số tăng dần do client tạo, push không có `reqId`.
 
-Dạng message (chốt 30/11): request `{type, reqId, payload}`; phản hồi dùng lại `type` và `reqId` của request: `{type, reqId, ok: true, payload}` hoặc `{type, reqId, ok: false, error: {code, message}}`; push `{type, payload}`. Không dùng `type: "RESPONSE"`.
+Dạng message (chốt 30/11): request `{type, reqId, payload}`; phản hồi dùng lại `type` và `reqId` của request: `{type, reqId, ok: true, payload}` hoặc `{type, reqId, ok: false, error: {code, message, field?}}`; push `{type, payload}`. Không dùng `type: "RESPONSE"`.
 
 Lệnh AdminApp qua socket (kèm `adminToken` trong `config.properties`, chốt 30/11): `ADMIN_KICK {userId, adminToken}` → ACK; `ADMIN_ONLINE_USERS {adminToken}` → `{userIds}` cho cột/bộ lọc Online ở S11 (server không chạy thì cột Online để trống). Mọi việc khác của AdminApp đi qua JDBC.
 
