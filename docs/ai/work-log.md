@@ -519,6 +519,10 @@ Trang
 [30/11/2026 16:39] | NOTE | use-case-sync | Open, not changed: S11 Online column has no data source (online is server memory only, AdminApp on JDBC, only ADMIN_KICK over socket); feature branches carry older roadmap 3e2258b with username + email on 02/12; requirements-analysis.md line 49 names PRIVATE_MSG/GROUP_MSG (history); agreed Claude Doc section 4 reply shape and missing commands, section 8 extras list; protocol draft items are in the PR #10 comment
 [30/11/2026 16:39] | NOTE | use-case-sync | PR #10 comment 7273477971: removed the closing line about the roadmap 02/12 username + email, now fixed on this branch
 [30/11/2026 16:39] | SESSION_END | use-case-sync | Spec and roadmap consistent with the user's decisions; one open question (where AdminApp gets online status); commit pushed to docs/use-case-sync, no PR
+[30/11/2026 16:45] | SESSION_START | use-case-sync | Compare the two baseline files chosen by the user and report conflicts between them
+[30/11/2026 16:45] | DECISION | global | User set the baseline: docs/project_roadmap.md (main) + agreed analysis Claude Doc (D1-D43, SD1-SD12); all other docs are checked and fixed against these two; conflicts between the two go to the user
+[30/11/2026 16:45] | QUESTION | use-case-sync | Reported roadmap vs Claude Doc conflicts for the user to decide: reply shape, admin Online source, config key names, LOGIN result, unblock/leave group as extras, missing commands in doc section 4, Gson vs Jackson, two UC numberings, admin login audit event; no file changed until answered
+[30/11/2026 16:45] | SESSION_END | use-case-sync | Conflict list delivered; waiting for the user's decisions
 
 <!-- APPEND NEW ENTRIES -->
 
