@@ -600,6 +600,9 @@ Trang
 [02/12/2026 04:34] | SESSION_START | global | Started creating two separate commits for the completed socket and authentication work.
 [02/12/2026 04:36] | VERIFIED | socket-server | The isolated staged M1 snapshot passed offline Maven verify with 57 tests and no skips.
 [02/12/2026 04:36] | FILE_MODIFIED | socket-server | Recorded the independently verified M1 snapshot for the TCP foundation commit.
+[02/12/2026 04:36] | DECISION | auth-server | Created feature/auth-server from the M1 commit so both features can be reviewed separately.
+[02/12/2026 04:36] | FILE_MODIFIED | auth-server | Updated the work log and tracker for the M2 authentication commit.
+[02/12/2026 04:36] | SESSION_END | global | Prepared separate commits for socket-server and auth-server. The existing Seminar tracking edits remain in the working tree.
 ```
 
 <!-- APPEND NEW ENTRIES -->
@@ -624,7 +627,7 @@ Trang
 | ui-user-screens | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ui-admin-screens | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | socket-server | ✅ | ✅ | ✅ | ✅ | ✅ |
-| auth-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| auth-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | socket-client | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
