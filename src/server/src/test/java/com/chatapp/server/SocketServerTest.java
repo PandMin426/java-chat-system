@@ -1,0 +1,125 @@
+package com.chatapp.server;
+
+import com.chatapp.common.protocol.JsonCodec;
+import com.chatapp.common.protocol.Push;
+import com.chatapp.common.protocol.Request;
+import com.chatapp.common.protocol.Response;
+import com.chatapp.server.net.ChatServer;
+import com.chatapp.server.net.ClientSession;
+import com.chatapp.server.net.CommandHandler;
+import com.chatapp.server.net.Dispatcher;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.junit.jupiter.api.Test;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SocketServerTest {
+    @Test
+    void routesRealTcpFramesAndKeepsOtherConnectionsAlive() throws Exception {
+        AtomicBoolean checked = new AtomicBoolean();
+        ChatServer server = new ChatServer(0, new Dispatcher(List.of(testHandler())), () -> checked.set(true));
+        try {
+            server.start();
+            assertTrue(checked.get());
+            try (Socket first = connect(server); Socket second = connect(server)) {
+                BufferedReader firstIn = reader(first);
+                BufferedReader secondIn = reader(second);
+
+                send(first, "{\"type\":\"UNSUPPORTED\",\"reqId\":1,\"payload\":{}}\n");
+                JsonNode unsupported = read(firstIn);
+                assertEquals("UNSUPPORTED", unsupported.path("type").asText());
+                assertEquals(1, unsupported.path("reqId").asLong());
+                assertEquals("VALIDATION", unsupported.at("/error/code").asText());
+
+                send(first, "{\"type\":\"TEST\",\"reqId\":2,\"payload\":{\"echo\":\"Được\\n line\"}}\n");
+                JsonNode push = read(firstIn);
+                assertEquals("TEST_PUSH", push.path("type").asText());
+                assertFalse(push.has("reqId"));
+                JsonNode ack = read(firstIn);
+                assertEquals(2, ack.path("reqId").asLong());
+                assertEquals("Được\n line", ack.at("/payload/echo").asText());
+
+                send(first, "{\"type\":\"TEST\",\"reqId\":2,\"payload\":{}}\n");
+                assertEquals("VALIDATION", read(firstIn).at("/error/code").asText());
+
+                send(second, "{\"type\":\"TEST\",\"reqId\":1,\"payload\":{}");
+                second.shutdownOutput();
+                assertNull(secondIn.readLine());
+
+                send(first, "{\"type\":\"TEST\",\"reqId\":3,\"payload\":{\"extra\":1,\"extra\":2}}\n");
+                JsonNode invalid = read(firstIn);
+                assertEquals(3, invalid.path("reqId").asLong());
+                assertEquals("VALIDATION", invalid.at("/error/code").asText());
+
+                send(first, "{\"type\":\"UNSUPPORTED\",\"reqId\":4,\"payload\":{}}\n");
+                assertEquals(4, read(firstIn).path("reqId").asLong());
+                server.stop();
+                assertNull(firstIn.readLine());
+            }
+        } finally {
+            server.stop();
+        }
+        assertFalse(server.isRunning());
+    }
+
+    @Test
+    void failedDatabaseCheckPreventsListening() {
+        ChatServer server = new ChatServer(0, new Dispatcher(List.of()), () -> {
+            throw new IllegalStateException("Database is not ready");
+        });
+        assertThrows(IllegalStateException.class, server::start);
+        assertFalse(server.isRunning());
+        assertEquals(-1, server.boundPort());
+    }
+
+    private static CommandHandler testHandler() {
+        return new CommandHandler() {
+            @Override
+            public Set<String> commandTypes() {
+                return Set.of("TEST");
+            }
+
+            @Override
+            public Response handle(ClientSession session, Request request) {
+                try {
+                    session.send(new Push("TEST_PUSH", Map.of()));
+                } catch (IOException exception) {
+                    throw new UncheckedIOException(exception);
+                }
+                return Response.success(request, request.payload());
+            }
+        };
+    }
+
+    private static Socket connect(ChatServer server) throws IOException {
+        Socket socket = new Socket("127.0.0.1", server.boundPort());
+        socket.setSoTimeout(3000);
+        return socket;
+    }
+
+    private static BufferedReader reader(Socket socket) throws IOException {
+        return new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+    }
+
+    private static JsonNode read(BufferedReader reader) throws IOException {
+        String line = reader.readLine();
+        assertNotNull(line);
+        return JsonCodec.readJson(line.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void send(Socket socket, String frame) throws IOException {
+        socket.getOutputStream().write(frame.getBytes(StandardCharsets.UTF_8));
+        socket.getOutputStream().flush();
+    }
+}

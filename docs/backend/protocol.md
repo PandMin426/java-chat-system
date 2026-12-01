@@ -123,7 +123,7 @@ Mỗi lệnh có ví dụ JSON cho yêu cầu và phản hồi. Ví dụ ở cá
 
 ### `REGISTER`
 
-**Quyền** — Chưa đăng nhập. username 3–30 ký tự ASCII chữ/số/gạch dưới, email đúng định dạng. username/email duy nhất không phân biệt hoa thường, gồm tài khoản đã xóa mềm. password ≥8 ký tự có chữ và số. address, birthDate, gender tùy chọn, có thể null. Tạo USER SELF_REGISTERED. Người dùng đăng nhập bằng LOGIN sau khi đăng ký.
+**Quyền** — Chưa đăng nhập. username 3–30 ký tự ASCII chữ/số/gạch dưới, email đúng định dạng. username/email duy nhất không phân biệt hoa thường, gồm tài khoản đã xóa mềm. password ≥8 ký tự có chữ và số, tối đa 72 byte UTF-8 (vượt giới hạn trả `VALIDATION` với `field: "password"`). address, birthDate, gender tùy chọn, có thể null. Tạo USER SELF_REGISTERED. Người dùng đăng nhập bằng LOGIN sau khi đăng ký.
 
 **Lỗi** — `VALIDATION`, `CONFLICT`. Tên đăng nhập hoặc email trùng trả `CONFLICT` với `field: "username"` hoặc `field: "email"` tương ứng.
 
@@ -158,7 +158,7 @@ Mỗi lệnh có ví dụ JSON cho yêu cầu và phản hồi. Ví dụ ở cá
       "email": "an@example.test",
       "address": null,
       "birthDate": "2004-05-12",
-      "gender": "Nam",
+      "gender": null,
       "createdAt": "2026-11-26T02:00:00Z",
       "mustChangePassword": false
     }
@@ -328,7 +328,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `GET_FRIENDS`
 
-**Quyền** — UserApp. q và onlineOnly tùy chọn, lọc trước khi đếm và phân trang. q lọc tên/username không phân biệt hoa thường và dấu. Ưu tiên online, sau đó fullName rồi userId.
+**Quyền** — UserApp. q và onlineOnly tùy chọn, lọc trước khi đếm và phân trang. q lọc tên/username không phân biệt hoa thường và dấu. Ưu tiên online, sau đó fullName rồi userId. Bạn bị khóa vẫn hiện trong tab Tất cả với `online: false`. Tab Đang online chỉ hiện bạn đang kết nối có tài khoản hoạt động. Bạn đã xóa mềm bị loại khỏi danh sách và `totalItems`.
 
 **Lỗi** — `VALIDATION`, `UNAVAILABLE`.
 
@@ -663,7 +663,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `GET_BLOCKED`
 
-**Quyền** — UserApp. Chỉ danh sách người mà chính người gọi đã chặn. q tùy chọn, lọc như GET_FRIENDS. Sắp blockedAt rồi userId giảm.
+**Quyền** — UserApp. Chỉ danh sách người mà chính người gọi đã chặn. q tùy chọn, lọc như GET_FRIENDS. Sắp blockedAt rồi userId giảm. Nếu cạnh chặn tới tài khoản đã xóa mềm vẫn còn, trả `userId` gốc, `username: null` và `fullName: "Người dùng đã bị xóa"`. Người gọi có thể bỏ chặn bằng `userId` đó.
 
 **Lỗi** — `VALIDATION`.
 
@@ -2074,20 +2074,20 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 
 | Đợt | Lệnh | Đã kiểm chứng |
 |---|---|---|
-| 1 | `REGISTER` | ⬜ |
-| 1 | `LOGIN` | ⬜ |
-| 1 | `LOGOUT` | ⬜ |
+| 1 | `REGISTER` | ✅ |
+| 1 | `LOGIN` | ✅ |
+| 1 | `LOGOUT` | ✅ |
 | 1 | `UPDATE_PROFILE` | ⬜ |
 | 1 | `CHANGE_PASSWORD` | ⬜ |
-| 1 | `GET_FRIENDS` | ⬜ |
-| 1 | `SEARCH_USERS` | ⬜ |
-| 1 | `FRIEND_REQUEST_SEND` | ⬜ |
-| 1 | `FRIEND_REQUEST_RESPOND` | ⬜ |
-| 1 | `GET_FRIEND_REQUESTS` | ⬜ |
-| 1 | `FRIEND_REMOVE` | ⬜ |
-| 1 | `BLOCK_USER` | ⬜ |
-| 1 | `UNBLOCK_USER` | ⬜ |
-| 1 | `GET_BLOCKED` | ⬜ |
+| 1 | `GET_FRIENDS` | ✅ |
+| 1 | `SEARCH_USERS` | ✅ |
+| 1 | `FRIEND_REQUEST_SEND` | ✅ |
+| 1 | `FRIEND_REQUEST_RESPOND` | ✅ |
+| 1 | `GET_FRIEND_REQUESTS` | ✅ |
+| 1 | `FRIEND_REMOVE` | ✅ |
+| 1 | `BLOCK_USER` | ✅ |
+| 1 | `UNBLOCK_USER` | ✅ |
+| 1 | `GET_BLOCKED` | ✅ |
 | 1 | `GET_CONVERSATIONS` | ⬜ |
 | 1 | `OPEN_CONVERSATION` | ⬜ |
 | 1 | `SEND_MESSAGE · PRIVATE` | ⬜ |
