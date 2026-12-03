@@ -1,0 +1,167 @@
+# PLAN — socket-client
+
+| Field | Value |
+|---|---|
+| Feature name | `socket-client` |
+| Created | 29/11/2026 |
+| Owner(s) | Trang (TM2) |
+| Status | `DONE` |
+| Plan approved by user | YES (29/11/2026) |
+
+---
+
+## 1. SUMMARY
+
+Gives UserApp a single connection object that every screen uses to talk to `server.jar`: send a command and get the result later, and listen for pushes the server sends on its own. This round builds the client side that does not depend on the wire format: the shared config reader `AppConfig`, the `ServerConnection` interface, a `MockServerConnection` that answers from in-memory handlers (so `auth-ui`, `friend-ui`, `chat-1-1-ui` can be built before the server exists), and `AppSession`. The real `TcpServerConnection` is deferred until Minh publishes the protocol envelope (`common/protocol`), as decided by the user on 29/11/2026.
+
+---
+
+## 2. INPUT / OUTPUT
+
+### Input
+- `config.properties` found by `AppConfig` in this order: (1) path in `-Dchat.config=<file>`; (2) `config.properties` next to the running jar; (3) `config.properties` in the current working directory. Keys used now: `chat.host`, `chat.port`, `chat.mock`.
+- A screen calling `connection.send("LOGIN", payload, ResultType.class)`.
+- A screen registering `connection.onPush("MESSAGE_NEW", listener)`.
+
+### Output / Expected result
+- `AppConfig.load()` returns the properties of the first file found (or an empty config when none exists, so every getter falls back to its default).
+- With `chat.mock=true`, `UserApp` starts with an `AppSession` holding a `MockServerConnection`; `send` completes its `CompletableFuture` off the FX thread with the handler's result, or fails with `ServerException(code, message)`.
+- Pushes simulated by `MockServerConnection.push(type, payload)` reach every listener registered for that type.
+- `close()` notifies the listeners registered with `onClosed`, so `auth-ui` can show "mất kết nối" later.
+
+---
+
+## 3. SCOPE
+
+### In scope
+- `common/config/AppConfig` (lookup order above, typed getters with defaults).
+- `javafx-controls` marked `<optional>true</optional>` in `src/common/pom.xml` so `server.jar` will not pull JavaFX (roadmap, 26/11 task for Trang).
+- `junit-jupiter` (test scope) in `src/common/pom.xml` for the `AppConfig` test.
+- `user/net/ServerConnection` interface, `user/net/ServerException`, `user/net/MockServerConnection`.
+- `user/AppSession` holding the active connection; `UserApp` opens it on start and closes it on stop.
+- Unit tests for `AppConfig` and `MockServerConnection`.
+
+### Out of scope
+- `TcpServerConnection` (socket, reader thread, `reqId` → future map, JSON lines): waits for Minh's `Request`/`Response`/`Push`/`JsonCodec`/`ErrorCode`. Will be added as an iteration of this plan.
+- Any command handler content (LOGIN, GET_FRIENDS…): each UI feature registers its own mock handlers.
+- Logged-in user, `deviceId` in `AppSession`: added by `auth-ui` / `e2ee-client` when needed.
+- `config.example.properties` and the `.gitignore` entry: roadmap assigns them to Minh (26/11).
+- Changing any controller or screen.
+
+---
+
+## 4. ASSUMPTIONS AND OPEN QUESTIONS
+
+| # | Type | Description | Status |
+|---|---|---|---|
+| 1 | QUESTION | How to handle the protocol envelope owned by Minh (`common/protocol`)? User answer 29/11: wait for Minh; build only the parts that do not need it. | RESOLVED |
+| 2 | ASSUMPTION | The command type is passed as a `String` (`"LOGIN"`) until Minh's `MessageType` enum exists; switching to the enum later is a signature change in `ServerConnection` and its callers only. | CONFIRMED |
+| 3 | ASSUMPTION | When no `config.properties` is found, `AppConfig` is empty and getters return defaults (`chat.host=localhost`, `chat.port=9999`, `chat.mock=false`) instead of failing, so UserApp still opens in the IDE. | CONFIRMED |
+| 4 | ASSUMPTION | Until `TcpServerConnection` exists, `chat.mock=false` makes `AppSession` throw `IllegalStateException("Real server connection not available yet; set chat.mock=true")` at startup; the message is shown in the console. | CONFIRMED |
+| 5 | ASSUMPTION | Results and errors follow the roadmap contract: a response carries either a result or `error = {code, message}`; `ServerException` keeps `code` as a `String` until `ErrorCode` exists. | CONFIRMED |
+
+---
+
+## 5. APPROACH
+
+### Step 1: JavaFX optional + test dependency in `common`
+- **Action:** in `src/common/pom.xml` add `<optional>true</optional>` to `javafx-controls` and add `junit-jupiter` (scope from parent `dependencyManagement`).
+- **Verify:** `mvnw -q -o verify` builds all modules; `user` and `admin` still compile because they declare JavaFX themselves.
+
+### Step 2: `AppConfig`
+- **Action:** `AppConfig.load()` checks `-Dchat.config`, then the directory of the running jar (from `AppConfig.class.getProtectionDomain().getCodeSource()`), then the working directory; reads the first file found as UTF-8 `Properties`. Getters: `get(key, default)`, `getInt(key, default)`, `getBoolean(key, default)`, `source()` (path used, or `null`).
+- **Verify:** `AppConfigTest`: (a) `-Dchat.config` pointing to a temp file wins; (b) no file → `source()` is `null` and getters return defaults; (c) a non-numeric `chat.port` throws `IllegalArgumentException` naming the key.
+
+### Step 3: `ServerConnection` + `ServerException`
+- **Action:** interface with `<T> CompletableFuture<T> send(String type, Object payload, Class<T> resultType)`, `void onPush(String type, Consumer<Object> listener)`, `void onClosed(Consumer<Throwable> listener)`, `void close()`. Javadoc states that futures complete off the FX thread and callers update the UI with `Platform.runLater`. `ServerException extends RuntimeException` with `code()`.
+- **Verify:** compiles; used by Step 4 tests.
+
+### Step 4: `MockServerConnection`
+- **Action:** `handle(String type, Function<Object, Object> handler)` registers a canned answer; `send` runs the handler on a single daemon thread, completes with `resultType.cast(result)`, fails with the thrown `ServerException`, or fails with `ServerException("UNAVAILABLE", "Mock has no handler for <type>")`; `push(type, payload)` delivers to listeners on that thread; `close()` calls `onClosed` listeners with `null`.
+- **Verify:** `MockServerConnectionTest`: handled type returns the result; unknown type fails with code `UNAVAILABLE`; handler throwing `ServerException("VALIDATION", …)` fails the future with that code; push reaches 2 listeners of the type and not a listener of another type; `close()` calls `onClosed`; result is not delivered on the calling thread.
+
+### Step 5: `AppSession` + `UserApp` wiring
+- **Action:** `AppSession.open(AppConfig)` creates `MockServerConnection` when `chat.mock=true`, otherwise throws as in assumption 4; `AppSession.connection()` returns it; `AppSession.close()` closes it. `UserApp.start` calls `AppSession.open(AppConfig.load())` before showing the login screen; `UserApp.stop` calls `AppSession.close()`.
+- **Verify:** run `UserApp` with `-Dchat.config=<file with chat.mock=true>` → login screen opens as in V1; `mvnw -q -o verify` green including existing `FxmlLoadTest` and `NavigationTest`.
+
+### Alternatives considered
+- Write Minh's envelope classes now (option b): rejected by user, files belong to Minh.
+- Wait and build nothing (pure option c): rejected because `AppConfig`, the interface and the mock are needed by the next 3 overdue features and do not depend on the wire format.
+- Typed per-command methods on the connection (`login(...)`): rejected, the roadmap puts that in thin `api/` classes; the connection stays generic.
+
+---
+
+## 6. FILES TO CREATE / MODIFY
+
+| Action | File path | Description |
+|---|---|---|
+| MODIFY | `src/common/pom.xml` | `javafx-controls` optional; add `junit-jupiter` test dependency |
+| CREATE | `src/common/src/main/java/com/chatapp/common/config/AppConfig.java` | Finds and reads `config.properties` |
+| CREATE | `src/common/src/test/java/com/chatapp/common/config/AppConfigTest.java` | Lookup order, defaults, bad number |
+| CREATE | `src/user/src/main/java/com/chatapp/user/net/ServerConnection.java` | Connection interface used by `api/` |
+| CREATE | `src/user/src/main/java/com/chatapp/user/net/ServerException.java` | Error with server `code` |
+| CREATE | `src/user/src/main/java/com/chatapp/user/net/MockServerConnection.java` | In-memory server for UI work |
+| CREATE | `src/user/src/test/java/com/chatapp/user/net/MockServerConnectionTest.java` | Mock behaviour tests |
+| CREATE | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Holds the active connection |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/UserApp.java` | Open session on start, close on stop |
+| CREATE | `docs/frontend/ai/socket-client/socket-client.md` | Feature description document (Rule 2) |
+| MODIFY | `docs/ai/work-log.md` | Log entries and progress tracker (Rule 3) |
+
+---
+
+## 7. DEPENDENCIES
+
+### Libraries / frameworks
+- JDK 21 only (`java.util.Properties`, `java.util.concurrent`) for the code in this round.
+- `junit-jupiter 5.11.4` (already managed by the parent POM) for tests.
+
+### Depends on other features
+- `socket-server` / protocol round 1 (Minh): needed only for the deferred `TcpServerConnection`; not needed for this round.
+
+### Technical constraint check (Rule 8)
+- [x] This feature uses only `java.net.Socket` / `java.net.ServerSocket` for networking (this round opens no socket; the deferred TCP class will use `java.net.Socket`).
+- [x] No WebSocket library or API is used.
+
+---
+
+## 8. RISKS
+
+| Risk | Severity | Planned mitigation |
+|---|---|---|
+| Minh's envelope uses a different shape (for example result type not known per call) | MEDIUM | Interface is small; adjusting `send` touches only `api/` classes, which do not exist yet |
+| JavaFX `optional` in `common` breaks a module that relied on it transitively | LOW | `user` and `admin` declare JavaFX directly; full `verify` run in Step 1 |
+| Futures complete off the FX thread and a later screen updates UI directly | MEDIUM | Javadoc on `ServerConnection`; mock deliberately completes on its own thread so the mistake shows up during UI work |
+| `src/common/pom.xml` is a shared [C] file | LOW | Change goes through the PR reviewed by Minh |
+
+---
+
+## 9. SUCCESS CRITERIA AND VERIFICATION
+
+| # | Criterion (observable behavior) | How to verify | Result |
+|---|---|---|---|
+| 1 | All modules build and every existing test still passes | `./mvnw -q -o verify` exits 0 | PASS |
+| 2 | `AppConfig` honours `-Dchat.config`, falls back to defaults, rejects a bad number | `AppConfigTest` passes | PASS |
+| 3 | Mock returns handler results, fails unknown types with `UNAVAILABLE`, passes through `ServerException` codes, delivers pushes by type, notifies on close, never completes on the caller thread | `MockServerConnectionTest` passes | PASS |
+| 4 | `javafx-controls` is not inherited by a consumer of `common` | `./mvnw -q -o dependency:tree -pl src/common` shows `javafx-controls` marked `(optional)` | PASS |
+| 5 | UserApp starts with the mock and shows the login screen | Run `UserApp` with `-Dchat.config` pointing to a file containing `chat.mock=true`; login screen appears | PASS |
+
+---
+
+## 10. ITERATION LOG
+
+<!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
+
+---
+
+## 11. FINAL RESULT (fill in only when the feature is DONE)
+
+| Field | Value |
+|---|---|
+| Completion date | 29/11/2026 |
+| Commit message to use | `feat(socket-client): add AppConfig, ServerConnection and mock server for UserApp` |
+| Notes | Done: AppConfig, JavaFX optional in common, ServerConnection, ServerException, MockServerConnection, AppSession, UserApp wiring, 11 new tests. Not done: TcpServerConnection (waits for Minh's protocol envelope). |
+
+Do NOT write a commit hash here. This file is part of the commit itself, so the hash does not exist yet when the file is written.
+
+---
+*Feature description: [socket-client.md](./socket-client.md)*
