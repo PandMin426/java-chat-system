@@ -1,9 +1,15 @@
 package com.chatapp.admin;
 
 import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.chart.XYChart;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TabPane;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Callable;
@@ -38,6 +44,37 @@ final class FxTestSupport {
             }
         });
         return result.get(30, TimeUnit.SECONDS);
+    }
+
+    /** Polls {@code condition} on the FX thread until it holds (database calls answer asynchronously). */
+    static void waitUntil(String what, Callable<Boolean> condition) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (!onFx(condition)) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("timed out waiting for: " + what);
+            }
+            Thread.sleep(50);
+        }
+    }
+
+    /** Every node under {@code node}, also inside ScrollPane and Tab content (no skins exist on a scene never shown). */
+    static List<Node> nodes(Node node) {
+        List<Node> out = new ArrayList<>();
+        collect(node, out);
+        return out;
+    }
+
+    private static void collect(Node node, List<Node> out) {
+        out.add(node);
+        if (node instanceof ScrollPane scroll && scroll.getContent() != null) {
+            collect(scroll.getContent(), out);
+        }
+        if (node instanceof TabPane tabs) {
+            tabs.getTabs().stream().filter(t -> t.getContent() != null).forEach(t -> collect(t.getContent(), out));
+        }
+        if (node instanceof Parent parent && !(node instanceof XYChart<?, ?>)) {
+            parent.getChildrenUnmodifiable().forEach(child -> collect(child, out));
+        }
     }
 
     /** FXML names (without extension) found in the compiled view folder. */

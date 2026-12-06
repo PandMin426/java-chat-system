@@ -52,14 +52,28 @@ class NavigationTest {
         });
     }
 
+    /** Login needs the database (see AdminScreensTest); here the main window is opened directly, without a session. */
+    private void enterMain() throws Exception {
+        FxTestSupport.onFx(() -> {
+            stage.getScene().setRoot(AdminNavigator.buildMain("UsersView"));
+            return null;
+        });
+    }
+
+    @Test
+    void loginAsksForBothFields() throws Exception {
+        click("Đăng nhập");
+        assertShows("Nhập tên đăng nhập và mật khẩu.");
+    }
+
     @Test
     void navigationReachesEveryScreen() throws Exception {
-        click("Đăng nhập");
+        enterMain();
         assertShows("Đặt lại mật khẩu");
         click("Nhật ký đăng nhập");
-        assertShows("1.932 lượt đăng nhập");
+        assertShows("Mỗi dòng là một lần đăng nhập UserApp thành công, mới nhất trước. Nhấn đúp một dòng để mở người dùng đó.");
         click("Nhóm chat");
-        assertShows("86 nhóm");
+        assertShows("Chỉ xem thông tin nhóm và thành viên. Mọi nhóm đều mã hóa đầu cuối nên quản trị viên không xem được nội dung tin nhắn.");
         click("Báo cáo spam");
         // Row buttons live in table cells, which exist only once the table is skinned; check the page text.
         assertShows("Mỗi dòng là một lần báo cáo. Khóa tài khoản sẽ ngắt kết nối người đó ngay nếu đang online và "
@@ -77,19 +91,15 @@ class NavigationTest {
     }
 
     @Test
-    void userScreenOpensEveryDialog() throws Exception {
-        click("Đăng nhập");
+    void addUserOpensTheFormWithoutASelection() throws Exception {
+        enterMain();
         click("Thêm người dùng");
         assertDialog("Thêm người dùng");
-        click("Sửa");
-        assertDialog("Sửa thông tin người dùng");
-        click("Đặt lại mật khẩu");
-        assertDialog("Đặt lại mật khẩu");
     }
 
     @Test
     void chartsShowTwelveMonthsAndSwitchYear() throws Exception {
-        click("Đăng nhập");
+        enterMain();
         click("Đăng ký mới");
         assertEquals(11, barCount(), "2026 has data for T1–T11");
         click("2025");

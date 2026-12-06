@@ -22,13 +22,14 @@
         </VBox>
         <VBox spacing="6">
             <Label text="Tên đăng nhập" styleClass="small,strong"/>
-            <TextField promptText="Tên đăng nhập quản trị"/>
+            <TextField fx:id="usernameField" promptText="Tên đăng nhập quản trị"/>
         </VBox>
         <VBox spacing="6">
             <Label text="Mật khẩu" styleClass="small,strong"/>
-            <PasswordField promptText="Mật khẩu"/>
+            <PasswordField fx:id="passwordField" promptText="Mật khẩu"/>
         </VBox>
-        <Button text="Đăng nhập" styleClass="primary,lg" maxWidth="Infinity" defaultButton="true"
+        <Label fx:id="errorLabel" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
+        <Button fx:id="loginButton" text="Đăng nhập" styleClass="primary,lg" maxWidth="Infinity" defaultButton="true"
                 onAction="#onLogin"/>
         <HBox alignment="CENTER">
             <Label text="CSDL localhost:5432 · config.properties" styleClass="xs,muted,mono"/>

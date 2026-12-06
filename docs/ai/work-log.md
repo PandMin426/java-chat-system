@@ -634,6 +634,41 @@ Trang
 [02/12/2026 04:36] | SESSION_END | global | Prepared separate commits for socket-server and auth-server. The existing Seminar tracking edits remain in the working tree.
 ```
 
+### [03/12/2026]
+[03/12/2026 09:05] | SESSION_START | admin-user-mgmt | Start T10 (roadmap 03/12, A1–A3): AdminApp S10–S13 on PostgreSQL through JDBC, from main 61fd0e2
+[03/12/2026 09:05] | PLAN_CREATED | admin-user-mgmt | docs/frontend/ai/admin-user-mgmt/plan.md, Status AWAITING_APPROVAL
+[03/12/2026 09:05] | QUESTION | admin-user-mgmt | Q1 base branch: AppConfig is only on feature/socket-client, Passwords + BOM only in PR #14–#15; proposed: merge #14/#15, branch from main, merge socket-client in. Q2 test database: no PostgreSQL or Docker on this machine; proposed: embedded PostgreSQL 17 in test scope
+
+[03/12/2026 09:14] | PLAN_APPROVED | admin-user-mgmt | User approved the plan incl. assumptions 3-8; plan.md Status IN_PROGRESS
+[03/12/2026 09:14] | DECISION | admin-user-mgmt | Given by user: do not merge PR #14-#15 into main while Minh has review comments; branch feature/admin-user-mgmt from main 61fd0e2, then merge origin/feature/auth-server (86f5832) and origin/feature/socket-client (78abd79); conflicts in src/common/pom.xml (kept the auth-server superset) and work-log.md (kept both sides) resolved by hand
+[03/12/2026 09:14] | DECISION | admin-user-mgmt | Given by user: database tests run on Supabase through -Dchat.config, inside a throw-away schema that is dropped afterwards; skipped when -Dchat.config is absent
+[03/12/2026 09:14] | CODE_START | admin-user-mgmt | Step 1: admin pom, Db, AdminSession, model/
+
+[03/12/2026 09:26] | FILE_MODIFIED | admin-user-mgmt | src/admin/pom.xml - HikariCP + postgresql (runtime), versions from the Spring Boot BOM
+[03/12/2026 09:26] | FILE_CREATED | admin-user-mgmt | src/admin/.../db/Db.java, AdminSession.java, model/AdminUser, UserRow, LoginRow, GroupRow, GroupMember, Page
+[03/12/2026 09:26] | FILE_CREATED | admin-user-mgmt | src/admin/.../dao/DaoException, AuditDao, AdminAuthDao, UserDao, LoginHistoryDao, GroupDao; controller/Async.java
+[03/12/2026 09:26] | FILE_MODIFIED | admin-user-mgmt | AdminApp (close pool on stop), AdminNavigator (form/reset dialogs take the user and a callback, showUsers), AdminLoginController, AdminMainController, UsersController, UserFormController, ResetPasswordController, LoginLogController, GroupsController; AdminLoginView, UsersView, UserFormDialog, ResetPasswordDialog, LoginLogView, GroupsView .fxml
+[03/12/2026 09:26] | FILE_MODIFIED | admin-user-mgmt | sample/SampleData.java - removed the S11–S13 records and lists (now in model/ and the database); removed .gitkeep in dao/, db/, model/
+[03/12/2026 09:26] | FILE_CREATED | admin-user-mgmt | src/admin/src/test/.../TestDb.java, AdminDaoTest.java, AdminScreensTest.java; FILE_MODIFIED FxTestSupport (waitUntil, nodes), NavigationTest (opens the main window without login), FxmlLoadTest, ScreenshotTool (model records)
+[03/12/2026 09:26] | DECISION | admin-user-mgmt | GroupMember gains 'since' and also serves the S11 friends tab; AdminUser record added for audit snapshots; AdminScreensTest added for UI checks that need the database (plan iteration 1)
+[03/12/2026 09:26] | CODE_DONE | admin-user-mgmt | Steps 1-5 coded
+[03/12/2026 09:26] | VERIFIED | admin-user-mgmt | ./mvnw -q -o -pl src/admin -am verify exit 0 without a database: FxmlLoadTest 20/20, NavigationTest 4/4; AdminDaoTest and AdminScreensTest skipped (0 run) because -Dchat.config is not set
+[03/12/2026 09:26] | BLOCKED | admin-user-mgmt | Criteria 1-8 need the Supabase run: waiting for the user to put db.* in a local config.properties (never committed)
+
+### [06/12/2026]
+[06/12/2026 19:05] | SESSION_START | admin-user-mgmt | Finish T10 on the user's request (with T6 push of auth-ui-2 and T1 PRs #17-#22)
+[06/12/2026 19:05] | BUG_FOUND | admin-user-mgmt | Database tests could not connect: config.properties still held the Supabase sample host
+[06/12/2026 19:10] | DECISION | admin-user-mgmt | Given by user: use the local PostgreSQL 17 instead of Supabase; user created chatdb, loaded schema.sql + demo_data.sql and filled db.* (never committed)
+[06/12/2026 19:14] | BUG_FOUND | admin-user-mgmt | TestDb fixture: INSERT ... SELECT ... UNION ALL into conversations failed, created_at resolved to text
+[06/12/2026 19:14] | BUG_FIXED | admin-user-mgmt | TestDb.java - timestamptz casts (and NULL::timestamptz) in the conversations and friendships fixture inserts
+[06/12/2026 19:16] | BUG_FOUND | admin-user-mgmt | AdminScreensTest 0/4: waitShows only searched Window.getWindows(), which does not list the never-shown main stage
+[06/12/2026 19:18] | BUG_FIXED | admin-user-mgmt | AdminScreensTest.java - search the main stage plus open dialogs; timeout message lists the labels on screen
+[06/12/2026 19:20] | VERIFIED | admin-user-mgmt | ./mvnw -q -o -pl src/admin -am clean verify -Dchat.config=<repo>/config.properties exit 0 on PostgreSQL 17.12: AdminDaoTest 10/10, AdminScreensTest 4/4, FxmlLoadTest 20/20, NavigationTest 4/4 (criteria 1-8 PASS)
+[06/12/2026 19:20] | VERIFIED | admin-user-mgmt | ./mvnw -q -o clean verify exit 0, 71 tests, database tests skipped without -Dchat.config (criterion 9 PASS)
+[06/12/2026 19:25] | DOC_CREATED | admin-user-mgmt | Created docs/frontend/ai/admin-user-mgmt/admin-user-mgmt.md; plan.md iteration 2, Status DONE
+[06/12/2026 19:25] | COMMIT_REMINDER | admin-user-mgmt | Commit made on the user's request as feat(admin-user-mgmt): manage users, login log and groups in AdminApp over JDBC, authored by JuliaTrang, no co-author line; draft PR because the branch carries PR #14-#15 and #17
+[06/12/2026 19:25] | SESSION_END | admin-user-mgmt | T10 done; next per tracking: T5 TcpServerConnection, T2 api/ + mock against protocol.md
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -663,7 +698,7 @@ Trang
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| admin-user-mgmt | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| admin-user-mgmt | ✅ | ✅ | ✅ | ✅ | ✅ |
 | admin-stats | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | email-reset-pw | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | llm-integration | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |

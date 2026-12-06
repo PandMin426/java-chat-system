@@ -1,7 +1,9 @@
 package com.chatapp.admin.controller;
 
 import com.chatapp.admin.AdminNavigator;
+import com.chatapp.admin.AdminSession;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.BorderPane;
 
@@ -38,6 +40,14 @@ public class AdminMainController {
             default -> usersButton;
         };
         active.setSelected(true);
+    }
+
+    /** S11 with its search box set to {@code username} (UC-39: from S12). */
+    public void showUsers(String username) {
+        FXMLLoader loader = AdminNavigator.loader("UsersView");
+        root.setCenter(AdminNavigator.load(loader));
+        usersButton.setSelected(true);
+        ((UsersController) loader.getController()).search(username);
     }
 
     @FXML
@@ -77,6 +87,7 @@ public class AdminMainController {
 
     @FXML
     private void onLogout() {
+        AdminSession.signOut();
         AdminNavigator.showLogin();
     }
 }
