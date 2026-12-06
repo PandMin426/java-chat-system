@@ -3,8 +3,9 @@
 | Mục | Giá trị |
 |---|---|
 | Nguồn yêu cầu | `Final Project.pdf` (khách hàng), `YeuCau.txt` (ràng buộc kỹ thuật) |
-| Phiên bản | 0.2 — đã chốt K1, K3, K4, K5 (08/11/2026); M7, M12, M15, M17, M18 chờ trả lời |
+| Phiên bản | 0.3 — đồng bộ với tài liệu phân tích đã chốt (D1–D43, SD1–SD12); M17 chờ trả lời |
 | Ngày lập | 08/11/2026 |
+| Ngày cập nhật | 30/11/2026 |
 | Ký hiệu | `A1a` = mục 1.a phân hệ Quản trị · `U11f` = mục 11.f phân hệ Người dùng · `[ĐX]` = đề xuất của nhóm khi yêu cầu chưa rõ, cần khách hàng xác nhận |
 
 ---
@@ -17,7 +18,7 @@
 |---|---|---|---|
 | K1 | **Tech stack mâu thuẫn trong repo** | `README.md` ghi Frontend **React** + **MySQL**; `work-log.md` ghi **JavaFX + Spring Boot + PostgreSQL**. `YeuCau.txt` bắt buộc frontend là **Java** → React **không hợp lệ**. | **Đã chốt (08/11):** JavaFX 21 + FXML (có sẵn `BarChart` cho A6/A9) + **PostgreSQL**. README đã sửa. |
 | K2 | **Bản mockup HTML không được tính là `src`** | Phiên bản 1 yêu cầu thư mục `src` chứa *mã nguồn các màn hình*. 15 file trong `design-ui/` là HTML, không phải mã Java. | Prototype chỉ dùng để duyệt UX; V1 phải nộp màn hình JavaFX (FXML + controller rỗng). |
-| K3 | **Kiến trúc & số file jar** | Yêu cầu: ≥2 jar (quản lý, người dùng) + 1 file cấu hình *lưu thông tin kết nối CSDL*. Nhưng chat realtime cần một **socket server** → thực tế có 3 tiến trình. Câu hỏi: admin.jar nối thẳng CSDL (JDBC) hay đi qua server? | **Đã chốt (08/11):** 3 jar: `server.jar`, `user.jar`, `admin.jar` + 1 `config.properties` dùng chung. Mọi client đi qua server (socket thuần) → khóa tài khoản có thể ngắt kết nối user ngay lập tức; API key LLM và mật khẩu SMTP chỉ nằm ở server, không lộ trong `user.jar`. |
+| K3 | **Kiến trúc & số file jar** | Yêu cầu: ≥2 jar (quản lý, người dùng) + 1 file cấu hình *lưu thông tin kết nối CSDL*. Nhưng chat realtime cần một **socket server** → thực tế có 3 tiến trình. Câu hỏi: admin.jar nối thẳng CSDL (JDBC) hay đi qua server? | **Đã chốt (08/11):** 3 jar: `server.jar`, `user.jar`, `admin.jar` + 1 `config.properties` dùng chung. `user.jar` chỉ nói chuyện với server (socket thuần); `admin.jar` nối thẳng CSDL bằng JDBC, chỉ gửi 2 lệnh tới server: `ADMIN_KICK {userId, adminToken}` khi khóa/xóa user để ngắt kết nối ngay và `ADMIN_ONLINE_USERS {adminToken}` để lấy danh sách đang online (cập nhật 30/11/2026, D1, D12, D42). API key LLM và mật khẩu SMTP chỉ nằm ở server, không lộ trong `user.jar`. |
 | K4 | **Mã hóa nhóm (U12g) xung đột với nhiều yêu cầu khác** | "Tham khảo Facebook" = mã hóa đầu-cuối (E2EE): server **không đọc được** nội dung. Hệ quả: (1) U3 reset mật khẩu ngẫu nhiên và A1d admin đặt mật khẩu → mất khóa riêng nếu khóa riêng được bảo vệ bằng mật khẩu; (2) U11g tìm kiếm phía server không tìm được tin mã hóa; (3) U11h gửi nội dung cho LLM bên ngoài phá vỡ E2EE; (4) admin không xem được nội dung (vốn không có yêu cầu xem → ổn). | **Đã chốt (08/11): phương án đơn giản** — server giữ khóa nhóm, tin nhắn được mã hóa khi lưu vào CSDL (xem UC-28). Vì server giải mã được nên reset mật khẩu, tìm kiếm và trợ lý AI hoạt động bình thường. Đổi lại đây **không phải** E2EE như Facebook: người có quyền trên server đọc được tin nhắn. **Cập nhật 20/11/2026 (D35/D36, CSDL):** thay bằng E2EE bắt buộc theo thiết bị; server không đọc được tin nhóm nên nhóm không có tìm kiếm và trợ lý AI (xem UC-28). |
 | K5 | **Deadline mâu thuẫn** | `README.md`: V1 = 18/10/2026; `project_roadmap.md`: V1 = 22/11, V2 = 12/12. | **Đã chốt (08/11):** V1 = 22/11/2026, V2 = 12/12/2026. README đã sửa. |
 | K6 | **Hai bộ luật AI khác nhau** | `.agent/rules/CLAUDE.md` (bản cũ) và `code/.agent/rules/rule.md` (bản mới, có thêm template). `rule.md` trỏ tới `docs/ai/templates/` nhưng thư mục thật là `docs/ai/_template/`. | Giữ 1 bản (`rule.md`), đổi tên thư mục cho khớp. |
@@ -26,12 +27,12 @@
 
 | # | Yêu cầu | Chỗ mơ hồ | Đề xuất mặc định `[ĐX]` |
 |---|---|---|---|
-| M1 | A1a "lọc theo trạng thái" | Trạng thái nào? online/offline hay hoạt động/bị khóa? | 2 bộ lọc: **Tài khoản** (Hoạt động / Bị khóa) và **Kết nối** (Online / Offline). |
-| M2 | A1b "Xoá" người dùng | Xóa cứng làm mất tin nhắn, báo cáo spam, thống kê A5–A9; nhóm có thể mất admin duy nhất. | **Xóa mềm**: không đăng nhập, ẩn khỏi tìm kiếm, tin nhắn cũ hiện "Người dùng đã bị xóa"; vẫn tính trong thống kê quá khứ. Nếu là admin duy nhất của nhóm → thành viên lâu năm nhất thành admin. |
-| M3 | A1b "Thêm" người dùng | Ai đặt mật khẩu ban đầu? | Admin nhập mật khẩu ban đầu (hoặc bấm "Tạo ngẫu nhiên" và gửi email). |
-| M4 | A1d "Cập nhật mật khẩu" | Admin gõ mật khẩu mới hay kích hoạt reset email? | Admin gõ mật khẩu mới; tùy chọn "Gửi mật khẩu mới qua email người dùng". |
+| M1 | A1a "lọc theo trạng thái" | Trạng thái nào? online/offline hay hoạt động/bị khóa? | 2 bộ lọc: **Tài khoản** (Hoạt động / Bị khóa) và **Kết nối** (Online / Offline). Online lấy từ server bằng `ADMIN_ONLINE_USERS`; server không chạy thì để trống (D42, cập nhật 30/11/2026). |
+| M2 | A1b "Xoá" người dùng | Xóa cứng làm mất tin nhắn, báo cáo spam, thống kê A5–A9; nhóm có thể mất admin duy nhất. | **Xóa mềm**: không đăng nhập, ẩn khỏi tìm kiếm, tin nhắn cũ hiện "Người dùng đã bị xóa"; vẫn tính trong thống kê quá khứ. Nếu là admin cuối của nhóm → quản trị viên chọn người nhận quyền admin; không còn ai đủ điều kiện thì đóng nhóm (D33). |
+| M3 | A1b "Thêm" người dùng | Ai đặt mật khẩu ban đầu? | Admin nhập mật khẩu ban đầu (hoặc bấm "Tạo ngẫu nhiên"). Không gửi email vì AdminApp không có cấu hình SMTP (D6). |
+| M4 | A1d "Cập nhật mật khẩu" | Admin gõ mật khẩu mới hay kích hoạt reset email? | Admin gõ mật khẩu mới (hoặc "Tạo ngẫu nhiên"); không gửi email (D10). |
 | M5 | A2 / A1e "danh sách đăng nhập" | Có ghi lần đăng nhập thất bại? | Chỉ ghi **đăng nhập thành công** (= 1 lần "mở ứng dụng", dùng cho A8/A9). |
-| M6 | A4 sau khi khóa tài khoản | Báo cáo có trạng thái không? | Báo cáo có trạng thái **Chờ xử lý / Đã khóa / Bỏ qua**. |
+| M6 | A4 sau khi khóa tài khoản | Báo cáo có trạng thái không? | Báo cáo có trạng thái **Chờ xử lý / Đã xử lý / Đã bỏ qua** (D38). |
 | M7 | A7 "1 cột tính luôn số lượng bạn của bạn" | 3 cách hiểu: (a) số bạn của bạn (cấp 2, không trùng); (b) tổng số bạn của từng người bạn (có trùng); (c) bạn trực tiếp + bạn cấp 2. | Chữ "tính luôn" → **(c)**: số người khác nhau trong phạm vi 2 bước, không tính chính mình. Ví dụ: A–B, A–C, B–D, C–D → A: trực tiếp 2, tính luôn bạn của bạn 3 (B, C, D). |
 | M8 | A8 "người dùng hoạt động" | Thế nào là hoạt động? "Lọc theo số lượng hoạt động" là cột nào? | Hoạt động trong khoảng = có ≥1 lần đăng nhập thành công (D39). Bộ lọc số lượng áp dụng cho **số lần mở ứng dụng**; hai cột còn lại đếm số người / số nhóm mà người dùng **đã gửi tin** (D40) (cập nhật 20/11/2026). |
 | M9 | A9 "số lượng người có mở ứng dụng" | Đếm lượt hay đếm người? | Đếm **số người khác nhau** có ≥1 lần đăng nhập trong tháng. |
@@ -45,9 +46,9 @@
 | M17 | U11h LLM | Nhà cung cấp? "chỉnh" và "gợi ý" là gì? Gửi bao nhiêu ngữ cảnh? | 2 chức năng: **Chỉnh câu** (sửa chính tả/giọng văn cho bản nháp) và **Gợi ý trả lời** (3 câu, dựa trên ≤10 tin gần nhất). Không bao giờ tự gửi — người dùng phải chọn. API key ở server. |
 | M18 | U12 quyền trong nhóm | Chỉ nói "xóa thành viên: chỉ admin". Đổi tên, thêm thành viên, gán admin thì ai? | Mọi thành viên: chat, thêm thành viên. Chỉ admin: đổi tên, gán/thu hồi admin, xóa thành viên (D32) (cập nhật 20/11/2026). Nhóm luôn có ≥1 admin. |
 | M19 | U12a "thêm tối thiểu 1 tên đăng nhập" | Thêm người lạ được không? Người đã chặn mình? | Thêm bất kỳ người dùng hoạt động nào, trừ người có quan hệ chặn với người tạo. Nhóm tạo ra có ≥3 thành viên tính cả người tạo (người tạo + ≥2 người khác, theo CSDL). |
-| M20 | Rời nhóm / giải tán nhóm | Không có trong yêu cầu. | **Không làm** (ngoài phạm vi), ghi vào "chức năng làm thêm" nếu còn thời gian. |
-| M21 | U3 reset mật khẩu | Ai cũng có thể reset mật khẩu người khác nếu chỉ cần tên đăng nhập. | Yêu cầu nhập **tên đăng nhập + email khớp**. Mật khẩu ngẫu nhiên 10 ký tự; khuyến nghị đổi sau khi đăng nhập. |
-| M22 | Tài khoản bị khóa đang online | Không nói. | Server ngắt kết nối ngay, client hiện thông báo "Tài khoản đã bị khóa". |
+| M20 | Rời nhóm / giải tán nhóm | Không có trong yêu cầu. | **Rời nhóm: có làm** (UC-29, D33): admin cuối rời phải chuyển quyền cho người khác; không còn ai đủ điều kiện thì đóng nhóm (vẫn đọc tin cũ, không gửi tin hay thêm người được nữa). **Giải tán nhóm: không làm** (cập nhật 30/11/2026). |
+| M21 | U3 reset mật khẩu | Ai cũng có thể reset mật khẩu người khác nếu chỉ cần tên đăng nhập. | Chỉ nhập **email** (D9). Không có tài khoản hoặc tài khoản đang bị khóa → "Email không hợp lệ". Mật khẩu ngẫu nhiên 10 ký tự; gửi email thành công mới ghi CSDL; bật `must_change_password`, nhắc đổi sau khi đăng nhập (SD3). |
+| M22 | Tài khoản bị khóa đang online | Không nói. | AdminApp ghi CSDL rồi gửi `ADMIN_KICK` tới server; server ngắt kết nối ngay, client hiện thông báo "Tài khoản đã bị khóa" (D12). |
 | M23 | U1 thông tin đăng ký | Trường nào bắt buộc? Email trùng? | Bắt buộc: tên đăng nhập, họ tên, email, mật khẩu. Tùy chọn: địa chỉ, ngày sinh, giới tính. Tên đăng nhập và email là duy nhất. Không xác minh email. |
 
 ### 1.3. Ràng buộc phi chức năng rút ra
@@ -71,7 +72,7 @@
 | **Khách** | Người chưa đăng nhập vào `user.jar`. |
 | **Người dùng** | Người đã đăng nhập `user.jar`. Trong nhóm chat có thể là *thành viên* hoặc *admin nhóm*. |
 | **Quản trị viên** | Người đăng nhập `admin.jar` với tài khoản có vai trò ADMIN. |
-| **Dịch vụ email (SMTP)** | Hệ thống ngoài gửi mật khẩu mới (U3, A1d). |
+| **Dịch vụ email (SMTP)** | Hệ thống ngoài gửi mật khẩu mới (U3). |
 | **Dịch vụ LLM** | API mô hình ngôn ngữ bên ngoài (U11h), được server gọi. |
 
 ---
@@ -104,12 +105,13 @@
 | UC-20 | Tìm trong tất cả cuộc trò chuyện | Người dùng | U11g |
 | UC-21 | Dùng trợ lý AI khi soạn tin | Người dùng, LLM | U11h |
 | UC-22 | Tạo nhóm chat | Người dùng | U12a, U8, U9 |
-| UC-23 | Đổi tên nhóm | Thành viên nhóm | U12b |
+| UC-23 | Đổi tên nhóm | Admin nhóm | U12b |
 | UC-24 | Thêm thành viên | Thành viên nhóm | U12c |
 | UC-25 | Gán / thu hồi quyền admin nhóm | Admin nhóm | U12d |
 | UC-26 | Xóa thành viên | Admin nhóm | U12e |
 | UC-27 | Chat nhóm | Thành viên nhóm | U12f |
 | UC-28 | Nhóm chat mã hóa | Người dùng | U12g |
+| UC-29 | Rời nhóm | Thành viên nhóm | *Bổ sung* (D33) |
 
 ### 3.2. Phân hệ Quản trị (`admin.jar`)
 
@@ -155,7 +157,7 @@ rectangle "user.jar" {
   U --> (UC-15..20 Chat 1-1)
   U --> (UC-21 Trợ lý AI)
   (UC-21 Trợ lý AI) --> L
-  U --> (UC-22..28 Nhóm chat)
+  U --> (UC-22..29 Nhóm chat)
 }
 rectangle "admin.jar" {
   A --> (UC-31..38 Quản lý người dùng)
@@ -201,7 +203,7 @@ rectangle "admin.jar" {
 | | | | U12f | UC-27 |
 | | | | U12g | UC-28 |
 
-Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-03 và UC-30 là use case bổ sung để hệ thống vận hành được.
+Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-03, UC-29 và UC-30 là use case bổ sung để hệ thống vận hành được.
 
 ---
 
@@ -214,11 +216,11 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 | BR-03 | Mật khẩu ≥ 8 ký tự, có cả chữ và số; lưu bằng BCrypt. |
 | BR-04 | Tài khoản bị khóa hoặc đã xóa không đăng nhập được; nếu đang online thì bị ngắt kết nối ngay. |
 | BR-05 | Mỗi lần đăng nhập thành công ghi 1 dòng `login_history` (thời gian, tên đăng nhập, họ tên) = 1 lần "mở ứng dụng". |
-| BR-06 | Quan hệ chặn A→B: xóa quan hệ bạn bè và lời mời chờ giữa A–B; cấm nhắn tin 1-1 hai chiều; B không tìm thấy A; B không gửi được lời mời cho A. Chỉ A bỏ chặn được. |
+| BR-06 | Quan hệ chặn A→B: xóa quan hệ bạn bè và lời mời chờ giữa A–B; cấm nhắn tin 1-1 hai chiều; B không tìm thấy A; A và B không gửi được lời mời kết bạn cho nhau. Chỉ A bỏ chặn được. |
 | BR-07 | Chat 1-1 không yêu cầu là bạn bè (trừ khi có quan hệ chặn). |
 | BR-08 | Xóa tin nhắn / lịch sử chỉ ẩn ở phía người thực hiện. |
 | BR-09 | Nhóm khi tạo có ≥ 3 thành viên tính cả người tạo (người tạo + ≥ 2 người khác); người tạo là admin đầu tiên; nhóm luôn có ≥ 1 admin. |
-| BR-10 | Thành viên: chat, đổi tên nhóm, thêm thành viên. Admin nhóm: thêm quyền gán/thu hồi admin, xóa thành viên. |
+| BR-10 | Thành viên: chat, thêm thành viên. Admin nhóm: thêm quyền đổi tên nhóm, gán/thu hồi admin, xóa thành viên (D32). |
 | BR-11 | Chỉ báo cáo spam người đã gửi ≥1 tin 1-1 cho mình; mỗi cặp (người báo cáo, người bị báo cáo) có tối đa 1 báo cáo "Chờ xử lý". |
 | BR-12 | Xóa người dùng là xóa mềm (M2). |
 | BR-13 | "Bạn + bạn của bạn" = số người khác nhau cách ≤ 2 bước trên đồ thị bạn bè, không tính bản thân (M7). |
@@ -256,7 +258,7 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
   2. Hệ thống xác thực, tạo phiên trên kết nối socket, ghi `login_history` (BR-05).
   3. Hệ thống gửi trạng thái **online** tới bạn bè đang online.
   4. Hệ thống giao các tin nhắn đến khi offline (U11b) và lời mời kết bạn mới.
-  5. Mở cửa sổ chính, tab Trò chuyện.
+  5. Mở cửa sổ chính, tab Trò chuyện. Nếu `must_change_password` đang bật (sau UC-04 hoặc UC-36) → hiện thanh nhắc đổi mật khẩu (UC-06) (D9).
 - **Ngoại lệ:**
   - 2a. Sai tên đăng nhập/mật khẩu → "Tên đăng nhập hoặc mật khẩu không đúng" (không nói rõ sai phần nào).
   - 2b. Tài khoản bị khóa → "Tài khoản đã bị khóa. Liên hệ quản trị viên".
@@ -271,14 +273,14 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 - **Tác nhân:** Khách, SMTP · **Yêu cầu:** U3 · **Màn hình:** S03
 - **Luồng chính:**
   1. Khách chọn "Quên mật khẩu?" ở màn hình Đăng nhập.
-  2. Khách nhập tên đăng nhập và email đã đăng ký, bấm "Gửi mật khẩu mới".
-  3. Hệ thống kiểm tra cặp tên đăng nhập–email khớp (M21).
-  4. Hệ thống sinh mật khẩu ngẫu nhiên 10 ký tự, lưu bản băm, gửi email chứa mật khẩu mới.
+  2. Khách nhập email đã đăng ký, bấm "Gửi mật khẩu mới".
+  3. Hệ thống tìm tài khoản theo email (chưa xóa) (M21, D9).
+  4. Hệ thống sinh mật khẩu ngẫu nhiên 10 ký tự và gửi email chứa mật khẩu mới; gửi thành công mới lưu bản băm và bật `must_change_password` (SD3).
   5. Hiện thông báo "Đã gửi mật khẩu mới tới email ***@gmail.com" và nút quay lại Đăng nhập.
 - **Ngoại lệ:**
-  - 3a. Không khớp → vẫn hiện thông báo chung "Nếu thông tin đúng, mật khẩu mới đã được gửi" (tránh dò tài khoản).
-  - 4a. Gửi email thất bại → không đổi mật khẩu, báo "Không gửi được email, thử lại sau".
-- **HĐK:** Mật khẩu cũ hết hiệu lực. Không ảnh hưởng nhóm mã hóa (khóa gắn với thiết bị, không gắn với mật khẩu, UC-28).
+  - 3a. Không có tài khoản với email này hoặc tài khoản đang bị khóa → "Email không hợp lệ".
+  - 4a. Gửi email thất bại → không đổi mật khẩu (chưa ghi CSDL nên mật khẩu cũ vẫn dùng được), báo "Không gửi được email, thử lại sau".
+- **HĐK:** Mật khẩu cũ hết hiệu lực. Lần đăng nhập sau được nhắc đổi mật khẩu (UC-02). Không ảnh hưởng nhóm mã hóa (khóa gắn với thiết bị, không gắn với mật khẩu, UC-28).
 
 #### UC-05 — Cập nhật thông tin tài khoản
 - **Yêu cầu:** U2 · **Màn hình:** S09 (tab Thông tin)
@@ -289,6 +291,7 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 - **Yêu cầu:** U4 · **Màn hình:** S09 (tab Mật khẩu)
 - **Luồng chính:** Nhập mật khẩu hiện tại, mật khẩu mới, nhập lại → "Đổi mật khẩu" → hệ thống kiểm tra mật khẩu hiện tại và BR-03 → lưu → thông báo thành công.
 - **Ngoại lệ:** Mật khẩu hiện tại sai; mật khẩu mới trùng mật khẩu cũ; nhập lại không khớp.
+- **HĐK:** Tắt `must_change_password`, không nhắc đổi mật khẩu nữa (D9).
 
 ### 6.2. Bạn bè
 
@@ -324,7 +327,7 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 - **Yêu cầu:** U6d · **Màn hình:** S06 (menu dòng, tab Đã chặn), cửa sổ chat
 - **Luồng chính (chặn):** Chọn "Chặn" → hộp xác nhận giải thích hậu quả (BR-06) → xác nhận → hệ thống áp dụng BR-06; nếu đang mở chat 1-1 với người đó, ô nhập bị khóa với dòng "Bạn đã chặn người này. Bỏ chặn".
 - **Luồng chính (bỏ chặn):** Tab "Đã chặn" → "Bỏ chặn" → quan hệ chặn bị xóa (không tự kết bạn lại).
-- **Phía người bị chặn:** Không nhận thông báo; khi gửi tin 1-1 → "Không thể gửi tin nhắn tới người này".
+- **Phía người bị chặn:** Không nhận thông báo bị chặn; chỉ thấy người chặn biến mất khỏi danh sách bạn (SD5). Không tìm thấy người chặn (UC-08); gửi lời mời hoặc tin 1-1 → bị từ chối, tin 1-1 hiện "Không thể gửi tin nhắn tới người này".
 
 #### UC-13 — Xem bạn bè đang online
 - **Yêu cầu:** U8 · **Màn hình:** S06 (tab Đang online) và danh sách nhanh trong S04
@@ -343,9 +346,9 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 - **Luồng chính:**
   1. Người dùng mở cuộc trò chuyện (từ danh sách gần đây, bạn bè, hoặc kết quả tìm kiếm).
   2. Người dùng gõ nội dung (Enter = gửi, Shift+Enter = xuống dòng), bấm Gửi.
-  3. Client gửi `PRIVATE_MSG` qua socket; server lưu tin.
-  4. Nếu người nhận **online** → server đẩy ngay, tin hiện ở cửa sổ người nhận và cuộc trò chuyện nhảy lên đầu danh sách (U11a).
-  5. Nếu người nhận **offline** → tin lưu trạng thái *chưa giao*, được giao khi họ đăng nhập (U11b). Người gửi thấy nhãn "Đã gửi" vs "Đã nhận".
+  3. Client gửi `SEND_MESSAGE` qua socket; server lưu tin.
+  4. Nếu người nhận **online** → server đẩy ngay (push `MESSAGE_NEW`), tin hiện ở cửa sổ người nhận và cuộc trò chuyện nhảy lên đầu danh sách (U11a).
+  5. Nếu người nhận **offline** → tin lưu trạng thái *chưa giao*, được giao khi họ đăng nhập (U11b). Khi đăng nhập, người nhận thấy số tin chưa đọc của từng cuộc trò chuyện (D24).
 - **Ngoại lệ:**
   - 3a. Có quan hệ chặn → server từ chối, hiện "Không thể gửi tin nhắn tới người này".
   - 3b. Mất kết nối → tin hiện trạng thái "Gửi lỗi — Thử lại".
@@ -379,7 +382,7 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 - **Luồng chính — Gợi ý trả lời:**
   1. Người dùng bấm nút "AI" cạnh ô nhập → khung Trợ lý AI mở.
   2. Chọn "Gợi ý trả lời".
-  3. Client gửi yêu cầu tới server kèm ≤10 tin gần nhất; server gọi LLM.
+  3. Client gửi `LLM_SUGGEST` với `conversationId`. Server lấy tối đa 10 tin gần nhất mà người dùng được xem trong chat 1-1 rồi gọi LLM.
   4. Hiện 3 gợi ý; bấm 1 gợi ý → nội dung được chèn vào ô nhập (**không tự gửi**).
 - **Luồng chính — Chỉnh câu:** Người dùng gõ bản nháp → chọn "Chỉnh câu" và kiểu (Sửa chính tả / Lịch sự hơn / Ngắn gọn hơn) → hiện bản đã chỉnh so với bản gốc → "Dùng bản này" thay nội dung ô nhập.
 - **Ngoại lệ:** LLM lỗi/hết thời gian (15 giây) → "Trợ lý AI tạm thời không phản hồi". Bản nháp rỗng khi chọn "Chỉnh câu" → nút bị vô hiệu. Trợ lý AI không có trong nhóm vì mọi nhóm mã hóa đầu cuối (D29, D35) (cập nhật 20/11/2026).
@@ -395,15 +398,17 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
   3. Nhóm luôn được mã hóa đầu cuối, không có tùy chọn bật/tắt (D36).
   4. Bấm "Tạo nhóm" (chỉ bật khi đã có ≥2 thành viên khác, tức ≥3 người tính cả người tạo (BR-09), và có tên).
   5. Hệ thống tạo nhóm, người tạo là admin (BR-09), thêm thành viên; thành viên online thấy nhóm mới realtime.
-- **Ngoại lệ:** Tên đăng nhập không tồn tại / có quan hệ chặn → không cho thêm vào chip (M19). Tên nhóm rỗng → dùng tên ghép các thành viên.
+- **Ngoại lệ:** Tên đăng nhập không tồn tại / có quan hệ chặn → không cho thêm vào chip (M19). Tên nhóm rỗng → nút "Tạo nhóm" bị vô hiệu (bước 4). Lúc server kiểm tra, còn ít hơn 2 thành viên hợp lệ (bị khóa, bị xóa, có quan hệ chặn) → "Nhóm cần ít nhất 3 người, tính cả bạn" (SD9).
 
 #### UC-23 — Đổi tên nhóm
 - **Tác nhân:** Admin nhóm (D32) · **Yêu cầu:** U12b · **Màn hình:** S05 (khung Thông tin nhóm)
-- **Luồng chính:** Bấm biểu tượng sửa cạnh tên nhóm → nhập tên mới (1–50 ký tự) → Lưu → mọi thành viên thấy tên mới và một dòng hệ thống "*A* đã đổi tên nhóm thành *X*".
+- **Luồng chính:** Bấm biểu tượng sửa cạnh tên nhóm → nhập tên mới (1–50 ký tự) → Lưu → mọi thành viên online thấy tên mới ngay (`GROUP_UPDATED`). Sự kiện nhóm không lưu thành tin hệ thống (SD10).
+- **Ngoại lệ:** Thành viên thường không thấy nút sửa; server vẫn kiểm tra quyền và từ chối "Chỉ admin nhóm được thực hiện" (SD10).
 
 #### UC-24 — Thêm thành viên
 - **Yêu cầu:** U12c
-- **Luồng chính:** "Thêm thành viên" → hộp thoại tìm người dùng (loại người đã trong nhóm) → chọn → Thêm → dòng hệ thống "*A* đã thêm *B*". Thành viên mới chỉ xem được tin gửi từ lúc được thêm (D34).
+- **Luồng chính:** "Thêm thành viên" → hộp thoại tìm người dùng (loại người đã trong nhóm) → chọn → Thêm → mọi thành viên online thấy thay đổi ngay (`GROUP_UPDATED`). Thành viên mới chỉ xem được tin gửi từ lúc được thêm (D34).
+- **Ngoại lệ:** Người có quan hệ chặn với người thêm → không cho thêm (D20).
 
 #### UC-25 — Gán / thu hồi quyền admin nhóm
 - **Tác nhân:** Admin nhóm · **Yêu cầu:** U12d
@@ -412,12 +417,12 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 
 #### UC-26 — Xóa thành viên
 - **Tác nhân:** Admin nhóm · **Yêu cầu:** U12e
-- **Luồng chính:** Menu của thành viên → "Xóa khỏi nhóm" → xác nhận → thành viên bị xóa, nhóm biến mất khỏi danh sách của họ; dòng hệ thống "*A* đã xóa *B*". Server không gửi tin nhóm cho người đã bị xóa nữa.
+- **Luồng chính:** Menu của thành viên → "Xóa khỏi nhóm" → xác nhận → thành viên bị xóa, nhóm biến mất khỏi danh sách của họ (`GROUP_REMOVED_YOU`); mọi thành viên online thấy thay đổi ngay (`GROUP_UPDATED`). Server không gửi tin nhóm cho người đã bị xóa nữa.
 - **Ngoại lệ:** Thành viên thường không thấy mục "Xóa khỏi nhóm" (U12e).
 
 #### UC-27 — Chat nhóm
 - **Yêu cầu:** U12f · **Màn hình:** S05
-- **Luồng chính:** Giống UC-15, nhưng server đẩy `GROUP_MSG` tới mọi thành viên online; thành viên offline nhận khi đăng nhập. Mỗi tin hiện tên người gửi. Xem lịch sử và xóa lịch sử phía mình (UC-16..18) áp dụng cho nhóm; tìm kiếm (UC-19, UC-20) và trợ lý AI (UC-21) không áp dụng vì nhóm mã hóa đầu cuối (D26, D29).
+- **Luồng chính:** Giống UC-15, nhưng client mã hóa rồi gửi `SEND_MESSAGE`, server đẩy `MESSAGE_NEW` (bản mã) tới mọi thành viên online (SD9); thành viên offline nhận khi đăng nhập. Mỗi tin hiện tên người gửi. Xem lịch sử và xóa lịch sử phía mình (UC-16..18) áp dụng cho nhóm; tìm kiếm (UC-19, UC-20) và trợ lý AI (UC-21) không áp dụng vì nhóm mã hóa đầu cuối (D26, D29).
 
 #### UC-28 — Nhóm chat mã hóa
 - **Yêu cầu:** U12g · **Cập nhật 20/11/2026 (D35/D36, CSDL):** mọi nhóm bắt buộc mã hóa đầu cuối (E2EE) theo thiết bị. Thay cho phương án 08/11 "server giữ khóa, mã hóa khi lưu trữ" (xem lịch sử git). Thiết kế chi tiết: `docs/database/design-baseline.md` mục 9.5.
@@ -430,14 +435,22 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 - **Đổi / reset mật khẩu (UC-04, UC-06, UC-36):** Không ảnh hưởng (khóa gắn với thiết bị, không gắn với mật khẩu).
 - **Giới hạn (ghi rõ trong báo cáo):** Nhóm không hỗ trợ tìm tin nhắn (UC-19, UC-20) và trợ lý AI (UC-21); đăng nhập trên máy khác không đọc được tin nhóm cũ; quản trị viên chỉ thấy siêu dữ liệu (tên nhóm, thành viên).
 
+#### UC-29 — Rời nhóm *(bổ sung, D33)*
+- **Tác nhân:** Thành viên nhóm · **Màn hình:** S05 (khung Thông tin nhóm), hộp thoại D06
+- **Luồng chính:** Bấm "Rời nhóm" → xác nhận → hệ thống kết thúc tư cách thành viên, nhóm biến mất khỏi danh sách của người rời; mọi thành viên online thấy thay đổi ngay (`GROUP_UPDATED`). Khóa nhóm được đổi thế hệ mới như khi xóa thành viên (UC-28).
+- **Luồng thay thế:** Người rời là admin cuối → hộp thoại D06 chọn một thành viên nhận quyền admin → rời nhóm.
+- **Ngoại lệ:** Không còn thành viên nào đủ điều kiện nhận quyền → đóng nhóm (`GROUP_CLOSED`): vẫn đọc được tin cũ, không gửi tin hay thêm người được nữa (D33).
+
 ### 6.5. Quản trị
 
+AdminApp đọc/ghi CSDL trực tiếp bằng JDBC (D1). AdminApp chỉ gửi 2 lệnh tới server: `ADMIN_KICK {userId, adminToken}` khi khóa hoặc xóa user để ngắt kết nối (D12, SD12) và `ADMIN_ONLINE_USERS {adminToken}` cho cột Online ở UC-31 (D42).
+
 #### UC-30 — Đăng nhập quản trị *(bổ sung)*
-- **Màn hình:** S10. Giống UC-02 nhưng chỉ chấp nhận tài khoản vai trò ADMIN; tài khoản thường → "Tài khoản không có quyền quản trị". Không ghi vào thống kê "mở ứng dụng".
+- **Màn hình:** S10. AdminApp kiểm tra tài khoản trực tiếp trong CSDL bằng JDBC, không qua server (D1, D7); chỉ chấp nhận tài khoản vai trò ADMIN; tài khoản thường → "Tài khoản không có quyền quản trị". Không ghi vào thống kê "mở ứng dụng".
 
 #### UC-31 — Xem, lọc, sắp xếp danh sách người dùng
 - **Yêu cầu:** A1a · **Màn hình:** S11
-- **Luồng chính:** Bảng: tên đăng nhập, họ tên, email, giới tính, ngày sinh, địa chỉ, ngày tạo, trạng thái tài khoản, online. Ô tìm theo **họ tên / tên đăng nhập**, combobox **trạng thái** (M1), bấm tiêu đề cột **Họ tên / Ngày tạo** để sắp xếp tăng/giảm. Chọn 1 dòng → khung chi tiết bên phải có các tab Thông tin / Lịch sử đăng nhập (UC-37) / Bạn bè (UC-38) và các nút hành động.
+- **Luồng chính:** Bảng: tên đăng nhập, họ tên, email, giới tính, ngày sinh, địa chỉ, ngày tạo, trạng thái tài khoản, online (lấy từ server, M1). Ô tìm theo **họ tên / tên đăng nhập**, combobox **trạng thái** (M1), bấm tiêu đề cột **Họ tên / Ngày tạo** để sắp xếp tăng/giảm. Chọn 1 dòng → khung chi tiết bên phải có các tab Thông tin / Lịch sử đăng nhập (UC-37) / Bạn bè (UC-38) và các nút hành động.
 - **Phân trang:** 50 dòng/trang.
 
 #### UC-32 — Thêm người dùng
@@ -447,13 +460,13 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 - **Yêu cầu:** A1b · "Sửa" → hộp thoại điền sẵn (không sửa tên đăng nhập) → Lưu.
 
 #### UC-34 — Xóa người dùng
-- **Yêu cầu:** A1b · "Xóa" → xác nhận nêu hậu quả (M2) và yêu cầu gõ lại tên đăng nhập → xóa mềm; nếu online thì bị ngắt kết nối.
+- **Yêu cầu:** A1b · "Xóa" → xác nhận nêu hậu quả (M2) và yêu cầu gõ lại tên đăng nhập → xóa mềm (D11). Nếu user là admin cuối của nhóm nào → chọn người nhận quyền hoặc đóng nhóm trước (D33). Sau khi ghi CSDL, AdminApp gửi `ADMIN_KICK` để ngắt kết nối nếu user đang online (như UC-35).
 
 #### UC-35 — Khóa / mở khóa tài khoản
-- **Yêu cầu:** A1c, A4d · "Khóa" → xác nhận (kèm lý do tùy chọn) → trạng thái *Bị khóa*, người dùng bị ngắt kết nối nếu đang online (M22). "Mở khóa" → trạng thái *Hoạt động*.
+- **Yêu cầu:** A1c, A4d · "Khóa" → xác nhận (kèm lý do tùy chọn) → AdminApp ghi trạng thái *Bị khóa* vào CSDL rồi gửi `ADMIN_KICK {userId, adminToken}` tới server và chờ ACK; người dùng đang online bị đăng xuất ngay (M22). Không nhận được ACK → tài khoản vẫn đã khóa, AdminApp hiện lỗi và cho thử lại; người dùng bị chặn ở lần đăng nhập sau (D12, SD12). "Mở khóa" → trạng thái *Hoạt động*, chỉ ghi CSDL, không cần gọi server.
 
 #### UC-36 — Đặt lại mật khẩu người dùng
-- **Yêu cầu:** A1d · "Đặt lại mật khẩu" → hộp thoại: nhập mật khẩu mới (hoặc "Tạo ngẫu nhiên") → Lưu. Không gửi email (D10).
+- **Yêu cầu:** A1d · "Đặt lại mật khẩu" → hộp thoại: nhập mật khẩu mới (hoặc "Tạo ngẫu nhiên") → Lưu → bật `must_change_password`, lần đăng nhập sau người dùng bị nhắc đổi mật khẩu (UC-02) (Q7, chốt 30/11/2026). Không gửi email (D10).
 
 #### UC-37 — Xem lịch sử đăng nhập của một người dùng
 - **Yêu cầu:** A1e · Tab "Lịch sử đăng nhập" trong khung chi tiết: thời gian, mới nhất trước.
@@ -502,12 +515,13 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 | S02 | Đăng ký | user.jar | UC-01 |
 | S03 | Quên mật khẩu | user.jar | UC-04 |
 | S04 | Cửa sổ chính — Trò chuyện 1-1 (+ thanh tìm, chế độ chọn tin, khung AI) | user.jar | UC-13, UC-14..21 |
-| S05 | Cửa sổ chính — Nhóm chat (+ khung thông tin nhóm) | user.jar | UC-23..28 |
+| S05 | Cửa sổ chính — Nhóm chat (+ khung thông tin nhóm) | user.jar | UC-23..29 |
 | S06 | Bạn bè (tab Tất cả / Đang online / Lời mời / Đã chặn) | user.jar | UC-07, UC-10..13 |
 | S07 | Tìm người dùng | user.jar | UC-08, UC-09 |
 | S08 | Tìm trong tất cả tin nhắn | user.jar | UC-20 |
 | S09 | Hồ sơ (tab Thông tin / Mật khẩu) | user.jar | UC-05, UC-06 |
 | D01–D05 | Hộp thoại: Tạo nhóm, Báo cáo spam, Xác nhận xóa lịch sử, Thêm thành viên, Xác nhận chặn | user.jar | UC-22, 14, 17, 24, 12 |
+| D06 | Hộp thoại: Chuyển quyền admin (admin cuối rời nhóm) | user.jar | UC-29 |
 | S10 | Đăng nhập quản trị | admin.jar | UC-30 |
 | S11 | Người dùng (+ khung chi tiết, hộp thoại thêm/sửa/đặt lại mật khẩu) | admin.jar | UC-31..38 |
 | S12 | Nhật ký đăng nhập | admin.jar | UC-39 |
@@ -528,10 +542,11 @@ Không có màn hình "Dashboard" cho admin vì yêu cầu không đề cập; m
 3. ~~**K4 / UC-28** — Phương án mã hóa nhóm~~ → **Đã chốt 08/11:** đơn giản (server giữ khóa, mã hóa khi lưu trữ). **Cập nhật 20/11/2026:** thay bằng E2EE bắt buộc (D35/D36), xem UC-28.
 4. ~~**K5** — Ngày nộp~~ → **Đã chốt 08/11:** V1 22/11/2026, V2 12/12/2026.
 
+5. ~~**M7** — Cột "bạn của bạn" hiểu theo cách (c)?~~ → **Nhóm đã chốt 30/11/2026** theo D22.
+6. ~~**M12** — Chặn có cấm luôn nhắn tin 1-1 không?~~ → **Nhóm đã chốt 30/11/2026** theo D18: có, cấm hai chiều.
+7. ~~**M15** — Xóa lịch sử chỉ phía mình?~~ → **Nhóm đã chốt 30/11/2026** theo D25: chỉ phía mình.
+8. ~~**M18** — Thành viên thường được đổi tên nhóm và thêm thành viên?~~ → **Nhóm đã chốt 30/11/2026** theo D32: chỉ được thêm thành viên.
+
 Còn chờ trả lời:
 
-5. **M7** — Cột "bạn của bạn" hiểu theo cách (c)?
-6. **M12** — Chặn có cấm luôn nhắn tin 1-1 không?
-7. **M15** — Xóa lịch sử chỉ phía mình?
-8. **M18** — Thành viên thường được đổi tên nhóm và thêm thành viên?
-9. **M17** — Dùng nhà cung cấp LLM nào?
+9. **M17** — Dùng nhà cung cấp LLM nào? (roadmap Q4)
