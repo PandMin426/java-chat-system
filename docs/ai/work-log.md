@@ -605,6 +605,34 @@ Trang
 [02/12/2026 04:36] | SESSION_END | global | Prepared separate commits for socket-server and auth-server. The existing Seminar tracking edits remain in the working tree.
 ```
 
+### [08/12/2026]
+
+```
+[08/12/2026 09:25] | SESSION_START | global | Started the requested planning-only review of stacked backend PRs #14, #15, and #16.
+[08/12/2026 09:26] | DECISION | socket-server | Proposed a 1 MiB inbound UTF-8 frame limit excluding LF, throwable logging in Dispatcher, and documented config lookup with an explicit shared config path.
+[08/12/2026 09:26] | DECISION | auth-server | Proposed a copyable Maven command and PostgreSQL setup for AuthFlowTest, including how to confirm six cases executed with no skips.
+[08/12/2026 09:26] | DECISION | friend-server | Proposed USER-only search and invitation recipients, with regression checks for NOT_FOUND, unchanged invitation state, and normal USER behavior.
+[08/12/2026 09:26] | NOTE | global | Two-UserApp K1 and K2 depend on the real TCP adapter tracked in PR #17. Backend checks will run with TCP and PostgreSQL first.
+[08/12/2026 09:26] | SESSION_END | global | Recorded the plan on the checked-out auth-server branch. Awaiting user approval before feature edits and branch-by-branch implementation.
+```
+
+```
+[08/12/2026 10:59] | SESSION_START | auth-server | Started approved review follow-up on feature/auth-server.
+[08/12/2026 10:59] | PLAN_APPROVED | auth-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | auth-server | Added review follow-up iteration 2 to docs/backend/ai/auth-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | FILE_MODIFIED | auth-server | Documented the disposable PostgreSQL setup, optional demo data, explicit config path, and Surefire report in README.md and the auth-server guide.
+[08/12/2026 11:05] | BUG_FOUND | auth-server | The initial test config used chat.port=0, which ChatProperties rejects. Corrected the guide and reran with unused ports in the supported range.
+[08/12/2026 11:05] | VERIFIED | auth-server | Maven verify on PostgreSQL 17.11 passed all 65 tests, including all six AuthFlowTest cases with zero skips.
+[08/12/2026 11:05] | COMMIT_REMINDER | auth-server | Keep this follow-up separate as feat(auth-server): document PostgreSQL auth flow verification.
+[08/12/2026 11:05] | SESSION_END | auth-server | PR #15 test instructions and backend verification are ready. K1 through two UserApps awaits TcpServerConnection.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---

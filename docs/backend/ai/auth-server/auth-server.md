@@ -4,7 +4,7 @@
 |---|---|
 | Feature name | `auth-server` |
 | Created | 02/12/2026 |
-| Last updated | 02/12/2026 |
+| Last updated | 08/12/2026 |
 | Owner(s) | Minh |
 | Related plan | [plan.md](./plan.md) |
 
@@ -57,17 +57,28 @@ The existing [schema](../../../../script/schema.sql) supplies `users` and `login
 - Follow the [M1 setup](../socket-server/socket-server.md#5-how-to-run--test).
 - Apply `script/schema.sql` to a fresh development database. Apply `script/demo_data.sql` for the credentials documented in that SQL file. Keep `script/seed.sql` for database verification fixtures.
 
-### How to run
+### How to run AuthFlowTest
 
-From the repository root, supply the absolute path to the PostgreSQL test config. `AuthFlowTest` starts a real TCP server, uses unique fixture accounts, and removes its fixture rows when finished.
+Use a fresh PostgreSQL development database and a role that can create the schema and write test fixtures. The example assumes the role `postgres` can connect to the local instance. Run from the repository root.
 
 ```powershell
-$testConfig = (Resolve-Path .\config.properties).Path
-.\mvnw.cmd -B "-Dchat.config=$testConfig" verify
-java "-Dchat.config=$testConfig" -jar src/server/target/server-1.0.0-SNAPSHOT.jar
+createdb -h localhost -p 5432 -U postgres chat_auth_test
+psql -h localhost -p 5432 -U postgres -d chat_auth_test -v ON_ERROR_STOP=1 -f script/schema.sql
+$testConfig = Join-Path ([IO.Path]::GetTempPath()) 'java-chat-auth-test.properties'
+Copy-Item .\config.example.properties $testConfig
 ```
 
-When using the demo database, connect a TCP client and send `LOGIN` with one of the three UserApp credentials, followed by `LOGOUT` with a higher `reqId`.
+Set `db.url=jdbc:postgresql://localhost:5432/chat_auth_test`, `db.user` and `db.password` in the temporary file at `$testConfig`. Set `chat.port` to an unused port from 1 to 65535, for example `chat.port=9999` if available. `AuthFlowTest` creates its own fixture accounts and removes its rows after running. For manual demo logins, additionally load `script/demo_data.sql` with `psql` against the demo database.
+
+```powershell
+.\mvnw.cmd -B "-Dchat.config=$testConfig" verify
+$report = [xml](Get-Content .\src\server\target\surefire-reports\TEST-com.chatapp.server.AuthFlowTest.xml -Raw -Encoding UTF8)
+$report.testsuite | Select-Object tests, failures, errors, skipped
+```
+
+The PostgreSQL 17.11 verification on 08/12/2026 returned `tests=6` with zero failures, errors and skips. Without `-Dchat.config`, `AuthFlowTest` is bypassed at setup, so a successful Maven build alone does not verify auth against PostgreSQL.
+
+For a manual smoke test, run `java "-Dchat.config=$testConfig" -jar src/server/target/server-1.0.0-SNAPSHOT.jar`. If you loaded the demo seed, connect a TCP client and send `LOGIN` with a seeded UserApp account, then send `LOGOUT` with a higher `reqId`.
 
 ### How to test
 
