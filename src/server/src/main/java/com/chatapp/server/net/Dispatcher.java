@@ -34,7 +34,7 @@ public class Dispatcher {
         try {
             return handler.handle(session, request);
         } catch (RuntimeException exception) {
-            LOG.error("Command handler failed for {} ({})", request.type(), exception.getClass().getSimpleName());
+            LOG.error("Command handler failed for {}", request.type(), exception);
             return Response.failure(request, ErrorCode.INTERNAL, "Máy chủ gặp lỗi.");
         }
     }

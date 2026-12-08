@@ -12,6 +12,8 @@ import java.io.OutputStream;
 import java.net.Socket;
 
 public final class ClientSession implements AutoCloseable {
+    private static final int MAX_FRAME_BYTES = 1024 * 1024;
+
     private final Socket socket;
     private final Dispatcher dispatcher;
     private long lastRequestId;
@@ -32,6 +34,9 @@ public final class ClientSession implements AutoCloseable {
                     }
                     frame.reset();
                 } else {
+                    if (frame.size() >= MAX_FRAME_BYTES) {
+                        return;
+                    }
                     frame.write(next);
                 }
             }

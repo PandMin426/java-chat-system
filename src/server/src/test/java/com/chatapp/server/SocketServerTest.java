@@ -74,6 +74,59 @@ class SocketServerTest {
     }
 
     @Test
+    void acceptsTheInboundByteLimitAndClosesOnlyTheOversizedConnection() throws Exception {
+        ChatServer server = new ChatServer(0, new Dispatcher(List.of()), () -> {});
+        try {
+            server.start();
+            try (Socket first = connect(server); Socket second = connect(server)) {
+                BufferedReader firstIn = reader(first);
+                BufferedReader secondIn = reader(second);
+                String request = "{\"type\":\"UNSUPPORTED\",\"reqId\":1,\"payload\":{}}";
+                String padding = " ".repeat(1024 * 1024 - request.length());
+
+                send(first, request + padding + "\n");
+                assertEquals(1, read(firstIn).path("reqId").asLong());
+
+                send(first, request + padding + " ");
+                assertNull(firstIn.readLine());
+
+                send(second, request + "\n");
+                assertEquals("VALIDATION", read(secondIn).at("/error/code").asText());
+            }
+        } finally {
+            server.stop();
+        }
+    }
+
+    @Test
+    void keepsUnexpectedHandlerDetailsOutOfTheResponse() throws Exception {
+        CommandHandler failingHandler = new CommandHandler() {
+            @Override
+            public Set<String> commandTypes() {
+                return Set.of("TEST_FAILURE");
+            }
+
+            @Override
+            public Response handle(ClientSession session, Request request) {
+                throw new IllegalStateException("Internal handler detail");
+            }
+        };
+        ChatServer server = new ChatServer(0, new Dispatcher(List.of(failingHandler)), () -> {});
+        try {
+            server.start();
+            try (Socket socket = connect(server)) {
+                send(socket, "{\"type\":\"TEST_FAILURE\",\"reqId\":1,\"payload\":{}}\n");
+                JsonNode response = read(reader(socket));
+                assertEquals(1, response.path("reqId").asLong());
+                assertEquals("INTERNAL", response.at("/error/code").asText());
+                assertEquals("Máy chủ gặp lỗi.", response.at("/error/message").asText());
+            }
+        } finally {
+            server.stop();
+        }
+    }
+
+    @Test
     void failedDatabaseCheckPreventsListening() {
         ChatServer server = new ChatServer(0, new Dispatcher(List.of()), () -> {
             throw new IllegalStateException("Database is not ready");

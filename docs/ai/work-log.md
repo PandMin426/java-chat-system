@@ -602,6 +602,24 @@ Trang
 [02/12/2026 04:36] | FILE_MODIFIED | socket-server | Recorded the independently verified M1 snapshot for the TCP foundation commit.
 ```
 
+### [08/12/2026]
+
+```
+[08/12/2026 10:59] | SESSION_START | socket-server | Started approved review follow-up on feature/socket-server.
+[08/12/2026 10:59] | PLAN_APPROVED | socket-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | socket-server | Added review follow-up iteration 1 to docs/backend/ai/socket-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | FILE_MODIFIED | socket-server | Capped inbound frames in ClientSession, logged the Dispatcher throwable, and updated README.md and protocol.md.
+[08/12/2026 11:05] | VERIFIED | socket-server | Offline Maven verify passed 59 tests with zero failures, errors, or skips. Both packaged JAR config modes passed with PostgreSQL 17.11. Checked the handler stack trace and generic client error.
+[08/12/2026 11:05] | COMMIT_REMINDER | socket-server | Keep this follow-up separate as feat(socket-server): address TCP transport review.
+[08/12/2026 11:05] | SESSION_END | socket-server | PR #14 review updates are ready for a separate commit on feature/socket-server.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
