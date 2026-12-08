@@ -373,7 +373,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `SEARCH_USERS`
 
-**Quyền** — UserApp. q ≥2 ký tự sau trim, chuỗi con đúng dấu, không phân biệt hoa thường. Loại mình, tài khoản khóa/xóa và người đã chặn mình. relation ∈ NONE, SENT, INCOMING, FRIEND. pendingRequestId có giá trị khi SENT/INCOMING. blockedByMe chỉ tiết lộ cạnh do chính người gọi tạo. Sắp userId tăng.
+**Quyền** — UserApp. q ≥2 ký tự sau trim, chuỗi con đúng dấu, không phân biệt hoa thường. Chỉ trả tài khoản `USER`. Loại mình, tài khoản khóa/xóa và người đã chặn mình. relation ∈ NONE, SENT, INCOMING, FRIEND. pendingRequestId có giá trị khi SENT/INCOMING. blockedByMe chỉ tiết lộ cạnh do chính người gọi tạo. Sắp userId tăng.
 
 **Lỗi** — `VALIDATION`.
 
@@ -419,7 +419,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `FRIEND_REQUEST_SEND`
 
-**Quyền** — UserApp. Không tự mời và không gửi nếu hai bên đã là bạn hoặc bị chặn. Trong cùng giao dịch, nếu có PENDING ngược chiều thì chấp nhận luôn và trả lời mời ACCEPTED. Lời mời cùng chiều đã PENDING trả CONFLICT.
+**Quyền** — UserApp. Người nhận phải là tài khoản `USER` đang hoạt động và chưa bị xóa. Nếu không tìm thấy người nhận đủ điều kiện, trả `NOT_FOUND`. Không tự mời và không gửi nếu hai bên đã là bạn hoặc bị chặn. Trong cùng giao dịch, nếu có PENDING ngược chiều thì chấp nhận luôn và trả lời mời ACCEPTED. Lời mời cùng chiều đã PENDING trả CONFLICT.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `BLOCKED`.
 

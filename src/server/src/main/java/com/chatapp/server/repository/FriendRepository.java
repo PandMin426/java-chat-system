@@ -60,7 +60,8 @@ public class FriendRepository {
                   AND LEAST(r.sender_id, r.recipient_id) = LEAST(actor.id, u.user_id)
                   AND GREATEST(r.sender_id, r.recipient_id) = GREATEST(actor.id, u.user_id)
                 LEFT JOIN user_blocks b ON b.blocker_id = actor.id AND b.blocked_id = u.user_id
-                WHERE u.user_id <> actor.id AND u.account_status = 'ACTIVE' AND u.deleted_at IS NULL
+                WHERE u.user_id <> actor.id AND u.system_role = 'USER'
+                  AND u.account_status = 'ACTIVE' AND u.deleted_at IS NULL
                   AND NOT EXISTS (
                       SELECT 1 FROM user_blocks reverse_block
                       WHERE reverse_block.blocker_id = u.user_id AND reverse_block.blocked_id = actor.id

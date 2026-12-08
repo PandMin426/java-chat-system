@@ -94,7 +94,7 @@ public class FriendService {
     public Mutation sendRequest(ClientSession session, long recipientId) {
         long actorId = currentUserId(session);
         UserAccount recipient = lockPair(session, actorId, recipientId, "recipientUserId");
-        if (!isActive(recipient)) {
+        if (!isActive(recipient) || !"USER".equals(recipient.systemRole())) {
             throw missingUser();
         }
         if (blocks.existsBetween(actorId, recipientId)) {

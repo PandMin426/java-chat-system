@@ -154,10 +154,19 @@ Existing message history continues to use the D11 display identity for soft-dele
 | 4 | Pushes preserve privacy and actual session ownership. | Verified recipient-only invitations, generic list changes, the correct `peerUserId`, first login, logout, disconnect, and session replacement over TCP. | PASS |
 | 5 | The server and existing suites pass with PostgreSQL enabled. | `.\mvnw.cmd -o -B "-Dchat.config=$testConfig" verify` passed all 74 tests against PostgreSQL 17.11, including nine `FriendFlowTest` cases. | PASS |
 | 6 | K2 works on the real UserApp transport. | With Trang's TCP/JFX integration, search A/B, send and accept an invite, check presence, then block and unblock a third user. | NOT RUN |
+| 7 | System ADMIN accounts are excluded from people search and invitation targets. | The regression verified no search results or stored invitations for ADMIN, NOT_FOUND on invitation, and normal behavior for USER. Combined Maven verify passed 77 tests with all M1 to M3 runtime changes applied. | PASS |
 
 ## 10. ITERATION LOG
 
-No iterations recorded.
+## [ITERATION 1 - 08/12]
+
+**Reason for change:** PR #16 review found that system ADMIN accounts could appear in people search and receive friend invitations.
+
+**Old approach:** Search and invitation targets were filtered by account state only.
+
+**New approach:** Select active USER accounts in search and reject non-USER invite recipients as NOT_FOUND within the pair transaction.
+
+**Impact:** Change FriendRepository, FriendService, FriendFlowTest, and protocol documentation. Verify no invitation is persisted for ADMIN and normal USER behavior passes.
 
 ## 11. FINAL RESULT (fill in only when the feature is DONE)
 

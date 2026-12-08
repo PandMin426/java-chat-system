@@ -4,7 +4,7 @@
 |---|---|
 | Feature name | `friend-server` |
 | Created | 02/12/2026 |
-| Last updated | 02/12/2026 |
+| Last updated | 08/12/2026 |
 | Owner(s) | Minh |
 | Related plan | [plan.md](./plan.md) |
 | Status | Backend implemented and verified · K2 UserApp check pending |
@@ -67,7 +67,7 @@ M3 uses the existing `users`, `friend_requests`, `friendships`, and `user_blocks
 - **Locked friend** — An existing friendship appears in All as Offline. Online shows connected friends with active, nondeleted accounts.
 - **Soft-deleted friend** — The live friend list excludes the account. Earlier chat history uses `Người dùng đã bị xóa` under D11.
 - **Soft-deleted blocked account** — An existing caller-owned block entry has `userId`, `username: null`, and `fullName: "Người dùng đã bị xóa"`. Unblock still works by ID.
-- **People search (S07)** — Locked and soft-deleted accounts are excluded.
+- **People search (S07)** — Results include only active USER accounts. A system ADMIN is ineligible to receive a friend invitation and returns `NOT_FOUND`.
 
 [Approved display rules](./plan.md#approved-s06-visibility)
 
@@ -97,7 +97,7 @@ To run the feature interactively, launch the packaged server with the local conf
 | 2 | Search using Vietnamese names, apply online and lifecycle filters, and request normal and out-of-range pages. | Sorting, counts, visibility, tombstone unblock, and 64-bit page handling matched the contract. | PASS |
 | 3 | Send reciprocal invites concurrently, race block against accept, and exercise retry, remove and unblock. | The pair retains one relationship outcome. Blocking cancels pending invites and preserves old private messages and shared group membership. | PASS |
 | 4 | Check invitation and generic list pushes, then login, replace, logout and disconnect. | Pushes go to the correct users and contain the documented fields. Session replacement preserves presence. | PASS |
-| 5 | Run Maven `verify` with the PostgreSQL config. | The configured reactor passes 74 tests, including all nine `FriendFlowTest` cases. | PASS |
+| 5 | Run Maven `verify` with the PostgreSQL config and all M1 to M3 runtime changes. | The reactor passed 77 tests, including all ten `FriendFlowTest` cases. The new case verifies search exclusion and invitation rejection for system ADMIN accounts. | PASS |
 | 6 | Run K2 with two UserApps using Trang's TCP adapter. | Search, invite, accept, presence, block and unblock should work through the UI. | NOT RUN |
 
 ## 6. TECHNICAL NOTES

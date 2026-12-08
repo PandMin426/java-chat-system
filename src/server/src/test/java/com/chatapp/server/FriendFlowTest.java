@@ -153,6 +153,26 @@ class FriendFlowTest {
     }
 
     @Test
+    void adminIsNotSearchableOrEligibleForAnInvitation() throws Exception {
+        User actor = person("role_actor", "M3 role sender");
+        User admin = person("role_admin", "M3 role admin");
+        User peer = person("role_peer", "M3 role user");
+        jdbc.update("UPDATE users SET system_role = 'ADMIN', registration_source = 'INTERNAL' WHERE user_id = ?",
+                admin.id());
+
+        try (TestClient client = login(actor)) {
+            JsonNode search = ok(client.request("SEARCH_USERS", Map.of("q", admin.username())));
+            assertEquals(0, search.path("totalItems").asInt());
+            assertTrue(search.path("items").isEmpty());
+            assertError(client.request("FRIEND_REQUEST_SEND", Map.of("recipientUserId", admin.id())), "NOT_FOUND");
+            assertEquals(0, rowCount("SELECT COUNT(*) FROM friend_requests WHERE sender_id = ?", actor.id()));
+
+            assertEquals(peer.id(), searchFor(client, peer).path("userId").asLong());
+            assertEquals("PENDING", invite(client, peer).path("status").asText());
+        }
+    }
+
+    @Test
     void invitationResponsesAreActorScopedAndRetriesKeepHistory() throws Exception {
         User a = person("invite_a", "M3 Invite A");
         User b = person("invite_b", "M3 Invite B");

@@ -653,6 +653,24 @@ Trang
 [02/12/2026 05:24] | SESSION_END | friend-server | Prepared the verified M3 changes for commit, push, and review after M1 and M2.
 ```
 
+### [08/12/2026]
+
+```
+[08/12/2026 10:59] | SESSION_START | friend-server | Started approved review follow-up on feature/friend-server.
+[08/12/2026 10:59] | PLAN_APPROVED | friend-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | friend-server | Added review follow-up iteration 1 to docs/backend/ai/friend-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | BUG_FIXED | friend-server | Restricted people search and invitation recipients to USER. An ADMIN target returns NOT_FOUND without a stored invitation.
+[08/12/2026 11:05] | VERIFIED | friend-server | Combined Maven verify with the M1 and M3 runtime patches passed 77 tests against PostgreSQL 17.11, including 10 FriendFlowTest and 6 AuthFlowTest cases.
+[08/12/2026 11:05] | COMMIT_REMINDER | friend-server | Keep this follow-up separate as feat(friend-server): restrict friend operations to user accounts.
+[08/12/2026 11:05] | SESSION_END | friend-server | PR #16 review fix verified with the stacked backend. K2 through two UserApps awaits TcpServerConnection.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
