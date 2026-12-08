@@ -16,13 +16,17 @@ import org.springframework.transaction.CannotCreateTransactionException;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 public class AuthHandler implements CommandHandler {
     private static final Set<String> REGISTER_FIELDS = Set.of(
             "username", "fullName", "email", "password", "address", "birthDate", "gender");
     private static final Set<String> LOGIN_FIELDS = Set.of("username", "password");
+    private static final Set<String> PROFILE_FIELDS = Set.of("fullName", "email", "address", "birthDate", "gender");
+    private static final Set<String> PASSWORD_FIELDS = Set.of("currentPassword", "newPassword");
 
     private final AuthService auth;
     private final SessionRegistry sessions;
@@ -34,7 +38,8 @@ public class AuthHandler implements CommandHandler {
 
     @Override
     public Set<String> commandTypes() {
-        return Set.of(MessageType.REGISTER.name(), MessageType.LOGIN.name(), MessageType.LOGOUT.name());
+        return Set.of(MessageType.REGISTER.name(), MessageType.LOGIN.name(), MessageType.LOGOUT.name(),
+                MessageType.UPDATE_PROFILE.name(), MessageType.CHANGE_PASSWORD.name());
     }
 
     @Override
@@ -44,7 +49,9 @@ public class AuthHandler implements CommandHandler {
                 case REGISTER -> register(session, request);
                 case LOGIN -> login(session, request);
                 case LOGOUT -> logout(session, request);
-                case FORCE_LOGOUT -> throw new IllegalStateException("Push cannot be dispatched as a request");
+                case UPDATE_PROFILE -> updateProfile(session, request);
+                case CHANGE_PASSWORD -> changePassword(session, request);
+                default -> throw new IllegalStateException("Not an auth command");
             };
         } catch (AuthService.Rejected rejected) {
             return Response.failure(request, rejected.error());
@@ -70,9 +77,7 @@ public class AuthHandler implements CommandHandler {
         checkFields(payload, LOGIN_FIELDS);
         AuthDto.LoginRequest input = new AuthDto.LoginRequest(
                 requiredText(payload, "username").strip(), requiredText(payload, "password"));
-        AuthDto.Profile profile = auth.login(input, session.remoteAddress());
-        sessions.replace(profile.userId(), session);
-        return Response.success(request, new AuthDto.Result(profile));
+        return Response.success(request, new AuthDto.Result(auth.login(input, session)));
     }
 
     private Response logout(ClientSession session, Request request) {
@@ -80,6 +85,33 @@ public class AuthHandler implements CommandHandler {
         if (!sessions.logout(session)) {
             return Response.failure(request, ErrorCode.UNAUTHENTICATED, "Phiên đăng nhập không còn hiệu lực.");
         }
+        session.closeAfterResponse();
+        return Response.success(request);
+    }
+
+    private Response updateProfile(ClientSession session, Request request) {
+        auth.requireCurrent(session);
+        JsonNode payload = request.payload();
+        if (payload.has("username")) {
+            throw validation("username", "Tên đăng nhập không thể thay đổi.");
+        }
+        checkFields(payload, PROFILE_FIELDS);
+        if (payload.isEmpty()) {
+            throw validation(null, "Cần gửi ít nhất một trường hồ sơ.");
+        }
+        Set<String> fields = payload.properties().stream().map(Map.Entry::getKey).collect(Collectors.toUnmodifiableSet());
+        AuthDto.ProfilePatch patch = new AuthDto.ProfilePatch(
+                payload.has("fullName") ? requiredText(payload, "fullName").strip() : null,
+                payload.has("email") ? requiredText(payload, "email").strip() : null,
+                optionalText(payload, "address"), birthDate(payload), optionalText(payload, "gender"), fields);
+        return Response.success(request, new AuthDto.Result(auth.updateProfile(session, patch)));
+    }
+
+    private Response changePassword(ClientSession session, Request request) {
+        auth.requireCurrent(session);
+        JsonNode payload = request.payload();
+        checkFields(payload, PASSWORD_FIELDS);
+        auth.changePassword(session, requiredText(payload, "currentPassword"), requiredText(payload, "newPassword"));
         session.closeAfterResponse();
         return Response.success(request);
     }

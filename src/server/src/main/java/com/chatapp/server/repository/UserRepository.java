@@ -39,6 +39,26 @@ public class UserRepository {
                 request.address(), request.birthDate(), request.gender()).stream().findFirst();
     }
 
+    public UserAccount updateProfile(long userId, AuthDto.ProfilePatch patch) {
+        return jdbc.queryForObject("""
+                UPDATE users
+                SET full_name = COALESCE(?, full_name),
+                    email = COALESCE(?, email),
+                    address = CASE WHEN ? THEN ? ELSE address END,
+                    birth_date = CASE WHEN ? THEN ?::date ELSE birth_date END,
+                    gender = CASE WHEN ? THEN ? ELSE gender END
+                WHERE user_id = ?
+                RETURNING *
+                """, ACCOUNT, patch.fullName(), patch.email(),
+                patch.fields().contains("address"), patch.address(),
+                patch.fields().contains("birthDate"), patch.birthDate(),
+                patch.fields().contains("gender"), patch.gender(), userId);
+    }
+
+    public void changePassword(long userId, String hash) {
+        jdbc.update("UPDATE users SET password_hash = ?, must_change_password = false WHERE user_id = ?", hash, userId);
+    }
+
     public String conflictingField(String username, String email) {
         return jdbc.queryForObject("""
                 SELECT CASE

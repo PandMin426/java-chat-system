@@ -283,7 +283,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `CHANGE_PASSWORD`
 
-**Quyền** — UserApp. Mật khẩu hiện tại phải đúng. Mật khẩu mới đạt cùng điều kiện `REGISTER` và khác mật khẩu cũ. Server hạ `mustChangePassword` khi lưu thành công. UserApp tắt banner nhắc đổi mật khẩu khi nhận phản hồi thành công. Việc thu hồi phiên khi đổi mật khẩu xem mục Cần xác nhận.
+**Quyền** — UserApp. Mật khẩu hiện tại phải đúng. Mật khẩu mới đạt cùng điều kiện `REGISTER` và khác mật khẩu cũ. Server lưu hash mới và hạ `mustChangePassword` trong cùng giao dịch. Sau khi giao dịch thành công, server thu hồi phiên gửi yêu cầu, trả ACK `ok: true` với `payload: {}` rồi đóng socket. UserApp đưa người dùng về màn hình đăng nhập. Phiên tiếp tục hoạt động khi lệnh trả lỗi.
 
 **Lỗi** — Mật khẩu hiện tại sai trả `VALIDATION` với `field: "currentPassword"`. Mật khẩu mới trùng mật khẩu cũ hoặc không đạt quy tắc mật khẩu trả `VALIDATION` với `field: "newPassword"`.
 
@@ -2077,8 +2077,8 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 | 1 | `REGISTER` | ✅ |
 | 1 | `LOGIN` | ✅ |
 | 1 | `LOGOUT` | ✅ |
-| 1 | `UPDATE_PROFILE` | ⬜ |
-| 1 | `CHANGE_PASSWORD` | ⬜ |
+| 1 | `UPDATE_PROFILE` | ✅ |
+| 1 | `CHANGE_PASSWORD` | ✅ |
 | 1 | `GET_FRIENDS` | ⬜ |
 | 1 | `SEARCH_USERS` | ⬜ |
 | 1 | `FRIEND_REQUEST_SEND` | ⬜ |
@@ -2118,6 +2118,7 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 
 ## Kiểm tra khi ghép nối
 
+- Kiểm tra S09 sửa hồ sơ và báo lỗi tại email khi trùng. Đổi mật khẩu, nhận ACK trước khi socket đóng, rồi đăng nhập lại bằng mật khẩu mới.
 - Hai client lần lượt đăng nhập cùng tài khoản. Phiên cũ nhận `FORCE_LOGOUT`, phiên mới vẫn dùng được. Kiểm tra danh sách bạn và trạng thái online khi mất kết nối.
 - Gửi một tin PRIVATE, kiểm tra phản hồi có đúng reqId và đầu nhận thấy `MESSAGE_NEW`. Tắt đầu nhận rồi gửi thêm, đăng nhập lại và kiểm tra `LOAD_HISTORY` cùng số chưa đọc. Kiểm tra chặn hai chiều và không ảnh hưởng chat nhóm chung.
 - Tìm và nhảy tới tin bằng `LOAD_AROUND`, sau đó tải thêm tin cũ và mới qua `LOAD_HISTORY`. Kiểm tra thứ tự và tin làm mốc chỉ xuất hiện một lần. Mô phỏng mất phản hồi gửi tin và kiểm tra client đọc bù trước khi quyết định hiển thị Thử lại.
@@ -2129,6 +2130,6 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 
 ## Cần xác nhận khi nối chức năng
 
-- **Phiên** cần chốt thời gian chờ và khi nào thu hồi phiên sau khi đổi mật khẩu.
+- **Phiên** cần chốt thời gian chờ.
 - **Nhóm** cần chốt chi tiết định dạng và kiểm tra mã hóa giữa hai client, giới hạn byte và thiết bị nào thay thế người đang chuẩn bị khóa nếu họ mất mạng. Chốt UI cho nhóm đã rời/đã đóng và việc có lưu lâu dài dòng sự kiện nhóm hay không.
 - **Admin** cần chốt nhóm xử lý ra sao khi admin nhóm cuối bị khóa nhưng chưa rời nhóm.
