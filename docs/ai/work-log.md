@@ -695,6 +695,12 @@ Trang
 [08/12/2026 13:37] | SESSION_END | chat-1-1-server | M4 backend delivered on feature/chat-1-1-server. GUI K3 awaits UserApp TCP integration.
 ```
 
+```
+[08/12/2026 15:56] | SESSION_START | chat-history-server | Reviewed the M6 protocol and M4 message visibility.
+[08/12/2026 15:56] | PLAN_CREATED | chat-history-server | Prepared the private history plan for hide, clear, search and jump with PostgreSQL and TCP verification.
+[08/12/2026 15:56] | SESSION_END | chat-history-server | Delivered the M6 plan for approval. Implementation is pending.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -721,6 +727,7 @@ Trang
 | socket-client | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| chat-history-server | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
