@@ -33,8 +33,12 @@ public class PushService {
 
     public void deliver(List<FriendService.Notice> notices) {
         for (FriendService.Notice notice : notices) {
-            sendCurrent(notice.recipientId(), notice.push(), () -> true);
+            deliver(notice.recipientId(), notice.push());
         }
+    }
+
+    public void deliver(long recipientId, Push push) {
+        sendCurrent(recipientId, push, () -> true);
     }
 
     @EventListener

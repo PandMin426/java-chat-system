@@ -671,6 +671,30 @@ Trang
 [08/12/2026 11:05] | SESSION_END | friend-server | PR #16 review fix verified with the stacked backend. K2 through two UserApps awaits TcpServerConnection.
 ```
 
+```
+[08/12/2026 13:22] | SESSION_START | chat-1-1-server | Reviewed the M4 roadmap, socket contract, SQL and M3 TCP delivery pattern.
+[08/12/2026 13:22] | PLAN_CREATED | chat-1-1-server | Prepared the private chat server plan and two-UserApp K3 acceptance scenario.
+[08/12/2026 13:22] | SESSION_END | chat-1-1-server | Submitted the plan for approval. Implementation and K3 verification are pending.
+```
+
+```
+[08/12/2026 13:28] | SESSION_START | chat-1-1-server | Implementing M4 on feature/chat-1-1-server.
+[08/12/2026 13:28] | PLAN_APPROVED | chat-1-1-server | Minh requested implementation of the M4 plan.
+[08/12/2026 13:28] | PLAN_UPDATED | chat-1-1-server | Added the existing message enum and push service to the implementation file list.
+```
+
+```
+[08/12/2026 13:37] | CODE_WRITTEN | chat-1-1-server | Implemented private conversation opening, send and push, sidebar, history, and read state.
+[08/12/2026 13:37] | VERIFIED | chat-1-1-server | Maven verify passed 80 tests on PostgreSQL 17.11 with zero skips, including five ChatFlowTest cases. Two TCP test clients passed the online/offline K3 flow.
+[08/12/2026 13:37] | DOC_UPDATED | chat-1-1-server | Recorded verified private commands and the two-UserApp K3 steps. Current UserApp branches use mock transport.
+[08/12/2026 13:37] | COMMIT_REMINDER | chat-1-1-server | Keep M4 separate as feat(chat-1-1-server): implement private TCP chat.
+```
+
+```
+[08/12/2026 13:37] | VERIFIED | chat-1-1-server | Separate checkout with the M1 transport review patch and M3 base passed 82 tests, with 0 failures, errors, or skips.
+[08/12/2026 13:37] | SESSION_END | chat-1-1-server | M4 backend delivered on feature/chat-1-1-server. GUI K3 awaits UserApp TCP integration.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -696,6 +720,7 @@ Trang
 | auth-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | socket-client | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |

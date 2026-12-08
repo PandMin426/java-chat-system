@@ -2088,11 +2088,11 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 | 1 | `BLOCK_USER` | ✅ |
 | 1 | `UNBLOCK_USER` | ✅ |
 | 1 | `GET_BLOCKED` | ✅ |
-| 1 | `GET_CONVERSATIONS` | ⬜ |
-| 1 | `OPEN_CONVERSATION` | ⬜ |
-| 1 | `SEND_MESSAGE · PRIVATE` | ⬜ |
-| 1 | `MARK_READ` | ⬜ |
-| 1 | `LOAD_HISTORY` | ⬜ |
+| 1 | `GET_CONVERSATIONS` | ✅ PRIVATE |
+| 1 | `OPEN_CONVERSATION` | ✅ PRIVATE |
+| 1 | `SEND_MESSAGE · PRIVATE` | ✅ PRIVATE |
+| 1 | `MARK_READ` | ✅ PRIVATE |
+| 1 | `LOAD_HISTORY` | ✅ PRIVATE |
 | 2 | `HIDE_MESSAGES` | ⬜ |
 | 2 | `CLEAR_HISTORY` | ⬜ |
 | 2 | `SEARCH_MESSAGES` | ⬜ |
@@ -2115,6 +2115,8 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 | 3 | `UPLOAD_KEY_GRANTS` | ⬜ |
 | 3 | `GET_KEY_GRANTS` | ⬜ |
 | 3 | `SEND_MESSAGE · GROUP` | ⬜ |
+
+M4 đã kiểm chứng push `MESSAGE_NEW` cho PRIVATE cùng 5 lệnh trên bằng `ChatFlowTest`.
 
 ## Kiểm tra khi ghép nối
 
