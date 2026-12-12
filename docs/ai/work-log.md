@@ -492,6 +492,35 @@ Trang
 [20/11/2026 20:43] | COMMIT_REMINDER | report-v1-sync | Reminded user: feat(report-v1-sync): align V1 report and analysis doc with the current project
 [20/11/2026 20:43] | SESSION_END | report-v1-sync | Report and analysis doc aligned with main 8a5016d; 4 outdated screenshots to replace by hand; no commit made
 
+### [29/11/2026]
+[29/11/2026 19:37] | SESSION_START | socket-client | Start V2 frontend work for Trang: overview of all V2 tasks agreed with user; group 1 (overdue, mock-able) first, starting with socket-client on branch feature/socket-client
+[29/11/2026 19:37] | VERIFIED | global | Baseline on main 3e2258b: ./mvnw -q -o verify exit 0 (common, user, admin incl. FxmlLoadTest and NavigationTest)
+[29/11/2026 19:37] | QUESTION | socket-client | Asked user how to handle protocol envelope owned by Minh (common/protocol); user chose to wait for Minh, so TcpServerConnection is deferred and only wire-format-independent parts are planned
+[29/11/2026 19:37] | PLAN_CREATED | socket-client | Created docs/frontend/ai/socket-client/plan.md - AppConfig, javafx optional in common, ServerConnection interface, MockServerConnection, AppSession; TCP class deferred
+[29/11/2026 19:37] | QUESTION | socket-client | Plan assumptions 2-5 sent for review: String command type until MessageType exists, defaults when config.properties missing, chat.mock=false fails fast until TCP exists, ServerException keeps String code
+
+[29/11/2026 19:45] | QUESTION | socket-client | User asked who owns config.example.properties and the .gitignore entry; answered Minh per roadmap (26/11 [M]), AppConfig reader stays with Trang
+[29/11/2026 19:45] | PLAN_APPROVED | socket-client | User approved the plan incl. assumptions 2-5; commit under user's name, push branch without opening a PR
+[29/11/2026 19:45] | CODE_START | socket-client | Started src/common/pom.xml, AppConfig, ServerConnection, ServerException, MockServerConnection, AppSession
+
+[29/11/2026 19:48] | FILE_MODIFIED | socket-client | src/common/pom.xml - javafx-controls optional, junit-jupiter test dependency
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/common/src/main/java/com/chatapp/common/config/AppConfig.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/common/src/test/java/com/chatapp/common/config/AppConfigTest.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/user/src/main/java/com/chatapp/user/net/ServerConnection.java, ServerException.java, MockServerConnection.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/user/src/test/java/com/chatapp/user/net/MockServerConnectionTest.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/user/src/main/java/com/chatapp/user/AppSession.java
+[29/11/2026 19:48] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/UserApp.java - open AppSession on start, close on stop
+[29/11/2026 19:48] | DECISION | socket-client | AppConfig fails fast when -Dchat.config points to a missing file instead of silently using defaults
+[29/11/2026 19:48] | CODE_DONE | socket-client | Implementation finished (TCP connection deferred until Minh's protocol envelope)
+[29/11/2026 19:48] | VERIFIED | socket-client | ./mvnw -q -o verify exit 0: AppConfigTest 6/6, MockServerConnectionTest 5/5, user FxmlLoadTest 21, NavigationTest 8, admin tests pass (criteria 1-3 PASS)
+[29/11/2026 19:48] | VERIFIED | socket-client | dependency:tree -pl src/common shows javafx-controls (optional) (criterion 4 PASS)
+[29/11/2026 19:48] | BUG_FOUND | socket-client | Manual launch from classpath failed: 'JavaFX runtime components are missing', then NoClassDefFoundError AppConfig from stale common jar in ~/.m2
+[29/11/2026 19:48] | BUG_FIXED | socket-client | Not a code bug: relaunched with JavaFX on --module-path and src/common/target/classes first on the classpath
+[29/11/2026 19:48] | VERIFIED | socket-client | UserApp with chat.mock=true ran 12 s without exception; without config start failed with IllegalStateException asking for chat.mock=true (criterion 5 PASS)
+[29/11/2026 19:48] | DOC_CREATED | socket-client | Created docs/frontend/ai/socket-client/socket-client.md; plan.md status DONE
+[29/11/2026 19:48] | COMMIT_REMINDER | socket-client | Commit made for user: feat(socket-client): add AppConfig, ServerConnection and mock server for UserApp
+[29/11/2026 19:48] | SESSION_END | socket-client | socket-client round 1 done on feature/socket-client and pushed without PR per user; next: auth-ui on top of this branch
+
 ### [30/11/2026]
 [30/11/2026 16:21] | SESSION_START | use-case-sync | Align docs/ai/requirements-analysis/use-case-specification.md with the agreed analysis doc (D1-D43, SD1-SD12) on branch docs/use-case-sync from main 04d7655
 [30/11/2026 16:24] | DECISION | use-case-sync | Given by user: AdminApp uses JDBC (D1); lock/delete user = AdminApp writes DB then sends ADMIN_KICK {userId, adminToken} to ChatServer and waits for ACK (D12, SD12); only ADMIN_KICK goes over the socket
@@ -759,6 +788,45 @@ Trang
 [08/12/2026 11:05] | SESSION_END | socket-server | PR #14 review updates are ready for a separate commit on feature/socket-server.
 ```
 
+### [12/12/2026]
+
+```
+[12/12/2026 08:57] | SESSION_START | socket-client | Started iteration 1 of socket-client on feature/socket-client: merge main (PR #14) and add TcpServerConnection (task T5).
+[12/12/2026 08:57] | FILE_MODIFIED | socket-client | Merged origin/main into feature/socket-client; resolved src/common/pom.xml by taking main (adds Jackson, keeps optional JavaFX and junit) and the work-log tracker rows by keeping socket-server and auth-server from main and socket-client from this branch. Offline Maven verify passed 70 tests.
+[12/12/2026 08:57] | PLAN_APPROVED | socket-client | User approved on 12/12/2026 ("ok luÃ´n") the proposed step: merge main into PR #17 and build TcpServerConnection with reconnect, {} payload and error.field.
+[12/12/2026 08:57] | PLAN_UPDATED | socket-client | Added [ITERATION 1 - 12/12] to docs/frontend/ai/socket-client/plan.md: lazy TCP connect, reqId matching, typed pushes, ServerException.field, AppSession reopens after server close. Iteration 1.
+[12/12/2026 08:57] | CODE_START | socket-client | Started TcpServerConnection, ServerException.field and AppSession reconnect.
+```
+
+```
+[12/12/2026 09:04] | FILE_CREATED | socket-client | src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java - java.net.Socket client: lazy connect on the writer thread, rising reqId, {} for null payload, reader thread matches answers by reqId, typed pushes from a constructor map, onClosed before pending futures fail.
+[12/12/2026 09:04] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/net/ServerException.java - added field() for error.field and a 3-argument constructor; the 2-argument constructor stays for the mock.
+[12/12/2026 09:04] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/AppSession.java - chat.mock=false now creates a TcpServerConnection on demand from chat.host/chat.port and forgets it when it closes, so the next call reopens; empty PUSH_TYPES map for UI features to fill.
+[12/12/2026 09:04] | FILE_CREATED | socket-client | src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java and src/user/src/test/java/com/chatapp/user/AppSessionTest.java - 8 and 3 tests against a local ServerSocket.
+[12/12/2026 09:04] | BUG_FOUND | socket-client | Compile error: TcpServerConnection implemented offPush, which this branch's ServerConnection does not declare (added later by friend-ui).
+[12/12/2026 09:04] | BUG_FIXED | socket-client | Removed offPush from TcpServerConnection on this branch; recorded in plan.md and socket-client.md that it must be added when merging into friend-ui.
+[12/12/2026 09:04] | DECISION | socket-client | onClosed listeners run before pending futures fail, so a caller reacting to a failed request (for example after LOGOUT) already gets a new connection from AppSession; found while writing AppSessionTest.
+[12/12/2026 09:04] | CODE_DONE | socket-client | Iteration 1 implementation finished.
+[12/12/2026 09:04] | VERIFIED | socket-client | Criteria 1, 6-10: offline Maven verify passed 81 tests with zero failures, errors or skips (TcpServerConnectionTest 8/8, AppSessionTest 3/3). Manual run against Minh's server.jar from feature/profile-server on disposable database chatdb_tcpcheck (schema.sql + demo_data.sql, dropped afterwards): 7/7 checks pass (typed LOGIN profile, VALIDATION field=email, LOGOUT with null payload, reconnect after server close, FORBIDDEN for demo_admin, second LOGIN, server error while logged in). Raw socket check confirmed UTF-8 error messages; garbled text in the Windows console was display only.
+[12/12/2026 09:04] | NOTE | socket-client | UI branches (auth-ui to auth-ui-2) still read the error field from ServerException.getMessage() and use draft records that differ from AuthDto/FriendDto/ChatDto; left unchanged here (task T2, out of scope).
+[12/12/2026 09:04] | DOC_CREATED | socket-client | Updated docs/frontend/ai/socket-client/socket-client.md for iteration 1 (files, socket messages, tests 6-8, technical notes, known issues) and closed plan.md iteration 1 with all criteria PASS.
+[12/12/2026 09:04] | COMMIT_REMINDER | socket-client | Separate commit: feat(socket-client): add TcpServerConnection and reconnect after server close.
+[12/12/2026 09:04] | SESSION_END | socket-client | PR #17 now has main merged and a working TcpServerConnection; next: merge socket-client down the UI stack and do T2.
+```
+
+```
+[12/12/2026 21:18] | SESSION_START | socket-client | Started iteration 2 of socket-client on feature/socket-client: Minh's PR #17 review (failing onClosed listener leaves requests waiting).
+[12/12/2026 21:18] | PLAN_APPROVED | socket-client | User asked on 12/12/2026 to fix PR #17 as Minh's review suggests, then hand it back to Minh.
+[12/12/2026 21:18] | PLAN_UPDATED | socket-client | Added [ITERATION 2 - 12/12] and criterion 11 to docs/frontend/ai/socket-client/plan.md. Iteration 2.
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java - shutdown runs each onClosed listener in its own try, logs a RuntimeException with System.Logger, and fails and clears pending futures in finally; listeners still run first.
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java - added failingClosedListenerDoesNotLeavePendingRequests (first listener throws; second runs once; pending future fails with IOException; second close() adds nothing).
+[12/12/2026 21:18] | VERIFIED | socket-client | Criterion 11: the new test fails on the old shutdown (IllegalStateException escapes close) and passes on the fix. Offline Maven verify passed 86 tests with zero failures, errors or skips (TcpServerConnectionTest 9/9); AuthFlowTest and FriendFlowTest ran 0 cases without a database.
+[12/12/2026 21:18] | NOTE | socket-client | A throwing push listener still ends the connection through read(); not part of the review, left unchanged (Rule 11).
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | Updated docs/frontend/ai/socket-client/socket-client.md (test 6, technical notes, known issues) and closed plan.md iteration 2.
+[12/12/2026 21:18] | COMMIT_REMINDER | socket-client | Separate commit: fix(socket-client): keep closing when an onClosed listener fails.
+[12/12/2026 21:18] | SESSION_END | socket-client | PR #17 review fix verified; next: request Minh's re-review and merge socket-client down the UI stack.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -782,7 +850,7 @@ Trang
 | ui-admin-screens | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | socket-server | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
-| socket-client | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| socket-client | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
