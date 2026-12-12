@@ -4,7 +4,7 @@
 |---|---|
 | Feature name | `auth-ui` |
 | Created | 29/11/2026 |
-| Last updated | 30/11/2026 |
+| Last updated | 12/12/2026 (iteration 4, real server) |
 | Owner(s) | Trang (TM2) |
 | Related plan | [plan.md](./plan.md) |
 
@@ -12,7 +12,7 @@
 
 ## 1. DESCRIPTION
 
-Round 1 of the account screens in UserApp: S01 Đăng nhập and S02 Đăng ký now send real commands through `AuthApi`, the main window's logout button ends the session, and the app returns to S01 with a reason when the server kicks the session or the connection drops. Until Minh's `auth-server` exists, the commands are answered by `MockAuth` on the mock connection.
+Round 1 of the account screens in UserApp: S01 Đăng nhập and S02 Đăng ký now send real commands through `AuthApi`, the main window's logout button ends the session, and the app returns to S01 with a reason when the server kicks the session or the connection drops. With `chat.mock=true` the commands are answered by `MockAuth`; with `chat.mock=false` they go to Minh's server over `TcpServerConnection` (checked on 12/12 against `feature/profile-server`).
 
 Round 2 (30/11, [ITERATION 2](./plan.md)): S09 Hồ sơ shows the logged-in user's profile, saves changes (`UPDATE_PROFILE`) and changes the password (`CHANGE_PASSWORD`). `LOGIN` now returns the whole profile in `{profile}`, as in Minh's draft protocol (PR #10). When the account must change its password (D9), a yellow bar on top of the main window says "Mật khẩu của bạn vừa được đặt lại. Hãy đổi mật khẩu mới."; its link opens S09 on the Đổi mật khẩu tab and the bar goes away after the change.
 
@@ -30,19 +30,19 @@ Round 2 (30/11, [ITERATION 2](./plan.md)): S09 Hồ sơ shows the logged-in user
 
 | Action | File path | Role |
 |---|---|---|
-| CREATED | `src/user/src/main/java/com/chatapp/user/api/AuthApi.java` | `login`, `register`, `logout`; records `LoginRequest`, `LoginResult`, `RegisterRequest` (stand-ins for Minh's `AuthDto`) |
+| CREATED | `src/user/src/main/java/com/chatapp/user/api/AuthApi.java` | `login` (returns `ProfileResult`, the `{profile}` answer), `register`, `logout`; records `LoginRequest`, `LoginResult`, `ProfileResult`, `RegisterRequest` (stand-ins for Minh's `AuthDto`, which is not on `main` yet) |
 | CREATED | `src/user/src/main/java/com/chatapp/user/api/AuthRules.java` | Client checks BR-01 (username), full name, BR-02 (email format), BR-03 (password), confirm |
-| CREATED | `src/user/src/main/java/com/chatapp/user/net/ErrorText.java` | `server(error)` unwraps the `ServerException`; `of(error)` gives the message for `LOCKED`, `RATE_LIMITED`, `UNAVAILABLE`, other codes, and non-server failures |
-| CREATED | `src/user/src/main/java/com/chatapp/user/net/MockAuth.java` | Mock `LOGIN`/`REGISTER`/`LOGOUT`; accounts `an_nguyen` (active), `cuong_le` (locked), password `matkhau123` |
-| MODIFIED | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Installs `MockAuth`; `currentUser`/`setCurrentUser`/`clearUser`; on `FORCE_LOGOUT` or close while logged in → clear user, `Navigator.showLogin(null, reason)` |
+| CREATED | `src/user/src/main/java/com/chatapp/user/net/ErrorText.java` | `server(error)` unwraps the `ServerException`; `of(error)` gives the message for `LOCKED`, `FORBIDDEN` (ADMIN account in UserApp), `RATE_LIMITED`, `UNAVAILABLE`, other codes, and non-server failures |
+| CREATED | `src/user/src/main/java/com/chatapp/user/net/MockAuth.java` | Mock `LOGIN`/`REGISTER`/`LOGOUT`; accounts `an_nguyen` (active), `cuong_le` (locked), password `matkhau123`; errors carry a Vietnamese message and `field` like the server |
+| MODIFIED | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Installs `MockAuth` on the mock; `currentUser`/`setCurrentUser`/`clearUser`; `watch()` puts the `FORCE_LOGOUT` and close listeners on every new connection (the mock and each `TcpServerConnection`), which clear the user and call `Navigator.showLogin(null, reason)` while logged in |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/Navigator.java` | `showLogin(username, notice)` |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/LoginController.java` | Real login, empty-field check, button disabled while waiting, error messages, `prefill` |
-| MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/RegisterController.java` | Runs all rules at once, errors under each field, data kept, `CONFLICT` → username or email field, success → S01 with username and note |
+| MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/RegisterController.java` | Runs all rules at once, errors under each field, data kept, `CONFLICT` → username or email field from `ServerException.field()`, success → S01 with username and note |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/MainController.java` | `onLogout`: clear user, send `LOGOUT`, back to S01 without waiting |
 | MODIFIED | `src/user/src/main/resources/com/chatapp/user/view/LoginView.fxml` | `noticeBox`/`noticeLabel` (style `note acc`), `loginButton` id |
 | MODIFIED | `src/user/src/main/resources/com/chatapp/user/view/RegisterView.fxml` | V1 sample values turned into prompts; new `fullNameError`, `passwordError`, `formError`; `registerButton` id |
 | CREATED | `src/user/src/test/java/com/chatapp/user/api/AuthRulesTest.java` | 5 rule tests |
-| CREATED | `src/user/src/test/java/com/chatapp/user/AuthApiTest.java` | 10 tests: API on the mock, error text, `FORCE_LOGOUT` and lost connection |
+| CREATED | `src/user/src/test/java/com/chatapp/user/AuthApiTest.java` | 10 tests: API on the mock, `CONFLICT` field, error text (incl. `FORBIDDEN`), `FORCE_LOGOUT` and lost connection |
 | MODIFIED | `src/user/src/test/java/com/chatapp/user/NavigationTest.java` | Opens a mock session; enters the main window with `enterMain()`; auth test now checks the empty-field message |
 | MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/api/AuthApi.java` | Records `Profile`, `ProfileResult` (replaces `LoginResult`), `UpdateProfileRequest`, `ChangePasswordRequest`; `updateProfile`, `changePassword` |
 | MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/api/AuthRules.java` | `samePasswordError` (new password must differ) |
@@ -66,14 +66,14 @@ Round 2 (30/11, [ITERATION 2](./plan.md)): S09 Hồ sơ shows the logged-in user
 N/A - UserApp never touches the database.
 
 ### Socket messages
-Sent through `ServerConnection` (mock for now). Round 1 names were this feature's assumption; round 2 follows Minh's draft `docs/backend/protocol.md` (PR #10, not merged).
+Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` on Minh's `feature/profile-server` (PR #25).
 
 | Message / command | Direction | Payload format | Response |
 |---|---|---|---|
-| `LOGIN` | Client -> Server | `{username, password}` | `{profile: {userId, username, fullName, email, address, birthDate, gender, createdAt, mustChangePassword}}`; errors `UNAUTHENTICATED` (wrong or unknown, same for both), `LOCKED` |
-| `REGISTER` | Client -> Server | `{username, fullName, email, password, birthDate?, gender?, address?}` | empty; error `CONFLICT` with message `username` or `email` |
-| `LOGOUT` | Client -> Server | none | empty |
-| `FORCE_LOGOUT` | Server -> Client (push) | none | client returns to S01 |
+| `LOGIN` | Client -> Server | `{username, password}` | `{profile: {userId, username, fullName, email, address, birthDate, gender, createdAt, mustChangePassword}}`; the client keeps the 5 fields of `LoginResult`; errors `UNAUTHENTICATED` (wrong or unknown, same for both), `LOCKED`, `FORBIDDEN` (ADMIN account) |
+| `REGISTER` | Client -> Server | `{username, fullName, email, password, birthDate?, gender?, address?}` | `{profile}` (not read); error `CONFLICT` with `field` `username` or `email` |
+| `LOGOUT` | Client -> Server | `{}` | `{}`; the server then closes the socket and the next command opens a new one |
+| `FORCE_LOGOUT` | Server -> Client (push) | `{reason}` (not read) | client returns to S01; the server then closes the socket |
 | `UPDATE_PROFILE` | Client -> Server | `{fullName, email, address, birthDate, gender}` (all sent; `null` clears the last three) | `{profile}`; error `CONFLICT` with message `email` |
 | `CHANGE_PASSWORD` | Client -> Server | `{currentPassword, newPassword}` | empty, server clears `mustChangePassword`; error `VALIDATION` naming `currentPassword` (wrong) or `newPassword` (rejected) |
 
@@ -84,6 +84,7 @@ Sent through `ServerConnection` (mock for now). Round 1 names were this feature'
 ### Prerequisites
 - `config.properties` with `chat.mock=true` at the repo root (or `-Dchat.config=<file>`).
 - Mock accounts, password `matkhau123`: `an_nguyen` (full profile), `cuong_le` (locked), `reset_demo` (must change its password).
+- Real server: Minh's server from `feature/profile-server` on a PostgreSQL 17 database loaded with `script/schema.sql` and `script/demo_data.sql`; the config file has `db.url`, `db.user`, `db.password`, `chat.host`, `chat.port` and `chat.mock=false`, and UserApp uses the same file through `-Dchat.config`.
 
 ### How to run
 ```bash
@@ -105,6 +106,8 @@ Sent through `ServerConnection` (mock for now). Round 1 names were this feature'
 | 10 | Round 2: temporary probe (deleted, not committed) saved banner screenshots: on S04 after login as `reset_demo`, after the link (S09 password tab), after the change (bar gone) | Layout as in plan 2b | PASS |
 | 7 | Round 2: `./mvnw -q -o clean verify` | exit 0; every user, common and admin test passes | PASS |
 | 8 | Round 2: temporary probe (deleted, not committed) saved S09 screenshots: filled, field errors, email taken, saved, password errors, wrong current password, password changed | Layout as in plan 2b | PASS |
+| 11 | (Iteration 4) `./mvnw -q -o -B verify` | exit 0, 96 tests | PASS |
+| 12 | (Iteration 4, K1) Real server `feature/profile-server` (`ff8a19c`), DB `chatdb_k1`, port 19999. A temporary driver (kept outside the repo) loads the real S01/S02/main FXML, types into the fields and fires the buttons; the "second UserApp" is a second `TcpServerConnection` logging in to the same account. (a) register a new account → S01 with note and username; (b) same username in other case → error under username only; (c) same email in other case → error under email only; (d) login → main window; (e) 2nd login → app 1 on S01 with "Tài khoản của bạn vừa đăng nhập ở máy khác.", no "Mất kết nối"; (f) login again; (g) logout → S01 with no note; (h) login again; (i) wrong password message; (j) `demo_admin` → "Tài khoản quản trị chỉ dùng AdminApp." | 12/12 checks as expected; no error in the server log | PASS |
 
 ---
 
@@ -123,6 +126,7 @@ Sent through `ServerConnection` (mock for now). Round 1 names were this feature'
 - `ServerException` has no field yet, so the mock names the wrong field in the message (`email`, `currentPassword`, `newPassword`), like `CONFLICT` on register. PR #10 point 3 proposes `error.field`.
 
 ### Changes from the original plan
+Iteration 4 (12/12): `LOGIN` is read as `{profile}` (`ProfileResult`), `CONFLICT` uses `error.field`, `FORBIDDEN` has its own text, and the session listeners are attached to every new TCP connection. Iterations 2–3 (S09, D9, S03) are on `feature/auth-ui-2`.
 Iteration 1: `AuthApiTest` moved from `api/` to package `com.chatapp.user` to reuse the shared JavaFX start-up (`FxTestSupport`), because starting JavaFX twice broke the old tests.
 Iteration 2 (round 2): S09 and banner D9 added; the `requestLayout` call above is a detail inside the planned `ProfileController`.
 Iteration 3: the banner link is handled in `MainController.onChangePassword()` instead of a planned `Navigator.showPasswordChange()`.
@@ -131,8 +135,10 @@ Iteration 3: the banner link is handled in `MainController.onChangePassword()` i
 
 ## 7. KNOWN ISSUES / LIMITATIONS
 
-- Runs only on the mock until `TcpServerConnection` and Minh's `auth-server` exist; payload names and the `CONFLICT` field rule must be checked against `protocol.md` round 1.
-- After "Mất kết nối" the mock connection stays closed; logging in again needs an app restart. Reconnecting belongs to the real TCP connection.
+- `AuthApi` records are client stand-ins: PRs #15/#25 (`AuthDto`) are not merged into `main` yet. When they are, replace them with `AuthDto` (same shape).
+- After "Mất kết nối" the mock connection stays closed; logging in again needs an app restart. The real TCP connection opens a new socket on the next command.
+- A login sent in the few milliseconds between the `LOGOUT` answer and the server closing that socket fails with "Không kết nối được máy chủ. Thử lại."; the next try uses a new socket.
+- K1 used a second `TcpServerConnection` as the "second UserApp", not a second UserApp window.
 - On the mock every account sees the same friend and chat data, so `reset_demo` shows the sample conversations of `an_nguyen`.
 - `CHANGE_PASSWORD` error fields wait for Minh's answer on PR #10 (comment of 30/11); the mock follows the proposal.
 - Rail avatar still shows the V1 initials "AN" for every user (out of scope).

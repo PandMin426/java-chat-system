@@ -133,9 +133,9 @@ class AuthApiTest {
         ServerException email = failure(AuthApi.register(request("binh_tran", "AN.NGUYEN@gmail.com")));
 
         assertEquals("CONFLICT", username.code());
-        assertEquals("username", username.getMessage());
+        assertEquals("username", username.field());
         assertEquals("CONFLICT", email.code());
-        assertEquals("email", email.getMessage());
+        assertEquals("email", email.field());
     }
 
     @Test
@@ -207,6 +207,7 @@ class AuthApiTest {
     void errorTextExplainsCommonCodes() {
         assertEquals("Tài khoản đã bị khóa. Liên hệ quản trị viên.",
                 ErrorText.of(new ServerException("LOCKED", "x")));
+        assertEquals("Tài khoản quản trị chỉ dùng AdminApp.", ErrorText.of(new ServerException("FORBIDDEN", "x")));
         assertEquals("Không kết nối được máy chủ. Thử lại.", ErrorText.of(new IllegalStateException()));
     }
 

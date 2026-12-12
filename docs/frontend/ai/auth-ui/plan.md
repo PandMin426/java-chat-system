@@ -5,8 +5,8 @@
 | Feature name | `auth-ui` |
 | Created | 29/11/2026 |
 | Owner(s) | Trang (TM2) |
-| Status | `DONE` (round 2, see [ITERATION 2 - 30/11]; round 3 S03 on 02/12) |
-| Plan approved by user | Round 1: YES (29/11/2026) · Round 2: YES (30/11/2026) |
+| Status | `DONE` (round 2, see [ITERATION 2 - 30/11]; round 3 S03 on 02/12; iteration 4 real server 12/12) |
+| Plan approved by user | Round 1: YES (29/11/2026) · Round 2: YES (30/11/2026) · Iteration 4: YES (12/12/2026) |
 
 ---
 
@@ -255,6 +255,21 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 **New approach:** link → `MainController.onChangePassword()`, which loads S09, calls `ProfileController.selectPasswordTab()` and selects the profile rail button (same pattern as `showChat`). `Navigator` only gets `refreshPasswordReminder()`.
 **Impact:** one method less in `Navigator`; behaviour and criteria in 2h unchanged.
 
+## [ITERATION 4 - 12/12]
+**Reason for change:** Minh's `auth-server` (PR #15) and `profile-server` (PR #25) now run, and `socket-client` iteration 1 gives UserApp a real `TcpServerConnection`, so round 1 must work against the real server (check K1). Iterations 2 and 3 live on `feature/auth-ui-2` (PR #21); this number follows them so the two branches merge into one log. Reading `docs/backend/protocol.md` on `feature/profile-server` showed four gaps on this branch: `LOGIN` answers `{profile: {...}}`, not a flat user; a `CONFLICT` names its input in `error.field` while `error.message` is a Vietnamese sentence; an ADMIN account logging in to UserApp gets `FORBIDDEN`; the server closes the socket right after the `LOGOUT` answer.
+**Old approach:** `AuthApi.login` read the answer straight into `LoginResult`; `RegisterController` took the field name from `ServerException.getMessage()`; `MockAuth` threw `ServerException("CONFLICT", "username")`; `ErrorText` had no `FORBIDDEN` text.
+**New approach:**
+1. `AuthApi` gains `ProfileResult(LoginResult profile)` (the name `auth-ui-2` already uses); `login` returns it and `LoginController` keeps `result.profile()`. `LoginResult` keeps its 5 fields; the other profile fields of the answer are ignored (clients ignore unknown fields). PRs #15/#25 are not merged into `main`, so `AuthDto` is not on this branch: the client records stay (task rule: do not copy Minh's files).
+2. `RegisterController` reads `ServerException.field()` (`username` / `email`). `MockAuth` throws `ServerException(code, Vietnamese message, field)` like the server and answers `LOGIN` with `ProfileResult`.
+3. `ErrorText` maps `FORBIDDEN` to "Tài khoản quản trị chỉ dùng AdminApp."
+4. Logout already clears the user before `AuthApi.logout()` (round 1), so the socket close that follows finds no user and `endSession` shows nothing; kept as is and checked on the real server.
+**Impact:** files: `AuthApi.java`, `LoginController.java`, `RegisterController.java`, `MockAuth.java`, `ErrorText.java`, `AuthApiTest.java`, this plan, `auth-ui.md`, `docs/ai/work-log.md`. New criteria 5–6 in section 9. No new dependency; no WebSocket (Rule 8).
+
+| # | Criterion (iteration 4) | How to verify | Result |
+|---|---|---|---|
+| 5 | Mock and API: `LOGIN` gives `ProfileResult`, `CONFLICT` carries `field` `username`/`email`, `FORBIDDEN` has its own text; whole build green | `./mvnw -q -o -B verify` exits 0 (`AuthApiTest`) | PASS (96 tests) |
+| 6 | K1 on the real server (`feature/profile-server`, DB `chatdb_k1`): register on S02 → log in on S01 → a 2nd UserApp logs in to the same account and app 1 returns to S01 with "đăng nhập ở máy khác" → log out (no "Mất kết nối") → log in again; duplicate username/email shown under its field; `demo_admin` gets the FORBIDDEN text | Real S01/S02/main screens driven by a temporary driver with `chat.mock=false`; the second app is a second `TcpServerConnection` | PASS (12/12 checks) |
+
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
 ---
@@ -265,7 +280,7 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 |---|---|
 | Completion date | Round 1: 29/11/2026 · Round 2: 30/11/2026 |
 | Commit message to use | Round 1: `feat(auth-ui): wire login, register and logout screens to AuthApi on the mock server` · Round 2: `feat(auth-ui): wire profile screen S09 to UPDATE_PROFILE and CHANGE_PASSWORD on the mock server`, then `feat(auth-ui): show the D9 password reminder banner and open S09 on the password tab` |
-| Notes | Round 1 done on the mock: S01, S02, logout, FORCE_LOGOUT and lost connection. Round 2 done on the mock: S09 (profile, password change) and banner D9. Not done: S03 (round 3, 02/12), real server, `CHANGE_PASSWORD` error fields to confirm with Minh (PR #10). |
+| Notes | Round 1 done on the mock: S01, S02, logout, FORCE_LOGOUT and lost connection. Round 2 done on the mock: S09 (profile, password change) and banner D9. Not done: S03 (round 3, 02/12), real server, `CHANGE_PASSWORD` error fields to confirm with Minh (PR #10). Iteration 4 (12/12, merged from `feature/auth-ui`): LOGIN `{profile}`, `error.field` for `CONFLICT`, `FORBIDDEN` text; K1 passed on the real server. |
 
 Do NOT write a commit hash here. This file is part of the commit itself, so the hash does not exist yet when the file is written.
 

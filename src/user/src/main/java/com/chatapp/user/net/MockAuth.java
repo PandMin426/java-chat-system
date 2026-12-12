@@ -54,10 +54,10 @@ public final class MockAuth {
     private ProfileResult login(LoginRequest request) {
         Account account = accounts.get(key(request.username()));
         if (account == null || !account.password().equals(request.password())) {
-            throw new ServerException("UNAUTHENTICATED", "Wrong username or password");
+            throw new ServerException("UNAUTHENTICATED", "Tên đăng nhập hoặc mật khẩu không đúng.");
         }
         if (account.locked()) {
-            throw new ServerException("LOCKED", "Account is locked");
+            throw new ServerException("LOCKED", "Tài khoản đang bị khóa.");
         }
         loggedIn = key(request.username());
         return new ProfileResult(account.profile());
@@ -65,10 +65,10 @@ public final class MockAuth {
 
     private Void register(RegisterRequest request) {
         if (accounts.containsKey(key(request.username()))) {
-            throw new ServerException("CONFLICT", "username");
+            throw new ServerException("CONFLICT", "Tên đăng nhập đã được sử dụng.", "username");
         }
         if (emailTaken(request.email(), null)) {
-            throw new ServerException("CONFLICT", "email");
+            throw new ServerException("CONFLICT", "Email đã được sử dụng.", "email");
         }
         add(new Profile(accounts.size() + 1L, request.username(), request.fullName(), request.email(),
                 request.address(), request.birthDate(), request.gender(), Instant.now(), false),
