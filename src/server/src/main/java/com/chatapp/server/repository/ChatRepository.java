@@ -5,6 +5,7 @@ import com.chatapp.common.protocol.dto.ChatDto.ConversationType;
 import com.chatapp.common.protocol.dto.FriendDto.PublicUser;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.support.SqlArrayValue;
 import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
@@ -39,6 +40,17 @@ public class ChatRepository {
     private static final String VISIBLE_MESSAGES = """
             FROM messages m JOIN conversation_members own USING (conversation_id)
             WHERE own.user_id = ? AND m.conversation_id = ? AND m.conversation_type = 'PRIVATE'
+            """ + VISIBLE;
+    private static final String SEARCH_MATCHES = """
+            FROM messages m
+            JOIN conversations c USING (conversation_id)
+            JOIN conversation_members own USING (conversation_id)
+            WHERE own.user_id = ?
+              AND own.user_id IN (c.private_user_low_id, c.private_user_high_id)
+              AND m.conversation_type = 'PRIVATE'
+              AND (?::bigint IS NULL OR m.conversation_id = ?)
+              AND strpos(lower(m.text_content COLLATE pg_catalog.pg_c_utf8),
+                         lower(? COLLATE pg_catalog.pg_c_utf8)) > 0
             """ + VISIBLE;
     private static final String UNREAD = """
             m.sender_user_id <> own.user_id AND m.message_id > COALESCE(own.last_read_message_id, 0)
@@ -115,7 +127,7 @@ public class ChatRepository {
     public List<ChatDto.Conversation> conversations(long actor, Long conversation, int limit, long offset,
                                                      Set<Long> onlineUsers) {
         return jdbc.query(SUMMARIES, (row, index) -> {
-            PublicUser peer = publicUser(row);
+            PublicUser peer = publicUser(row, "");
             boolean friend = row.getBoolean("is_friend");
             Boolean online = friend ? "ACTIVE".equals(row.getString("account_status"))
                     && onlineUsers.contains(peer.userId()) : null;
@@ -170,6 +182,78 @@ public class ChatRepository {
                 MESSAGE, actor, conversation, before, before, after, after, limit);
     }
 
+    public boolean hideMessages(long actor, long conversation, Set<Long> ids) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                WITH selected AS (
+                    SELECT message_id, conversation_id FROM messages
+                    WHERE conversation_id = ? AND conversation_type = 'PRIVATE'
+                      AND message_id = ANY (?::bigint[])
+                ), allowed AS (
+                    SELECT COUNT(*) = ? AS complete FROM selected
+                ), inserted AS (
+                    INSERT INTO message_hidden (message_id, conversation_id, user_id)
+                    SELECT message_id, conversation_id, ? FROM selected CROSS JOIN allowed
+                    WHERE allowed.complete
+                    ON CONFLICT (message_id, user_id) DO NOTHING
+                )
+                SELECT complete FROM allowed
+                """, Boolean.class, conversation, new SqlArrayValue("int8", ids.toArray()),
+                ids.size(), actor));
+    }
+
+    public ChatDto.ClearedHistory clearHistory(long actor, long conversation) {
+        return jdbc.queryForObject("""
+                UPDATE conversation_members own
+                SET cleared_at = clock_timestamp(), cleared_through_message_id = (
+                    SELECT MAX(m.message_id) FROM messages m
+                    WHERE m.conversation_id = own.conversation_id AND m.conversation_type = 'PRIVATE'
+                )
+                WHERE own.user_id = ? AND own.conversation_id = ?
+                RETURNING cleared_at, cleared_through_message_id
+                """, (row, index) -> new ChatDto.ClearedHistory(instant(row, "cleared_at"),
+                row.getObject("cleared_through_message_id", Long.class)), actor, conversation);
+    }
+
+    public SearchCount countSearchMatches(long actor, Long conversation, String query, Long cursor) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) AS total, COALESCE(BOOL_OR(m.message_id = ?), false) AS cursor_found
+                """ + SEARCH_MATCHES,
+                (row, index) -> new SearchCount(row.getLong("total"), row.getBoolean("cursor_found")),
+                cursor, actor, conversation, conversation, query);
+    }
+
+    public List<ChatDto.SearchMatch> search(long actor, Long conversation, String query, Long before, int limit) {
+        return jdbc.query("""
+                WITH page AS (
+                    SELECT m.message_id, m.conversation_id, m.sent_at, m.text_content, m.sender_user_id,
+                """ + PEER_ID + " AS peer_id\n" + SEARCH_MATCHES + """
+                      AND (?::bigint IS NULL OR m.message_id < ?)
+                    ORDER BY m.message_id DESC
+                    LIMIT ?
+                )
+                SELECT page.*, sender.user_id, sender.username, sender.full_name, sender.deleted_at,
+                       peer.user_id AS peer_user_id, peer.username AS peer_username,
+                       peer.full_name AS peer_full_name, peer.deleted_at AS peer_deleted_at
+                FROM page
+                JOIN users sender ON sender.user_id = page.sender_user_id
+                JOIN users peer ON peer.user_id = page.peer_id
+                ORDER BY page.message_id DESC
+                """, (row, index) -> new ChatDto.SearchMatch(MESSAGE.mapRow(row, index), publicUser(row, "peer_")),
+                actor, conversation, conversation, query, before, before, limit);
+    }
+
+    public Optional<ChatDto.Message> visibleMessage(long actor, long conversation, long message) {
+        return jdbc.query("""
+                SELECT m.message_id, m.conversation_id, m.sent_at, m.text_content,
+                       sender.user_id, sender.username, sender.full_name, sender.deleted_at
+                FROM messages m
+                JOIN users sender ON sender.user_id = m.sender_user_id
+                JOIN conversation_members own ON own.conversation_id = m.conversation_id
+                WHERE own.user_id = ? AND m.conversation_id = ? AND m.conversation_type = 'PRIVATE'
+                  AND m.message_id = ?
+                """ + VISIBLE, MESSAGE, actor, conversation, message).stream().findFirst();
+    }
+
     public long unreadCount(long actor, long conversation) {
         return jdbc.queryForObject("SELECT COUNT(*) " + VISIBLE_MESSAGES + " AND " + UNREAD,
                 Long.class, actor, conversation);
@@ -188,9 +272,12 @@ public class ChatRepository {
                 Long.class, message, actor, conversation, message).stream().findFirst();
     }
 
+    public record SearchCount(long total, boolean cursorFound) {
+    }
+
     private static final RowMapper<ChatDto.Message> MESSAGE = (row, index) ->
             new ChatDto.Message(row.getLong("message_id"), row.getLong("conversation_id"),
-                    ConversationType.PRIVATE, publicUser(row), instant(row, "sent_at"),
+                    ConversationType.PRIVATE, publicUser(row, ""), instant(row, "sent_at"),
                     row.getString("text_content"));
 
     private static Instant instant(ResultSet row, String column) throws SQLException {
@@ -198,9 +285,10 @@ public class ChatRepository {
         return value == null ? null : value.toInstant();
     }
 
-    private static PublicUser publicUser(ResultSet row) throws SQLException {
-        return row.getObject("deleted_at") == null
-                ? new PublicUser(row.getLong("user_id"), row.getString("username"), row.getString("full_name"))
-                : new PublicUser(row.getLong("user_id"), null, "Người dùng đã bị xóa");
+    private static PublicUser publicUser(ResultSet row, String prefix) throws SQLException {
+        long id = row.getLong(prefix + "user_id");
+        return row.getObject(prefix + "deleted_at") == null
+                ? new PublicUser(id, row.getString(prefix + "username"), row.getString(prefix + "full_name"))
+                : new PublicUser(id, null, "Người dùng đã bị xóa");
     }
 }

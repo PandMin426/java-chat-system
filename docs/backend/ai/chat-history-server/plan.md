@@ -5,8 +5,8 @@
 | Feature name | `chat-history-server` |
 | Created | 08/12/2026 |
 | Owner | Minh |
-| Status | `AWAITING_APPROVAL` |
-| Plan approved by user | NO |
+| Status | `IN_PROGRESS` |
+| Plan approved by user | YES (08/12/2026) |
 
 ## 1. SUMMARY
 
@@ -78,15 +78,19 @@ Reuse M4's `ChatHandler`, `ChatService`, `ChatRepository`, TCP `TestClient` and 
 
 | Criterion | How to verify | Result |
 |---|---|---|
-| Hide and clear affect only the caller | Run `ChatHistoryFlowTest` with two participants, mixed-access batches, empty history and a concurrent send. | NOT RUN |
-| Search and jump share history visibility | Compare search pages and both history directions after hiding and clearing messages. Test literal wildcard characters and invalid cursors. | NOT RUN |
-| Maven regression passes with PostgreSQL | Configure a disposable database initialized from `script/schema.sql` and a free nonzero TCP port. Run `.\mvnw.cmd -B "-Dchat.config=$testConfig" verify`. Confirm both history flow tests ran with zero failures, errors and skips. | NOT RUN |
+| Hide and clear affect only the caller | Run `ChatHistoryFlowTest` with two participants, mixed-access batches, empty history and a concurrent send. | PASS |
+| Search and jump share history visibility | Compare search pages and both history directions after hiding and clearing messages. Test literal wildcard characters and invalid cursors. | PASS |
+| Maven regression passes with PostgreSQL | Configure a disposable database initialized from `script/schema.sql` and a free nonzero TCP port. Run `.\mvnw.cmd -B "-Dchat.config=$testConfig" verify`. Confirm both history flow tests ran with zero failures, errors and skips. | PASS |
 | UserApp K4 history and search scenario passes | Use two UserApps connected to the TCP server. Hide, find, jump and clear on A, then verify B still sees the old messages and both see a new message. | NOT RUN |
 
 ## 10. ITERATION LOG
 
 Initial plan recorded on 08/12/2026.
 
+### Iteration 1 — 08/12/2026
+
+Search uses PostgreSQL 17's `pg_c_utf8` collation for locale-independent Unicode case conversion. This preserves case-insensitive Vietnamese matching when the database default locale is C. The two clear/send race tests hold dependent database rows to force and verify both lock orderings.
+
 ## 11. FINAL RESULT
 
-Implementation and verification pending.
+M6 backend implemented on 08/12/2026. Maven verify passed all 86 tests on PostgreSQL 17.11, including six M6 and five M4 flow cases. The two-client K4 history and search scenario passed over TCP. UserApp verification remains pending. See [feature verification](./chat-history-server.md).

@@ -33,6 +33,18 @@ public final class ChatDto {
                           long unreadCount) {
     }
 
+    public record ClearedHistory(Instant clearedAt, Long clearedThroughMessageId) {
+    }
+
+    public record SearchMatch(Message message, PublicUser peer) {
+    }
+
+    public record SearchResult(List<SearchMatch> items, Long nextBeforeMessageId, long totalMatches) {
+    }
+
+    public record Around(long anchorMessageId, List<Message> items) {
+    }
+
     public record ReadState(long lastReadMessageId, long unreadCount) {
     }
 }
