@@ -246,7 +246,7 @@ public class ChatController {
     private void updateStatus(FriendStatus status) {
         friends = friends.stream()
                 .map(f -> f.userId() == status.userId()
-                        ? new Friend(f.userId(), f.username(), f.fullName(), status.online()) : f)
+                        ? new Friend(f.userId(), f.username(), f.fullName(), status.online(), f.friendsSince()) : f)
                 .toList();
         friendsChanged();
     }
