@@ -671,6 +671,28 @@ Trang
 [08/12/2026 11:05] | SESSION_END | friend-server | PR #16 review fix verified with the stacked backend. K2 through two UserApps awaits TcpServerConnection.
 ```
 
+### [12/12/2026]
+
+```
+[12/12/2026 19:59] | SESSION_START | friend-server | Started the follow-up for Trang's PR review.
+[12/12/2026 19:59] | PLAN_APPROVED | friend-server | Minh approved the review fixes before implementation.
+[12/12/2026 19:59] | PLAN_UPDATED | friend-server | Recorded iteration 2 and its verification in the feature plan.
+```
+
+```
+[12/12/2026 20:03] | CODE_DONE | friend-server | Moved push database checks outside socket locking and filtered pending invitations with locked or deleted peers before paging.
+```
+
+```
+[12/12/2026 20:05] | BUG_FIXED | friend-server | Shortened invitation test usernames to fit the database constraint. The combined run also exposed the in-flight replacement reply ordering fixed on M2.
+```
+
+```
+[12/12/2026 20:07] | VERIFIED | friend-server | Maven verify passed 76 tests on the M3 checkout and 80 on the combined M1-M3 snapshot, with zero failures, errors or skips. All 11 FriendFlowTest cases passed, including invitation visibility and session replacement.
+[12/12/2026 20:07] | COMMIT_REMINDER | friend-server | Prepare a separate fix(friend-server): address push and invitation review commit for PR #16.
+[12/12/2026 20:07] | SESSION_END | friend-server | PR #16 review fixes are verified in the local friend-server checkout.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---

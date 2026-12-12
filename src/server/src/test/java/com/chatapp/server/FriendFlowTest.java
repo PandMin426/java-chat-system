@@ -236,6 +236,37 @@ class FriendFlowTest {
     }
 
     @Test
+    void hidesInvitationsFromLockedOrDeletedPeersBeforeCountingAndPaging() throws Exception {
+        User actor = person("vis_actor", "Invitation owner");
+        User active = person("vis_active", "Active sender");
+        User locked = person("vis_locked", "Locked sender");
+        User deleted = person("vis_deleted", "Deleted recipient");
+        try (TestClient caller = login(actor); TestClient activeSender = login(active);
+             TestClient lockedSender = login(locked)) {
+            long visibleId = invite(activeSender, actor).path("requestId").asLong();
+            long lockedId = invite(lockedSender, actor).path("requestId").asLong();
+            long deletedId = invite(caller, deleted).path("requestId").asLong();
+            jdbc.update("UPDATE users SET account_status = 'LOCKED' WHERE user_id = ?", locked.id());
+            jdbc.update("UPDATE users SET deleted_at = clock_timestamp() WHERE user_id = ?", deleted.id());
+
+            JsonNode inbox = ok(caller.request("GET_FRIEND_REQUESTS", Map.of("direction", "INCOMING", "pageSize", 1)));
+            assertEquals(1, inbox.path("totalItems").asInt());
+            assertEquals(visibleId, inbox.at("/items/0/requestId").asLong());
+            JsonNode outbox = ok(caller.request("GET_FRIEND_REQUESTS", Map.of("direction", "OUTGOING")));
+            assertEquals(0, outbox.path("totalItems").asInt());
+            assertTrue(outbox.path("items").isEmpty());
+            assertError(caller.request("FRIEND_REQUEST_RESPOND", action(lockedId, "ACCEPT")), "CONFLICT");
+            assertEquals(2, rowCount("SELECT COUNT(*) FROM friend_requests WHERE request_id IN (?, ?) AND status = 'PENDING'",
+                    lockedId, deletedId));
+
+            jdbc.update("UPDATE users SET account_status = 'ACTIVE' WHERE user_id = ?", locked.id());
+            JsonNode restored = ok(caller.request("GET_FRIEND_REQUESTS", Map.of("direction", "INCOMING")));
+            assertEquals(2, restored.path("totalItems").asInt());
+            assertEquals(lockedId, restored.at("/items/0/requestId").asLong());
+        }
+    }
+
+    @Test
     void blockIsDirectionalAndKeepsPrivateHistoryAndSharedGroup() throws Exception {
         User a = person("block_a", "M3 Block A");
         User b = person("block_b", "M3 Block B");

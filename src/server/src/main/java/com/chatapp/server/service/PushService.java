@@ -47,25 +47,33 @@ public class PushService {
                     continue;
                 }
                 long recipientId = friend.user().userId();
-                sendCurrent(recipientId, push, () ->
-                        (sessions.currentSession(event.userId()) != null) == event.online()
-                                && (!event.online() || users.isActiveUser(event.userId()))
-                                && friends.areFriends(event.userId(), recipientId));
+                sendCurrent(recipientId, push,
+                        () -> (!event.online() || users.isActiveUser(event.userId()))
+                                && friends.areFriends(event.userId(), recipientId),
+                        () -> (sessions.currentSession(event.userId()) != null) == event.online());
             }
         } catch (DataAccessException unavailable) {
             LOG.warn("Could not resolve presence recipients for user {}", event.userId());
         }
     }
 
-    private void sendCurrent(long recipientId, Push push, BooleanSupplier stillRelevant) {
+    private void sendCurrent(long recipientId, Push push, BooleanSupplier databaseRelevant) {
+        sendCurrent(recipientId, push, databaseRelevant, () -> true);
+    }
+
+    private void sendCurrent(long recipientId, Push push, BooleanSupplier databaseRelevant,
+                             BooleanSupplier presenceCurrent) {
         ClientSession session = sessions.currentSession(recipientId);
         if (session == null) {
             return;
         }
         try {
+            if (!presenceCurrent.getAsBoolean() || !databaseRelevant.getAsBoolean()
+                    || !users.isActiveUser(recipientId)) {
+                return;
+            }
             synchronized (session) {
-                if (sessions.currentSession(recipientId) == session && stillRelevant.getAsBoolean()
-                        && users.isActiveUser(recipientId)) {
+                if (sessions.currentSession(recipientId) == session && presenceCurrent.getAsBoolean()) {
                     session.send(push);
                 }
             }

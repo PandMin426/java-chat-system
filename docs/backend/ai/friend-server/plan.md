@@ -168,6 +168,14 @@ Existing message history continues to use the D11 display identity for soft-dele
 
 **Impact:** Change FriendRepository, FriendService, FriendFlowTest, and protocol documentation. Verify no invitation is persisted for ADMIN and normal USER behavior passes.
 
+## [ITERATION 2 - 12/12]
+
+**Reason for change.** PR #16 reported database checks under the recipient session monitor and pending invitations still visible for locked or deleted peers.
+
+**Approved approach.** Move database reads outside the write monitor. Recheck the current recipient and presence at write time. Filter locked and deleted invitation peers in both directions before counting and paging, while retaining the stored invitation.
+
+**Verification.** Exercise push delivery and both invitation directions, counts, stale acceptance and restoration after unlocking on the combined M2/M3 backend.
+
 ## 11. FINAL RESULT (fill in only when the feature is DONE)
 
 | Field | Value |

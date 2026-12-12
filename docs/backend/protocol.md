@@ -467,7 +467,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `FRIEND_REQUEST_RESPOND`
 
-**Quyền** — UserApp. Người nhận chọn ACCEPT hoặc REJECT. Người gửi chọn CANCEL để hủy lời mời của mình. Chỉ chuyển từ PENDING. Gửi lại cùng kết quả đã ghi trả kết quả đó. Trạng thái không tương thích trả CONFLICT. Lời mời ngoài quyền trả NOT_FOUND.
+**Quyền** — UserApp. Người nhận chọn ACCEPT hoặc REJECT. Người gửi chọn CANCEL để hủy lời mời của mình. Chỉ chuyển từ PENDING. Gửi lại cùng kết quả đã ghi trả kết quả đó. Trạng thái không tương thích hoặc ACCEPT lời mời PENDING từ tài khoản đã khóa hay xóa mềm trả CONFLICT. Lời mời ngoài quyền trả NOT_FOUND.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
 
@@ -516,7 +516,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `GET_FRIEND_REQUESTS`
 
-**Quyền** — UserApp. direction bắt buộc: INCOMING hoặc OUTGOING. Chỉ PENDING của người gọi. q tùy chọn, tìm bên còn lại theo quy tắc GET_FRIENDS. Sắp requestedAt rồi requestId giảm. Bỏ q nếu đọc tổng để hiện badge.
+**Quyền** — UserApp. direction bắt buộc: INCOMING hoặc OUTGOING. Chỉ PENDING của người gọi có bên còn lại đang hoạt động và chưa xóa mềm. Lọc trước khi đếm và phân trang. Lời mời vẫn lưu và hiện lại nếu bên còn lại được mở khóa khi lời mời vẫn PENDING. q tùy chọn, tìm bên còn lại theo quy tắc GET_FRIENDS. Sắp requestedAt rồi requestId giảm. Bỏ q nếu đọc tổng để hiện badge.
 
 **Lỗi** — `VALIDATION`.
 
