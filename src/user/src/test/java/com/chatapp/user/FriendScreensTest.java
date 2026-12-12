@@ -2,6 +2,7 @@ package com.chatapp.user;
 
 import com.chatapp.user.api.FriendApi;
 import com.chatapp.user.api.FriendApi.Friend;
+import com.chatapp.user.api.FriendApi.FriendPage;
 import com.chatapp.user.api.FriendApi.FriendStatus;
 import com.chatapp.user.net.MockServerConnection;
 import javafx.event.ActionEvent;
@@ -157,7 +158,7 @@ class FriendScreensTest {
         AtomicInteger loads = new AtomicInteger();
         mock().handle("GET_FRIENDS", payload -> {
             loads.incrementAndGet();
-            return new Friend[0];
+            return new FriendPage(List.of(), 1, FriendApi.PAGE_SIZE, 0);
         });
 
         mock().push("FRIEND_LIST_CHANGED", null);
