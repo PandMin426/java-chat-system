@@ -36,6 +36,7 @@ import java.util.function.Consumer;
 public final class TcpServerConnection implements ServerConnection {
 
     private static final int CONNECT_TIMEOUT_MS = 5000;
+    private static final System.Logger LOG = System.getLogger(TcpServerConnection.class.getName());
     /** Clients ignore fields they do not know, at every level (protocol.md, framing rules). */
     private static final ObjectMapper MAPPER = JsonMapper.builder()
             .addModule(new JavaTimeModule())
@@ -201,10 +202,20 @@ public final class TcpServerConnection implements ServerConnection {
             }
         }
         // Listeners first, so a caller that sees its request fail already sees the connection as closed.
-        closedListeners.forEach(listener -> listener.accept(cause));
-        IOException failure = new IOException("Connection closed", cause);
-        pending.values().forEach(request -> request.future().completeExceptionally(failure));
-        pending.clear();
+        try {
+            for (Consumer<Throwable> listener : closedListeners) {
+                try {
+                    listener.accept(cause);
+                } catch (RuntimeException e) {
+                    // One faulty listener must not stop the others or leave requests waiting.
+                    LOG.log(System.Logger.Level.WARNING, "onClosed listener failed", e);
+                }
+            }
+        } finally {
+            IOException failure = new IOException("Connection closed", cause);
+            pending.values().forEach(request -> request.future().completeExceptionally(failure));
+            pending.clear();
+        }
     }
 
     private static Thread daemon(Runnable task, String name) {
