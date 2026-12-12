@@ -635,6 +635,111 @@ Trang
 [30/11/2026 20:55] | FILE_MODIFIED | error-field-sync | Claude Doc rev 187->189: section 4 error = {code, message, field?} with the field meaning (PR #10)
 [30/11/2026 20:58] | SESSION_END | error-field-sync | Roadmap and Claude Doc both carry error.field; PR #10 merged as b18fdc7 on the user's go-ahead; this branch rebased on it
 
+### [02/12/2026]
+```
+[02/12/2026 04:09] | SESSION_START | global | Started reviewing the repository rules, tracking, and Minh's outstanding Final Project work.
+[02/12/2026 04:11] | DECISION | global | Created and checked out feature/socket-server at the user's request, then fast-forwarded it to origin/main at 61fd0e2.
+[02/12/2026 04:11] | VERIFIED | global | Compared the updated tracker with Git and source files. Protocol PR 10 is merged, the server module has only placeholders, and the UserApp integration branches still use mock transport.
+[02/12/2026 04:11] | NOTE | global | Tracking lists eight friend commands, while the merged protocol lists nine including GET_BLOCKED. Used the merged command list for the review.
+[02/12/2026 04:11] | SESSION_END | global | Identified the M1 to M4 integration sequence and the remaining backend, validation, and release work from tracking.
+```
+
+```
+[02/12/2026 04:14] | SESSION_START | global | Started drafting the M1 socket-server and M2 auth-server plans and feature descriptions.
+[02/12/2026 04:18] | PLAN_CREATED | socket-server | Created docs/backend/ai/socket-server/plan.md for the TCP server, wire codec, and PostgreSQL startup check.
+[02/12/2026 04:18] | PLAN_CREATED | auth-server | Created docs/backend/ai/auth-server/plan.md for registration, login, logout, session replacement, and demo data.
+[02/12/2026 04:18] | DOC_CREATED | socket-server | Created docs/backend/ai/socket-server/socket-server.md as an implementation-pending feature description.
+[02/12/2026 04:18] | DOC_CREATED | auth-server | Created docs/backend/ai/auth-server/auth-server.md as an implementation-pending feature description.
+[02/12/2026 04:18] | QUESTION | auth-server | Recorded the open BCrypt password byte-limit decision and proposed consistent server and client validation.
+[02/12/2026 04:18] | VERIFIED | socket-server | Checked the plan and description against the templates and resolved all relative links and heading anchors. Runtime checks are pending.
+[02/12/2026 04:18] | VERIFIED | auth-server | Checked the plan and description against the templates and resolved all relative links and heading anchors. Runtime checks are pending.
+[02/12/2026 04:18] | FILE_MODIFIED | global | Updated docs/ai/work-log.md progress to show both plans prepared and both feature descriptions in draft.
+[02/12/2026 04:18] | SESSION_END | global | Delivered the M1 and M2 planning documents for review.
+```
+
+```
+[02/12/2026 04:19] | SESSION_START | global | Started implementing both approved backend plans.
+[02/12/2026 04:19] | PLAN_APPROVED | socket-server | Minh approved the M1 plan.
+[02/12/2026 04:19] | PLAN_APPROVED | auth-server | Minh approved the M2 plan including byte-length validation.
+[02/12/2026 04:19] | CODE_START | socket-server | Started the headless Maven module, protocol codec, and TCP transport.
+[02/12/2026 04:24] | FILE_CREATED | socket-server | Added src/server/pom.xml, application.properties, ServerApp.java, ChatProperties.java, DatabaseConnectionCheck.java, the four TCP transport classes, the six shared protocol classes, config.example.properties, JsonCodecTest.java, and SocketServerTest.java.
+[02/12/2026 04:24] | FILE_MODIFIED | socket-server | Added the reactor module and Spring Boot BOM, made JavaFX optional for common consumers, and ignored local configuration.
+[02/12/2026 04:24] | VERIFIED | socket-server | Maven compiled the common and server modules successfully.
+[02/12/2026 04:24] | CODE_START | auth-server | Started account persistence, BCrypt validation, and authenticated socket lifecycle.
+[02/12/2026 04:33] | FILE_CREATED | auth-server | Added auth DTOs, Passwords, account repositories, AuthService, AuthHandler, SessionRegistry, demo_data.sql, PasswordsTest, TestClient, and AuthFlowTest.
+[02/12/2026 04:33] | FILE_MODIFIED | auth-server | Added jBCrypt in the parent and common POM files, integrated session ownership and closure in ClientSession, and updated protocol.md for the approved byte limit and verified auth commands.
+[02/12/2026 04:33] | PLAN_UPDATED | auth-server | Iteration 1 narrows transport edits to ClientSession and separates Maven verification from the two-UserApp check.
+[02/12/2026 04:33] | NOTE | global | The temporary PostgreSQL binary package lacked createdb and psql. Used JDBC to initialize two disposable PostgreSQL 17.11 databases.
+[02/12/2026 04:33] | CODE_DONE | socket-server | Implemented the headless server module, JDBC startup check, and Java TCP transport.
+[02/12/2026 04:33] | CODE_DONE | auth-server | Implemented registration, login, logout, session replacement, login history, and four demo accounts.
+[02/12/2026 04:33] | VERIFIED | socket-server | Maven and real TCP transport tests passed. The packaged JAR handled correlated frames and refused invalid PostgreSQL startup without taking the port. Git ignore and packaged dependencies passed inspection.
+[02/12/2026 04:33] | VERIFIED | auth-server | Full configured Maven verify passed 65 tests with zero skips, including six PostgreSQL AuthFlowTest cases. Verified all four demo hashes and TCP login/logout for all three seeded users.
+[02/12/2026 04:33] | NOTE | auth-server | The two-UserApp S01/S02 check awaits Trang's real TCP adapter. Backend commands are verified with TestClient.
+[02/12/2026 04:33] | FILE_MODIFIED | global | Updated both plans and feature descriptions with actual implementation and verification results, updated the tracker, and stopped the temporary PostgreSQL cluster.
+[02/12/2026 04:33] | COMMIT_REMINDER | socket-server | Reminded to commit feat(socket-server): add TCP server foundation separately.
+[02/12/2026 04:33] | COMMIT_REMINDER | auth-server | Reminded to commit feat(auth-server): implement socket authentication and session replacement separately.
+[02/12/2026 04:33] | SESSION_END | global | Delivered and verified M1 and M2 backend code. The UserApp integration check and reviewed merge remain pending.
+```
+
+```
+[02/12/2026 04:34] | SESSION_START | global | Started creating two separate commits for the completed socket and authentication work.
+[02/12/2026 04:36] | VERIFIED | socket-server | The isolated staged M1 snapshot passed offline Maven verify with 57 tests and no skips.
+[02/12/2026 04:36] | FILE_MODIFIED | socket-server | Recorded the independently verified M1 snapshot for the TCP foundation commit.
+```
+
+### [08/12/2026]
+
+```
+[08/12/2026 10:59] | SESSION_START | socket-server | Started approved review follow-up on feature/socket-server.
+[08/12/2026 10:59] | PLAN_APPROVED | socket-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | socket-server | Added review follow-up iteration 1 to docs/backend/ai/socket-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | FILE_MODIFIED | socket-server | Capped inbound frames in ClientSession, logged the Dispatcher throwable, and updated README.md and protocol.md.
+[08/12/2026 11:05] | VERIFIED | socket-server | Offline Maven verify passed 59 tests with zero failures, errors, or skips. Both packaged JAR config modes passed with PostgreSQL 17.11. Checked the handler stack trace and generic client error.
+[08/12/2026 11:05] | COMMIT_REMINDER | socket-server | Keep this follow-up separate as feat(socket-server): address TCP transport review.
+[08/12/2026 11:05] | SESSION_END | socket-server | PR #14 review updates are ready for a separate commit on feature/socket-server.
+```
+
+### [12/12/2026]
+
+```
+[12/12/2026 08:57] | SESSION_START | socket-client | Started iteration 1 of socket-client on feature/socket-client: merge main (PR #14) and add TcpServerConnection (task T5).
+[12/12/2026 08:57] | FILE_MODIFIED | socket-client | Merged origin/main into feature/socket-client; resolved src/common/pom.xml by taking main (adds Jackson, keeps optional JavaFX and junit) and the work-log tracker rows by keeping socket-server and auth-server from main and socket-client from this branch. Offline Maven verify passed 70 tests.
+[12/12/2026 08:57] | PLAN_APPROVED | socket-client | User approved on 12/12/2026 ("ok luÃ´n") the proposed step: merge main into PR #17 and build TcpServerConnection with reconnect, {} payload and error.field.
+[12/12/2026 08:57] | PLAN_UPDATED | socket-client | Added [ITERATION 1 - 12/12] to docs/frontend/ai/socket-client/plan.md: lazy TCP connect, reqId matching, typed pushes, ServerException.field, AppSession reopens after server close. Iteration 1.
+[12/12/2026 08:57] | CODE_START | socket-client | Started TcpServerConnection, ServerException.field and AppSession reconnect.
+```
+
+```
+[12/12/2026 09:04] | FILE_CREATED | socket-client | src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java - java.net.Socket client: lazy connect on the writer thread, rising reqId, {} for null payload, reader thread matches answers by reqId, typed pushes from a constructor map, onClosed before pending futures fail.
+[12/12/2026 09:04] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/net/ServerException.java - added field() for error.field and a 3-argument constructor; the 2-argument constructor stays for the mock.
+[12/12/2026 09:04] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/AppSession.java - chat.mock=false now creates a TcpServerConnection on demand from chat.host/chat.port and forgets it when it closes, so the next call reopens; empty PUSH_TYPES map for UI features to fill.
+[12/12/2026 09:04] | FILE_CREATED | socket-client | src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java and src/user/src/test/java/com/chatapp/user/AppSessionTest.java - 8 and 3 tests against a local ServerSocket.
+[12/12/2026 09:04] | BUG_FOUND | socket-client | Compile error: TcpServerConnection implemented offPush, which this branch's ServerConnection does not declare (added later by friend-ui).
+[12/12/2026 09:04] | BUG_FIXED | socket-client | Removed offPush from TcpServerConnection on this branch; recorded in plan.md and socket-client.md that it must be added when merging into friend-ui.
+[12/12/2026 09:04] | DECISION | socket-client | onClosed listeners run before pending futures fail, so a caller reacting to a failed request (for example after LOGOUT) already gets a new connection from AppSession; found while writing AppSessionTest.
+[12/12/2026 09:04] | CODE_DONE | socket-client | Iteration 1 implementation finished.
+[12/12/2026 09:04] | VERIFIED | socket-client | Criteria 1, 6-10: offline Maven verify passed 81 tests with zero failures, errors or skips (TcpServerConnectionTest 8/8, AppSessionTest 3/3). Manual run against Minh's server.jar from feature/profile-server on disposable database chatdb_tcpcheck (schema.sql + demo_data.sql, dropped afterwards): 7/7 checks pass (typed LOGIN profile, VALIDATION field=email, LOGOUT with null payload, reconnect after server close, FORBIDDEN for demo_admin, second LOGIN, server error while logged in). Raw socket check confirmed UTF-8 error messages; garbled text in the Windows console was display only.
+[12/12/2026 09:04] | NOTE | socket-client | UI branches (auth-ui to auth-ui-2) still read the error field from ServerException.getMessage() and use draft records that differ from AuthDto/FriendDto/ChatDto; left unchanged here (task T2, out of scope).
+[12/12/2026 09:04] | DOC_CREATED | socket-client | Updated docs/frontend/ai/socket-client/socket-client.md for iteration 1 (files, socket messages, tests 6-8, technical notes, known issues) and closed plan.md iteration 1 with all criteria PASS.
+[12/12/2026 09:04] | COMMIT_REMINDER | socket-client | Separate commit: feat(socket-client): add TcpServerConnection and reconnect after server close.
+[12/12/2026 09:04] | SESSION_END | socket-client | PR #17 now has main merged and a working TcpServerConnection; next: merge socket-client down the UI stack and do T2.
+[12/12/2026 09:59] | SESSION_START | auth-ui | Started step 1 of the 12/12 session: merging feature/socket-client (PR #17, d33b113) down the UI stack with merge commits, beginning with feature/auth-ui.
+[12/12/2026 09:59] | FILE_MODIFIED | auth-ui | Merged feature/socket-client into feature/auth-ui; docs/ai/work-log.md kept the entries of both sides and the newest tracker rows (socket-server, auth-server, socket-client from PR #17; auth-ui from this branch).
+[12/12/2026 09:59] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - merge conflict: kept currentUser/endSession and MockAuth.install from auth-ui and the TCP connection with forget() from socket-client; FORCE_LOGOUT and onClosed->endSession now attach to every new connection through watch(), called for the mock in open() and for each TcpServerConnection in connection().
+[12/12/2026 09:59] | VERIFIED | auth-ui | Offline Maven verify after the merge passed: 96 tests, 0 failures, 0 errors.
+[12/12/2026 10:01] | FILE_MODIFIED | friend-ui | Merged feature/auth-ui (now containing feature/socket-client) into feature/friend-ui; docs/ai/work-log.md merged without conflict, tracker rows checked.
+[12/12/2026 10:01] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - merge conflict: MockFriends.install added next to MockAuth.install in the mock branch of open(); PUSH_TYPES now maps FRIEND_STATUS to FriendApi.FriendStatus for TcpServerConnection.
+[12/12/2026 10:01] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java - implements offPush, which ServerConnection declares on this branch (planned in socket-client iteration 1).
+[12/12/2026 10:01] | FILE_MODIFIED | friend-ui | src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java - added offPushStopsOnlyThatListener.
+[12/12/2026 10:01] | VERIFIED | friend-ui | Offline Maven verify after the merge passed: 118 tests, 0 failures, 0 errors.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -656,8 +761,9 @@ Trang
 | project-setup | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ui-user-screens | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ui-admin-screens | ✅ | ✅ | ✅ | ✅ | ⬜ |
-| socket-server | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| socket-client | ✅ | 🔄 | ✅ | ✅ | ✅ |
+| socket-server | ✅ | ✅ | ✅ | ✅ | ✅ |
+| auth-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| socket-client | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth (→ tách thành auth-server / auth-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | friend-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
