@@ -615,6 +615,45 @@ Trang
 [30/11/2026 16:12] | FILE_MODIFIED | chat-1-1-ui | docs/frontend/ai/chat-1-1-ui/chat-1-1-ui.md - known issues renumbered to the updated PR #10 review; 'Đã gửi / Đã nhận' explained by the agreed doc (SD6, D24); no code change needed (chat screen already follows SD6)
 [30/11/2026 16:12] | SESSION_END | global | PR #10 review aligned with the agreed doc; points 1, 6 and 7 (admin path, response shape, RESET_PASSWORD) need a team decision with Minh
 
+[30/11/2026 17:19] | SESSION_START | auth-ui | Start auth-ui round 2 (roadmap 30/11): S09 Hồ sơ first, then banner D9, on new branch feature/auth-ui-2 created from feature/chat-1-1-ui
+[30/11/2026 17:19] | DECISION | auth-ui | Round 2 stays in docs/frontend/ai/auth-ui (roadmap lists auth-ui for 27/11, 30/11, 02/12); branch feature/auth-ui-2 stacked on chat-1-1-ui because friend-ui and chat-1-1-ui already changed AppSession, MainController and AuthApiTest
+[30/11/2026 17:19] | PLAN_UPDATED | auth-ui | ITERATION 2 - round 2 plan (S09 + D9): profile records after the draft protocol (LOGIN/UPDATE_PROFILE return {profile}), MockAuth UPDATE_PROFILE/CHANGE_PASSWORD and reset_demo, ProfileController, banner; status AWAITING_APPROVAL
+[30/11/2026 17:19] | QUESTION | auth-ui | Asked user: build the whole S09 (show, edit, change password) as in the roadmap, or only show the profile this round; assumptions 7-12 (profile wrapper, send all fields, CHANGE_PASSWORD error messages, local flag reset, banner text after Q7, mock data) to confirm
+
+[30/11/2026 17:39] | QUESTION | auth-ui | User answers: assumption 7 confirmed (follow the current draft protocol); question 13 resolved (build the whole S09); user asked for explanations of assumption 9 (CHANGE_PASSWORD errors) and 11 (banner text) before coding; coding still on hold
+
+[30/11/2026 17:42] | DECISION | auth-ui | User confirmed assumption 9 (CHANGE_PASSWORD errors: VALIDATION + error.field currentPassword / newPassword, mock keeps the field in the message like register) and assumption 11 (shared banner text 'Mật khẩu của bạn vừa được đặt lại. Hãy đổi mật khẩu mới.')
+[30/11/2026 17:42] | DECISION | global | Posted a new PR #10 comment for Minh (issuecomment-7275964550): CHANGE_PASSWORD errors use error.field (point 3), not UNAUTHENTICATED; protocol.md itself not edited
+
+[30/11/2026 20:09] | PLAN_APPROVED | auth-ui | User approved round 2 (ITERATION 2): whole S09 first, then banner D9; assumptions 8, 10, 12 confirmed with the approval
+[30/11/2026 20:09] | CODE_START | auth-ui | Step R2-1: AuthApi profile records, MockAuth UPDATE_PROFILE / CHANGE_PASSWORD / reset_demo, AuthRules.samePasswordError
+
+[30/11/2026 20:10] | FILE_MODIFIED | auth-ui | api/AuthApi.java (Profile, ProfileResult replaces LoginResult, UpdateProfileRequest, ChangePasswordRequest, updateProfile, changePassword), api/AuthRules.java (samePasswordError), net/MockAuth.java (profile fields, logged-in account, UPDATE_PROFILE, CHANGE_PASSWORD, reset_demo), AppSession.java (current user is a Profile), controller/LoginController.java (stores result.profile())
+[30/11/2026 20:10] | FILE_MODIFIED | auth-ui | src/user/src/test/java/com/chatapp/user/AuthApiTest.java (ProfileResult, 5 new cases), api/AuthRulesTest.java (samePasswordError)
+[30/11/2026 20:10] | VERIFIED | auth-ui | Step R2-1: AuthApiTest 15/15, AuthRulesTest 6/6
+[30/11/2026 20:10] | CODE_START | auth-ui | Step R2-2: S09 ProfileView.fxml + ProfileController
+
+[30/11/2026 20:18] | FILE_MODIFIED | auth-ui | controller/ProfileController.java (real S09: fill from session, save, undo, change password), view/ProfileView.fxml (ids, error labels, notes, sample values removed)
+[30/11/2026 20:18] | FILE_CREATED | auth-ui | src/user/src/test/java/com/chatapp/user/ProfileScreenTest.java (9 tests on the real S09)
+[30/11/2026 20:18] | BUG_FOUND | auth-ui | ProfileScreenTest expected avatar 'AN' but got 'NA': ChatViews.initials uses the first and last word (friend-ui rule); the test expectation was wrong, fixed to 'NA'
+[30/11/2026 20:18] | BUG_FOUND | auth-ui | Probe screenshot: after 'Đã lưu thay đổi.' appeared the S09 fields were squeezed; TabPane prefHeight stayed 431 while the tab content needed 441
+[30/11/2026 20:18] | BUG_FIXED | auth-ui | ProfileController calls tabs.requestLayout() when it shows or hides a message; TabPane grows to 483 and the fields keep their height
+[30/11/2026 20:18] | VERIFIED | auth-ui | Step R2-2: ./mvnw -q -o clean verify exit 0 (ProfileScreenTest 9/9, AuthApiTest 15/15, AuthRulesTest 6/6, all other user/common/admin tests pass); probe screenshots of S09 (filled, errors, email taken, saved, password errors, wrong current, changed) look right; probe deleted, not committed
+[30/11/2026 20:18] | FILE_MODIFIED | auth-ui | docs/frontend/ai/auth-ui/auth-ui.md (round 2 S09 sections), plan.md (criteria R2-1, R2-2 PASS)
+[30/11/2026 20:18] | COMMIT_REMINDER | auth-ui | Asked user to commit S09 before the banner: feat(auth-ui): wire profile screen S09 to UPDATE_PROFILE and CHANGE_PASSWORD on the mock server
+
+[30/11/2026 20:20] | CODE_START | auth-ui | Step R2-3: banner D9 (MainView.fxml, MainController, Navigator.refreshPasswordReminder, ProfileController.selectPasswordTab); S09 committed by user as 3905288 and pushed to origin/feature/auth-ui-2
+
+[30/11/2026 20:23] | FILE_MODIFIED | auth-ui | view/MainView.fxml (banner text for email and admin reset, link #onChangePassword), controller/MainController.java (initialize/refreshPasswordReminder, onChangePassword opens S09 on the password tab), Navigator.java (refreshPasswordReminder), controller/ProfileController.java (selectPasswordTab, refresh banner after a change)
+[30/11/2026 20:23] | FILE_MODIFIED | auth-ui | src/user/src/test/java/com/chatapp/user/ProfileScreenTest.java - 3 banner tests (12 total)
+[30/11/2026 20:23] | PLAN_UPDATED | auth-ui | ITERATION 3 - banner link handled by MainController.onChangePassword() instead of Navigator.showPasswordChange(), because the link is in MainView.fxml; behaviour unchanged
+[30/11/2026 20:23] | VERIFIED | auth-ui | Step R2-3: ./mvnw -q -o clean verify exit 0 (ProfileScreenTest 12/12, all other user/common/admin tests pass); mutation check: without Navigator.refreshPasswordReminder() the banner test fails, code restored (criteria R2-3, R2-4 PASS)
+[30/11/2026 20:23] | VERIFIED | auth-ui | Probe screenshots of the banner (S04 as reset_demo, password tab after the link, bar gone after the change) look right; probe deleted, not committed (criterion R2-5 PASS)
+[30/11/2026 20:23] | CODE_DONE | auth-ui | Round 2 finished on the mock: S09 and banner D9
+[30/11/2026 20:23] | DOC_CREATED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md for the banner; plan.md status DONE for round 2
+[30/11/2026 20:23] | COMMIT_REMINDER | auth-ui | Asked user to commit the banner separately: feat(auth-ui): show the D9 password reminder banner and open S09 on the password tab
+[30/11/2026 20:23] | SESSION_END | auth-ui | auth-ui round 2 done on feature/auth-ui-2 (stacked on chat-1-1-ui): S09 committed as 3905288, banner waiting for the user's commit; Minh to answer the CHANGE_PASSWORD error fields on PR #10; next round: S03 (02/12)
+
 ### [30/11/2026]
 [30/11/2026 16:21] | SESSION_START | use-case-sync | Align docs/ai/requirements-analysis/use-case-specification.md with the agreed analysis doc (D1-D43, SD1-SD12) on branch docs/use-case-sync from main 04d7655
 [30/11/2026 16:24] | DECISION | use-case-sync | Given by user: AdminApp uses JDBC (D1); lock/delete user = AdminApp writes DB then sends ADMIN_KICK {userId, adminToken} to ChatServer and waits for ACK (D12, SD12); only ADMIN_KICK goes over the socket
@@ -779,6 +818,9 @@ Trang
 [12/12/2026 10:01] | FILE_MODIFIED | chat-1-1-ui | Merged feature/friend-ui (now containing feature/auth-ui and feature/socket-client) into feature/chat-1-1-ui; docs/ai/work-log.md merged without conflict, tracker rows checked.
 [12/12/2026 10:01] | FILE_MODIFIED | chat-1-1-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - merge conflict: the mock branch of open() installs MockChat.install(mock, MockFriends.install(mock)); PUSH_TYPES adds MESSAGE_NEW -> ChatApi.MessageNew.
 [12/12/2026 10:01] | VERIFIED | chat-1-1-ui | Offline Maven verify after the merge passed: 146 tests, 0 failures, 0 errors.
+[12/12/2026 10:02] | FILE_MODIFIED | auth-ui | Merged feature/chat-1-1-ui (now containing friend-ui, auth-ui and socket-client) into feature/auth-ui-2; docs/ai/work-log.md merged without conflict, tracker rows checked.
+[12/12/2026 10:02] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - import conflict only: kept AuthApi.Profile (currentUser type on this branch) and added the ChatApi/FriendApi imports used by PUSH_TYPES.
+[12/12/2026 10:02] | VERIFIED | auth-ui | Offline Maven verify on feature/auth-ui-2 after the merge passed: 164 tests, 0 failures, 0 errors.
 [12/12/2026 10:09] | PLAN_APPROVED | auth-ui | User's 12/12 session instructions (step 2) spell out the iteration-4 changes: error.field in RegisterController, MockAuth errors with field, FORBIDDEN text, logout without the lost-connection notice, keep client records while PRs #15/#25 are open.
 [12/12/2026 10:09] | PLAN_UPDATED | auth-ui | Added [ITERATION 4 - 12/12] to docs/frontend/ai/auth-ui/plan.md (numbered after iterations 2-3 on feature/auth-ui-2): real-server LOGIN shape, error.field, FORBIDDEN; criteria 5-6.
 [12/12/2026 10:09] | BUG_FOUND | auth-ui | protocol.md on feature/profile-server: LOGIN answers {profile:{...}}, but AuthApi.login on this branch read a flat LoginResult, so every field would be empty with the real server.
@@ -798,6 +840,21 @@ Trang
 [12/12/2026 10:09] | COMMIT_REMINDER | auth-ui | Separate commit: feat(auth-ui): read LOGIN profile and error.field from the real server.
 [12/12/2026 10:10] | FILE_MODIFIED | friend-ui | Merged feature/auth-ui iteration 4 (050c086) into feature/friend-ui; work-log conflict resolved by keeping the entries of both sides in time order; offline Maven verify passed, 118 tests, 0 failures.
 [12/12/2026 10:11] | FILE_MODIFIED | chat-1-1-ui | Merged feature/friend-ui (with feature/auth-ui iteration 4) into feature/chat-1-1-ui; work-log conflict resolved by keeping both sides in time order; offline Maven verify passed, 146 tests, 0 failures.
+[12/12/2026 10:13] | FILE_MODIFIED | auth-ui | Merged feature/chat-1-1-ui (carrying feature/auth-ui iteration 4) into feature/auth-ui-2. Conflicts: MockAuth.java and AuthApiTest.java kept this branch's round-2 code with the iteration-4 Vietnamese messages and error.field for LOGIN/REGISTER plus the FORBIDDEN text test; AuthApi.java dropped the duplicate ProfileResult(LoginResult) because this branch's ProfileResult(Profile) replaces it; plan.md kept iterations 1-3 and added iteration 4; auth-ui.md merged both rounds; work-log kept both sides in time order. Offline Maven verify passed, 164 tests, 0 failures.
+[12/12/2026 10:14] | PLAN_APPROVED | auth-ui | User's 12/12 session instructions (step 2, S09 part on #21) set the iteration-5 behaviour: field() for UPDATE_PROFILE and CHANGE_PASSWORD errors, return to S01 with 'Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới.' and no lost-connection notice, mock keeps its connection.
+[12/12/2026 10:14] | PLAN_UPDATED | auth-ui | Added [ITERATION 5 - 12/12] to docs/frontend/ai/auth-ui/plan.md: S09 on the real server (error.field, birthDate/gender error labels, password change ends the session); criteria 7-8; assumption 10 retired.
+[12/12/2026 10:14] | CODE_START | auth-ui | Iteration 5 on feature/auth-ui-2.
+[12/12/2026 10:18] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/controller/ProfileController.java - save errors by error.field (CONFLICT email; VALIDATION fullName/email/birthDate/gender with the server message), password errors by field(); a successful CHANGE_PASSWORD clears the user in the completion callback and opens S01 with 'Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới.'; passwordNotice and the local flag update removed.
+[12/12/2026 10:18] | FILE_MODIFIED | auth-ui | src/user/src/main/resources/com/chatapp/user/view/ProfileView.fxml - birthDateError and genderError labels; passwordNotice removed.
+[12/12/2026 10:18] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/Navigator.java - removed refreshPasswordReminder(), orphaned by the ProfileController change (Rule 11); MainController.refreshPasswordReminder() kept, used by initialize().
+[12/12/2026 10:18] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/net/MockAuth.java - UPDATE_PROFILE and CHANGE_PASSWORD errors carry a Vietnamese message and field like the server; the mock keeps its connection after a password change.
+[12/12/2026 10:18] | FILE_MODIFIED | auth-ui | src/user/src/test/java/com/chatapp/user/AuthApiTest.java and ProfileScreenTest.java - assert field(); return to S01 after a change; VALIDATION birthDate from a stubbed handler shown under its field; banner gone after logging in with the new password (2 old tests about the S09 note and the local flag replaced).
+[12/12/2026 10:18] | CODE_DONE | auth-ui | Iteration 5 implementation finished.
+[12/12/2026 10:18] | VERIFIED | auth-ui | Criterion 7: offline Maven verify on feature/auth-ui-2 passed, 164 tests, 0 failures, 0 errors.
+[12/12/2026 10:18] | VERIFIED | auth-ui | Criterion 8 (K1 S09) PASS 10/10 against feature/profile-server on chatdb_k1: profile shown, save, taken email and a server-rejected email (no-break space, VALIDATION email) under the email field, wrong current password under its field, password change back to S01 with the notice and no lost-connection notice, old password rejected, new one accepted. K1 S01/S02 driver rerun on this branch: 12/12. No error in the server log.
+[12/12/2026 10:18] | NOTE | auth-ui | Client AuthRules email pattern uses ASCII \s while the server uses UNICODE_CHARACTER_CLASS; harmless (the server re-checks) and not changed.
+[12/12/2026 10:18] | DOC_CREATED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md for iteration 5 (S09 files, protocol rows, notes, test rows 13-14, known issues).
+[12/12/2026 10:18] | COMMIT_REMINDER | auth-ui | Separate commit: feat(auth-ui): run S09 on the real server and return to S01 after a password change.
 [12/12/2026 10:20] | SESSION_START | friend-ui | Started step 3 of the 12/12 session: FriendApi against the real server (K2) on feature/friend-ui (PR #19).
 [12/12/2026 10:20] | PLAN_APPROVED | friend-ui | User's 12/12 session instructions (step 3) list every client/server difference to fix (pages, q, direction, recipientUserId, requestId/action, CANCEL via RESPOND, blockedByMe, friendsSince/blockedAt).
 [12/12/2026 10:20] | PLAN_UPDATED | friend-ui | Added [ITERATION 2 - 12/12] to docs/frontend/ai/friend-ui/plan.md: FriendApi follows FriendDto and protocol.md on feature/chat-1-1-server; criteria 6-7.
@@ -816,6 +873,7 @@ Trang
 [12/12/2026 10:27] | DOC_CREATED | friend-ui | Updated docs/frontend/ai/friend-ui/friend-ui.md for iteration 2 (files, protocol table, K2 rows, known issues).
 [12/12/2026 10:27] | COMMIT_REMINDER | friend-ui | Separate commit: feat(friend-ui): follow the real friend protocol (pages, request ids, blockedByMe).
 [12/12/2026 10:29] | FILE_MODIFIED | chat-1-1-ui | Merged feature/friend-ui iteration 2 (be60ec0) into feature/chat-1-1-ui. MockFriends.java conflict: kept this branch's instance state shared with MockChat (user, idOf, findable, blockedByMe, blockedMe) with friend-ui's protocol handlers (pages, request ids, blockedByMe, CANCEL through RESPOND); blocked is now a map with blockedAt. ChatController.java: the FRIEND_STATUS update keeps friendsSince (new Friend field). Offline Maven verify passed, 149 tests, 0 failures.
+[12/12/2026 10:30] | FILE_MODIFIED | auth-ui | Merged feature/chat-1-1-ui (with friend-ui iteration 2) into feature/auth-ui-2; only the work-log conflicted (both sides kept in time order). Offline Maven verify passed, 167 tests, 0 failures.
 [12/12/2026 10:31] | SESSION_START | chat-1-1-ui | Started step 4 of the 12/12 session: ChatApi against the real server (K3) on feature/chat-1-1-ui (PR #20).
 [12/12/2026 10:31] | PLAN_APPROVED | chat-1-1-ui | User's 12/12 session instructions (step 4) list the changes: Conversation with peerIsFriend/peerOnline and without canSend/groupName/memberCount, nextAfterMessageId and afterMessageId, catch-up after reconnect, no automatic re-send after a time-out, more than 50 conversations.
 [12/12/2026 10:31] | PLAN_UPDATED | chat-1-1-ui | Added [ITERATION 2 - 12/12] to docs/frontend/ai/chat-1-1-ui/plan.md: ChatApi follows ChatDto and protocol.md on feature/chat-1-1-server; criteria 8-9.
@@ -833,6 +891,8 @@ Trang
 [12/12/2026 14:37] | VERIFIED | chat-1-1-ui | Criterion 8: offline Maven verify rerun at 14:37 passed, 152 tests, 0 failures, 0 errors (ChatApiTest 10, ChatScreenTest 17).
 [12/12/2026 14:37] | DOC_CREATED | chat-1-1-ui | Updated docs/frontend/ai/chat-1-1-ui/chat-1-1-ui.md for iteration 2 (files, protocol table, real-server prerequisites, K3 test rows 8-9, known issues).
 [12/12/2026 14:37] | COMMIT_REMINDER | chat-1-1-ui | Separate commit: feat(chat-1-1-ui): follow the real chat protocol and never re-send an unconfirmed message.
+[12/12/2026 14:39] | FILE_MODIFIED | auth-ui | Merged feature/chat-1-1-ui iteration 2 (8b449ab) into feature/auth-ui-2; only the work-log conflicted (both sides kept in time order). Offline Maven verify passed, 170 tests, 0 failures, 0 errors.
+[12/12/2026 14:39] | SESSION_END | chat-1-1-ui | Steps 1-4 of the 12/12 session done: #17 merged down the stack, K1 (auth + S09) 12/12 and 10/10, K2 (friends) 16/16, K3 (1-1 chat) 10/10 against Minh's server branches; all five UserApp branches pushed. Test server stopped; DB chatdb_k1 kept until the user decides.
 ```
 
 <!-- APPEND NEW ENTRIES -->

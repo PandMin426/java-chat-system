@@ -3,11 +3,13 @@ package com.chatapp.user.controller;
 import com.chatapp.user.AppSession;
 import com.chatapp.user.Navigator;
 import com.chatapp.user.api.AuthApi;
+import com.chatapp.user.api.AuthApi.Profile;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 
 /** Main window shell: the icon rail switches the view shown in the center. */
 public class MainController {
@@ -22,6 +24,21 @@ public class MainController {
     private ToggleButton searchButton;
     @FXML
     private ToggleButton profileButton;
+    @FXML
+    private HBox passwordReminder;
+
+    @FXML
+    private void initialize() {
+        refreshPasswordReminder();
+    }
+
+    /** D9: the bar on top is shown only while the logged-in account must change its password. */
+    public void refreshPasswordReminder() {
+        Profile user = AppSession.currentUser();
+        boolean show = user != null && user.mustChangePassword();
+        passwordReminder.setVisible(show);
+        passwordReminder.setManaged(show);
+    }
 
     /** Shows {@code view} (an FXML name in the view folder) and highlights its rail button. */
     public void setContent(String view) {
@@ -42,6 +59,16 @@ public class MainController {
         ((ChatController) loader.getController()).openPeer(peerUserId);
         root.setCenter(view);
         chatsButton.setSelected(true);
+    }
+
+    /** D9 link: S09 opened on the Đổi mật khẩu tab (UC-06). */
+    @FXML
+    private void onChangePassword() {
+        FXMLLoader loader = Navigator.loader("ProfileView");
+        Parent view = Navigator.load(loader);
+        ((ProfileController) loader.getController()).selectPasswordTab();
+        root.setCenter(view);
+        profileButton.setSelected(true);
     }
 
     @FXML

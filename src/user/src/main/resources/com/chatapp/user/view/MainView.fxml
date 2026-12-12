@@ -20,12 +20,13 @@
     <fx:define>
         <ToggleGroup fx:id="railGroup"/>
     </fx:define>
-    <!-- D9: hidden until V2 sees a login with a password sent by "Quên mật khẩu" -->
+    <!-- D9: shown by MainController while the account must change its password (after "Quên mật khẩu" or an admin
+         reset, Q7); no close button, it goes away after a successful password change in S09 -->
     <top>
         <HBox fx:id="passwordReminder" styleClass="note,warn" spacing="8" alignment="CENTER_LEFT"
               visible="false" managed="false">
-            <Label text="Bạn đang dùng mật khẩu do hệ thống gửi qua email. Hãy đổi mật khẩu mới."/>
-            <Hyperlink text="Đổi mật khẩu" styleClass="small" onAction="#onProfile"/>
+            <Label text="Mật khẩu của bạn vừa được đặt lại. Hãy đổi mật khẩu mới."/>
+            <Hyperlink text="Đổi mật khẩu" styleClass="small" onAction="#onChangePassword"/>
         </HBox>
     </top>
     <left>

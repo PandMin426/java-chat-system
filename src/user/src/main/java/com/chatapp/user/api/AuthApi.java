@@ -2,30 +2,40 @@ package com.chatapp.user.api;
 
 import com.chatapp.user.AppSession;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Account commands for S01, S02 and logout (UC-01..03). Screens call only this class.
+ * Account commands for S01, S02, S09 and logout (UC-01..03, UC-05, UC-06). Screens call only this class.
  * The records below stand in for Minh's {@code AuthDto} until it exists in {@code common}; when it does,
- * only this class and {@code MockAuth} change.
+ * only this class and {@code MockAuth} change. Names follow the draft {@code protocol.md} (PR #10).
  */
 public final class AuthApi {
 
     public record LoginRequest(String username, String password) {
     }
 
-    public record LoginResult(long userId, String username, String fullName, String email,
-                              boolean mustChangePassword) {
+    /** The logged-in user's own profile; {@code address}, {@code birthDate} and {@code gender} may be {@code null}. */
+    public record Profile(long userId, String username, String fullName, String email, String address,
+                          LocalDate birthDate, String gender, Instant createdAt, boolean mustChangePassword) {
     }
 
-    /** Answer of {@code LOGIN}: {@code {profile}}; profile fields not in {@link LoginResult} are ignored. */
-    public record ProfileResult(LoginResult profile) {
+    /** Answer of {@code LOGIN} and {@code UPDATE_PROFILE}: {@code {profile}}. */
+    public record ProfileResult(Profile profile) {
     }
 
     /** {@code birthDate}, {@code gender} and {@code address} are optional ({@code null}). */
     public record RegisterRequest(String username, String fullName, String email, String password,
                                   LocalDate birthDate, String gender, String address) {
+    }
+
+    /** All editable fields are sent; {@code null} clears {@code address}, {@code birthDate} or {@code gender}. */
+    public record UpdateProfileRequest(String fullName, String email, String address, LocalDate birthDate,
+                                       String gender) {
+    }
+
+    public record ChangePasswordRequest(String currentPassword, String newPassword) {
     }
 
     private AuthApi() {
@@ -41,5 +51,14 @@ public final class AuthApi {
 
     public static CompletableFuture<Void> logout() {
         return AppSession.connection().send("LOGOUT", null, Void.class);
+    }
+
+    public static CompletableFuture<ProfileResult> updateProfile(UpdateProfileRequest request) {
+        return AppSession.connection().send("UPDATE_PROFILE", request, ProfileResult.class);
+    }
+
+    /** Errors: {@code VALIDATION} naming {@code currentPassword} or {@code newPassword} (PR #10 point 3). */
+    public static CompletableFuture<Void> changePassword(ChangePasswordRequest request) {
+        return AppSession.connection().send("CHANGE_PASSWORD", request, Void.class);
     }
 }
