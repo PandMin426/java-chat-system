@@ -233,6 +233,10 @@ public final class MockFriends {
         return blocked.containsKey(id);
     }
 
+    boolean friend(long id) {
+        return friends.contains(id);
+    }
+
     boolean blockedMe(long id) {
         return id == blockedMe;
     }

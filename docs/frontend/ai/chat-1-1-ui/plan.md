@@ -5,8 +5,8 @@
 | Feature name | `chat-1-1-ui` |
 | Created | 30/11/2026 |
 | Owner(s) | Trang (TM2) |
-| Status | `DONE` |
-| Plan approved by user | YES (30/11/2026) |
+| Status | `DONE` (iteration 2, real server, 12/12) |
+| Plan approved by user | YES (30/11/2026); iteration 2 YES (12/12/2026) |
 
 ---
 
@@ -194,6 +194,26 @@ All rows of type QUESTION MUST have Status `RESOLVED` before coding starts.
 **New approach:** `AuthApiTest` uses `ProfileView` (no server call) as its placeholder; the test only needs a screen that is not S01. The scroll position after loading older messages is checked on the probe screenshots (criterion 6); `ChatScreenTest` checks that scrolling to the top loads the 10 older messages. Mock detail: Trần Thị Bích has the 6 V1 messages + 54 older ones (60 in total).
 **Impact:** section 6 gets `src/user/src/test/java/com/chatapp/user/AuthApiTest.java` (MODIFY, placeholder view); criterion 3 and 6 wording; no new library.
 
+## [ITERATION 2 - 12/12]
+**Reason for change:** Minh's `chat-1-1-server` (PR #24) runs, and `socket-client` iteration 1 gives UserApp a real TCP connection, so S04 must work against the real server (check K3). `docs/backend/protocol.md` and `ChatDto` on `feature/chat-1-1-server` differ from this branch:
+- a PRIVATE `Conversation` has `peerIsFriend` and `peerOnline` (`null` when not a friend) and no `canSend`, `groupName`, `memberCount`; the server returns no GROUP conversation yet (M8 is not built);
+- `History` has `nextAfterMessageId`; `LOAD_HISTORY` takes `afterMessageId` (no mark or `beforeMessageId` → `messageId` descending, `afterMessageId` → ascending; both marks → `VALIDATION`);
+- "Khi mất phản hồi": after a lost connection or a time-out the client keeps the message as unconfirmed, never re-sends it by itself, reads the missed messages with `LOAD_HISTORY` first, and shows "Thử lại" only when it knows the message was not saved;
+- `GET_CONVERSATIONS` is paged (pageSize ≤ 50); more than 50 conversations need the next pages.
+**Old approach:** `Conversation` with `canSend`, `groupName`, `memberCount`; the mock listed two sample groups; `History(items, nextBeforeMessageId, unreadCount)`; only page 1 of conversations; any failed send got "Gửi lỗi — Thử lại"; `SEND_MESSAGE` had no time limit.
+**New approach:**
+1. `ChatApi`: `Conversation(conversationId, conversationType, peer, createdAt, lastMessageId, lastMessageAt, privatePreviewText, unreadCount, peerIsFriend, peerOnline, blockedByMe, canReportSpam)` as in `ChatDto` (client copy; PR #24 is not merged into `main`, so `ChatDto` is not copied). `History(+nextAfterMessageId)`; `HistoryRequest(conversationId, beforeMessageId, afterMessageId, limit)`; `history(id, before)` stays for "newest" and "older", new `historyAfter(id, after)`. `conversations()` loads every page. `send` fails with a `TimeoutException` after `SEND_TIMEOUT_SECONDS` (10 s) without an answer.
+2. `ChatController`: GROUP rows are left out of the 1-1 list (none come from the server yet; the group feature will show them), so the group branches of the list row and the click handler go. A failed send is split: a server answer (`ServerException`, e.g. `VALIDATION`) means not saved → "Gửi lỗi — Thử lại" as before; no answer (time-out, lost connection) → the line "Chưa xác nhận — kiểm tra tin ở trên trước khi gửi lại" with no Thử lại, and the screen reads the missed messages with `LOAD_HISTORY afterMessageId` = newest shown id, following `nextAfterMessageId` until it is `null`, then marks read. If that reading shows the message was saved, the user sees it there.
+3. Reconnect: in this app a dropped connection ends the session (`AppSession.endSession` → S01) and the chat screen built after the next login reads the newest page, so missed messages and unread counts come from the server. The `afterMessageId` catch-up of step 2 is the one used while the screen stays open (assumption, raised with the user in the report).
+4. `MockChat`: no sample groups; answers in the new shapes (`peerIsFriend`, `peerOnline`, `nextAfterMessageId`, `afterMessageId` ascending, both marks → `VALIDATION`, paged `GET_CONVERSATIONS`); errors with a Vietnamese message.
+5. Tests: `ChatApiTest` and `ChatScreenTest` follow; new cases: `afterMessageId` ascending with `nextAfterMessageId`, both marks refused, every conversation page loaded, a send without answer shows the unconfirmed line (no Thử lại) and the catch-up brings the saved message.
+**Impact:** files: `ChatApi.java`, `MockChat.java`, `ChatController.java`, `ChatApiTest.java`, `ChatScreenTest.java`, this plan, `chat-1-1-ui.md`, `docs/ai/work-log.md`. No new dependency; no WebSocket (Rule 8). Merged down to `auth-ui-2` afterwards.
+
+| # | Criterion (iteration 2) | How to verify | Result |
+|---|---|---|---|
+| 8 | Mock + API in the new shapes; unconfirmed send without Thử lại and catch-up by `afterMessageId`; whole build green | `./mvnw -q -o -B verify` exits 0 (`ChatApiTest`, `ChatScreenTest`) | PASS (152 tests) |
+| 9 | K3 on the real server with `demo_an` (real S04) and `demo_binh` (second connection): messages both ways in real time; `demo_an` offline while `demo_binh` sends, then logs in and sees the messages with the right unread count; opening the chat (`MARK_READ`) brings the badge to 0; after a block, sending gets `BLOCKED` ("Không thể gửi tin nhắn tới người này") | Real screens driven by a temporary driver, `chat.mock=false`, `feature/chat-1-1-server` | PASS (10/10 checks, run twice) |
+
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
 ---
@@ -204,7 +224,7 @@ All rows of type QUESTION MUST have Status `RESOLVED` before coding starts.
 |---|---|
 | Completion date | 30/11/2026 |
 | Commit message to use | `feat(chat-1-1-ui): wire 1-1 chat screen to ChatApi on the mock server` |
-| Notes | Done on the mock: list, strip, open from list / S06 / S07 / strip, history + scroll-up, send (Enter, 2000 check, blocked, failed + Thử lại), mark read, `MESSAGE_NEW`, block / unblock / unfriend in the chat. Not done: real server and K1–K3 (criterion 7), "Đã gửi / Đã nhận", round 2 features, rail badge (NOTE). |
+| Notes | Done on the mock: list, strip, open from list / S06 / S07 / strip, history + scroll-up, send (Enter, 2000 check, blocked, failed + Thử lại), mark read, `MESSAGE_NEW`, block / unblock / unfriend in the chat. Not done: real server and K1–K3 (criterion 7), "Đã gửi / Đã nhận", round 2 features, rail badge (NOTE). Iteration 2 (12/12): protocol shapes, unconfirmed sends and `afterMessageId` catch-up; K3 passed on the real server (`feature/chat-1-1-server`); commit `feat(chat-1-1-ui): follow the real chat protocol and never re-send an unconfirmed message`. |
 
 Do NOT write a commit hash here. This file is part of the commit itself, so the hash does not exist yet when the file is written.
 

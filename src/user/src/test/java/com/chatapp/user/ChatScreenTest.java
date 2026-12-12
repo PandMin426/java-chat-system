@@ -4,6 +4,8 @@ import com.chatapp.user.api.ChatApi;
 import com.chatapp.user.api.ChatApi.ChatMessage;
 import com.chatapp.user.api.ChatApi.Conversation;
 import com.chatapp.user.api.ChatApi.ConversationPage;
+import com.chatapp.user.api.ChatApi.History;
+import com.chatapp.user.api.ChatApi.HistoryRequest;
 import com.chatapp.user.api.ChatApi.MessageNew;
 import com.chatapp.user.api.ChatApi.PublicUser;
 import com.chatapp.user.api.ChatApi.SendRequest;
@@ -41,6 +43,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -88,8 +91,8 @@ class ChatScreenTest {
         showChats();
 
         FxTestSupport.onFx(() -> {
-            assertEquals(List.of(BICH, "Đồ án Java", "Lê Cẩm Ly", "Phạm Quốc Dũng", "Nguyễn Thị Hoa", "Kevin Trần",
-                    "Nguyễn Văn Hùng", "CLB Guitar K22"), names());
+            assertEquals(List.of(BICH, "Lê Cẩm Ly", "Phạm Quốc Dũng", "Nguyễn Thị Hoa", "Kevin Trần",
+                    "Nguyễn Văn Hùng"), names());
             assertEquals("bich_tran", text("#peerUsernameLabel"));
             assertEquals("· Đang online", text("#peerStatusLabel"));
             assertEquals("Mình đẩy code lên nhánh feature/socket-client rồi.", last(bubbles()));
@@ -256,6 +259,40 @@ class ChatScreenTest {
     }
 
     @Test
+    void aMessageWithoutAnswerHasNoRetryAndTheMissedMessagesAreRead() throws Exception {
+        showChats();
+        long conversationId = row(BICH).conversationId();
+        long newestShown = ChatApi.history(conversationId, null).get(2, TimeUnit.SECONDS).items().get(0).messageId();
+        AtomicLong askedAfter = new AtomicLong();
+        mock().handle("SEND_MESSAGE", payload -> {
+            throw new IllegalStateException("no answer");
+        });
+        mock().handle("LOAD_HISTORY", payload -> {
+            HistoryRequest request = (HistoryRequest) payload;
+            askedAfter.set(request.afterMessageId() == null ? -1 : request.afterMessageId());
+            ChatMessage saved = new ChatMessage(9998, conversationId, ChatApi.PRIVATE,
+                    new PublicUser(0, "an_nguyen", "Nguyễn Văn An"), Instant.now(), "Tin chưa rõ");
+            return new History(List.of(saved), saved.messageId(), null, 0);
+        });
+
+        FxTestSupport.onFx(() -> {
+            composer().setText("Tin chưa rõ");
+            sendButton().fire();
+            return null;
+        });
+
+        assertTrue(FxTestSupport.waitFor(() -> messages().lookupAll(".label").stream()
+                .anyMatch(n -> "Chưa xác nhận — kiểm tra tin ở trên trước khi gửi lại".equals(((Label) n).getText()))));
+        assertTrue(FxTestSupport.waitFor(() -> askedAfter.get() == newestShown));
+        FxTestSupport.onFx(() -> {
+            assertEquals(null, retryLink());
+            assertEquals(2, bubbles().stream().filter("Tin chưa rõ"::equals).count(),
+                    "the saved copy read back, then the unconfirmed line");
+            return null;
+        });
+    }
+
+    @Test
     void myBlockLocksTheComposerUntilUnblocked() throws Exception {
         showChats();
         clickRow("Kevin Trần");
@@ -398,7 +435,7 @@ class ChatScreenTest {
     private void showChats() throws Exception {
         show("ChatView");
         assertTrue(FxTestSupport.waitFor(() -> BICH.equals(text("#peerNameLabel")) && bubbles().size() == 50
-                && names().size() == 8));
+                && names().size() == 6));
     }
 
     private void clickRow(String name) throws Exception {
@@ -432,7 +469,7 @@ class ChatScreenTest {
     }
 
     private List<String> names() {
-        return list().getItems().stream().map(c -> c.group() ? c.groupName() : c.peer().fullName()).toList();
+        return list().getItems().stream().map(c -> c.peer().fullName()).toList();
     }
 
     private String text(String id) {

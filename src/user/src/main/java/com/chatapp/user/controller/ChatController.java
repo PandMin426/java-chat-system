@@ -107,9 +107,10 @@ public class ChatController {
     private final ServerConnection connection = AppSession.connection();
     private final Consumer<Object> onMessage = p -> Platform.runLater(() -> receive(((MessageNew) p).message()));
     private final Consumer<Object> onStatus = p -> Platform.runLater(() -> updateStatus((FriendStatus) p));
-    /** The open chat's messages, oldest first, then the texts whose sending failed. */
+    /** The open chat's messages, oldest first, then the texts refused by the server, then those never answered. */
     private final List<ChatMessage> messages = new ArrayList<>();
     private final List<String> failed = new ArrayList<>();
+    private final List<String> unconfirmed = new ArrayList<>();
     private List<Friend> friends = List.of();
     private Long requestedPeer;
     private Conversation current;
@@ -166,7 +167,7 @@ public class ChatController {
             if (requestedPeer != null) {
                 open(requestedPeer);
             } else {
-                items.stream().filter(c -> !c.group()).findFirst().ifPresent(c -> open(c.peer().userId()));
+                conversationList.getItems().stream().findFirst().ifPresent(c -> open(c.peer().userId()));
             }
         }));
     }
@@ -188,8 +189,9 @@ public class ChatController {
         }));
     }
 
+    /** GROUP rows belong to the group feature (M8); this 1-1 list shows PRIVATE ones only. */
     private void setConversations(List<Conversation> items) {
-        conversationList.getItems().setAll(items);
+        conversationList.getItems().setAll(items.stream().filter(c -> !c.group()).toList());
         selectCurrent();
     }
 
@@ -209,9 +211,7 @@ public class ChatController {
         if (c == null) {
             return;
         }
-        if (c.group()) {
-            Navigator.showMain("GroupChatView");
-        } else if (!isOpen(c.conversationId())) {
+        if (!isOpen(c.conversationId())) {
             open(c.peer().userId());
         }
     }
@@ -221,10 +221,6 @@ public class ChatController {
         Instant at = c.lastMessageAt() != null ? c.lastMessageAt() : c.createdAt();
         String time = ChatRules.listTime(ChatRules.local(at), LocalDate.now());
         int unread = (int) c.unreadCount();
-        if (c.group()) {
-            return new SampleData.Conversation(ChatViews.initials(c.groupName()), c.groupName(),
-                    c.memberCount() + " thành viên", time, null, true, null, unread);
-        }
         Friend friend = friend(c.peer().userId());
         String tag = c.blockedByMe() ? "Đã chặn" : friend == null ? "Người lạ" : null;
         String preview = c.privatePreviewText() == null ? "Chưa có tin nhắn" : c.privatePreviewText().replace('\n', ' ');
@@ -293,6 +289,7 @@ public class ChatController {
         current = c;
         messages.clear();
         failed.clear();
+        unconfirmed.clear();
         nextBefore = null;
         composerField.clear();
         showSelectBar(false);
@@ -398,6 +395,39 @@ public class ChatController {
         messageScroll.setVvalue(1);
     }
 
+    /**
+     * Reads the messages newer than the newest one shown, page after page (protocol.md "Khi mất phản hồi": read what
+     * was missed before deciding about a message without answer), then marks them read.
+     */
+    private void catchUp() {
+        if (current == null) {
+            return;
+        }
+        if (messages.isEmpty()) {
+            loadLatest();
+            return;
+        }
+        long id = current.conversationId();
+        ChatApi.historyAfter(id, messages.get(messages.size() - 1).messageId())
+                .whenComplete((history, error) -> Platform.runLater(() -> {
+                    if (!isOpen(id) || error != null) {
+                        return;
+                    }
+                    for (ChatMessage m : history.items()) {
+                        if (messages.stream().noneMatch(old -> old.messageId() == m.messageId())) {
+                            messages.add(m);
+                        }
+                    }
+                    render();
+                    scrollToBottom();
+                    if (history.nextAfterMessageId() != null) {
+                        catchUp();
+                    } else {
+                        markRead();
+                    }
+                }));
+    }
+
     /** Marks the newest message read; the list reloads so its unread badge disappears. */
     private void markRead() {
         if (messages.isEmpty()) {
@@ -429,7 +459,7 @@ public class ChatController {
                     "Chọn một cuộc trò chuyện, hoặc bấm Nhắn tin ở Bạn bè / Tìm người dùng để bắt đầu.")));
         } else if (nextBefore != null) {
             lines.add(ChatViews.messageLine(Message.system("Cuộn lên để tải thêm tin cũ hơn")));
-        } else if (messages.isEmpty() && failed.isEmpty()) {
+        } else if (messages.isEmpty() && failed.isEmpty() && unconfirmed.isEmpty()) {
             lines.add(ChatViews.messageLine(Message.system("Chưa có tin nhắn nào. Hãy gửi lời chào!")));
         }
         LocalDate today = LocalDate.now();
@@ -446,10 +476,20 @@ public class ChatController {
             lines.add(selecting ? selectableLine(line) : ChatViews.messageLine(line));
         }
         failed.forEach(text -> lines.add(failedLine(text)));
+        unconfirmed.forEach(text -> lines.add(unconfirmedLine(text)));
         messageBox.getChildren().setAll(lines);
     }
 
-    /** UC-15 3b: the message stays with "Gửi lỗi — Thử lại"; Thử lại sends it again. */
+    /** No answer: the server may have saved it, so there is no Thử lại (protocol.md "Khi mất phản hồi"). */
+    private Node unconfirmedLine(String text) {
+        Label note = new Label("Chưa xác nhận — kiểm tra tin ở trên trước khi gửi lại");
+        note.getStyleClass().addAll("small", "muted");
+        HBox status = new HBox(note);
+        status.setAlignment(Pos.CENTER_RIGHT);
+        return new VBox(2, ChatViews.messageLine(Message.out(text, null)), status);
+    }
+
+    /** UC-15 3b: refused by the server, so not saved: "Gửi lỗi — Thử lại"; Thử lại sends it again. */
     private Node failedLine(String text) {
         Label note = new Label("Gửi lỗi —");
         note.getStyleClass().add("error-text");
@@ -504,6 +544,7 @@ public class ChatController {
         ChatApi.send(id, text).whenComplete((message, error) -> Platform.runLater(() -> {
             sending = false;
             boolean blocked = error != null && isBlocked(error);
+            boolean answered = error == null || ErrorText.server(error) != null;
             if (isOpen(id)) {
                 if (blocked) {
                     // UC-12: the text stays in the composer; a retried message stays failed.
@@ -516,8 +557,10 @@ public class ChatController {
                     }
                     if (error == null) {
                         messages.add(message);
-                    } else {
+                    } else if (answered) {
                         failed.add(text);
+                    } else {
+                        unconfirmed.add(text);
                     }
                 }
                 render();
@@ -529,6 +572,8 @@ public class ChatController {
             }
             if (error == null) {
                 reloadConversations();
+            } else if (!answered && isOpen(id)) {
+                catchUp();
             }
         }));
     }

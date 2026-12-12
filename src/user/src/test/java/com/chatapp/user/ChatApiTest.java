@@ -3,9 +3,13 @@ package com.chatapp.user;
 import com.chatapp.user.api.ChatApi;
 import com.chatapp.user.api.ChatApi.ChatMessage;
 import com.chatapp.user.api.ChatApi.Conversation;
+import com.chatapp.user.api.ChatApi.ConversationPage;
 import com.chatapp.user.api.ChatApi.History;
+import com.chatapp.user.api.ChatApi.HistoryRequest;
 import com.chatapp.user.api.ChatApi.MessageNew;
 import com.chatapp.user.api.ChatApi.Opened;
+import com.chatapp.user.api.ChatApi.PageRequest;
+import com.chatapp.user.api.ChatApi.PublicUser;
 import com.chatapp.user.api.FriendApi;
 import com.chatapp.user.api.FriendApi.Friend;
 import com.chatapp.user.net.MockChat;
@@ -15,6 +19,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -23,6 +29,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -49,10 +56,9 @@ class ChatApiTest {
         return assertInstanceOf(ServerException.class, e.getCause());
     }
 
-    /** List row names: the peer's full name for 1-1 chats, the group name for groups. */
+    /** List row names: the peer's full name (the mock has no GROUP rows, like the server before M8). */
     private static List<String> names() throws Exception {
-        return get(ChatApi.conversations()).stream().map(c -> c.group() ? c.groupName() : c.peer().fullName())
-                .toList();
+        return get(ChatApi.conversations()).stream().map(c -> c.peer().fullName()).toList();
     }
 
     private static Conversation row(String fullName) throws Exception {
@@ -68,15 +74,35 @@ class ChatApiTest {
 
     @Test
     void listIsNewestFirstWithUnreadCounts() throws Exception {
-        assertEquals(List.of("Trần Thị Bích", "Đồ án Java", "Lê Cẩm Ly", "Phạm Quốc Dũng", "Nguyễn Thị Hoa",
-                "Kevin Trần", "Nguyễn Văn Hùng", "CLB Guitar K22"), names());
+        assertEquals(List.of("Trần Thị Bích", "Lê Cẩm Ly", "Phạm Quốc Dũng", "Nguyễn Thị Hoa",
+                "Kevin Trần", "Nguyễn Văn Hùng"), names());
         assertEquals(2, row("Lê Cẩm Ly").unreadCount());
         assertEquals(0, row("Trần Thị Bích").unreadCount());
         assertEquals("Bạn gửi giúp mình tài liệu đồ án với", row("Lê Cẩm Ly").privatePreviewText());
-        Conversation group = get(ChatApi.conversations()).get(1);
-        assertTrue(group.group());
-        assertEquals(4, group.memberCount());
-        assertEquals(3, group.unreadCount());
+        assertTrue(row("Trần Thị Bích").peerIsFriend());
+        assertNotNull(row("Trần Thị Bích").peerOnline());
+        assertFalse(row("Nguyễn Thị Hoa").peerIsFriend());
+        assertNull(row("Nguyễn Thị Hoa").peerOnline(), "peerOnline is null for a stranger (D21)");
+    }
+
+    @Test
+    void everyConversationPageIsLoaded() throws Exception {
+        List<Long> asked = new ArrayList<>();
+        ((MockServerConnection) AppSession.connection()).handle("GET_CONVERSATIONS", payload -> {
+            long page = ((PageRequest) payload).page();
+            asked.add(page);
+            List<Conversation> items = page < 3 ? List.of(conversation(page * 10), conversation(page * 10 + 1))
+                    : List.of(conversation(30));
+            return new ConversationPage(items, page, 2, 5);
+        });
+
+        assertEquals(5, get(ChatApi.conversations()).size());
+        assertEquals(List.of(1L, 2L, 3L), asked);
+    }
+
+    private static Conversation conversation(long id) {
+        return new Conversation(id, ChatApi.PRIVATE, new PublicUser(id, "u" + id, "Người " + id), Instant.EPOCH,
+                null, null, null, 0, false, null, false, false);
     }
 
     @Test
@@ -109,6 +135,26 @@ class ChatApiTest {
     }
 
     @Test
+    void historyAfterAMarkIsOldestFirst() throws Exception {
+        long id = row("Trần Thị Bích").conversationId();
+        History newest = get(ChatApi.history(id, null));
+        long tenth = newest.items().get(9).messageId();
+
+        History after = get(ChatApi.historyAfter(id, tenth));
+        assertEquals(9, after.items().size());
+        assertTrue(after.items().get(0).messageId() < after.items().get(8).messageId());
+        assertEquals(newest.items().get(0), after.items().get(8));
+        assertNull(after.nextAfterMessageId());
+
+        long oldest = get(ChatApi.history(id, newest.nextBeforeMessageId())).items().get(9).messageId();
+        History firstPage = get(ChatApi.historyAfter(id, oldest));
+        assertEquals(50, firstPage.items().size());
+        assertEquals(firstPage.items().get(49).messageId(), firstPage.nextAfterMessageId());
+        assertEquals("VALIDATION", failure(AppSession.connection().send("LOAD_HISTORY",
+                new HistoryRequest(id, tenth, oldest, ChatApi.PAGE_SIZE), History.class)).code());
+    }
+
+    @Test
     void sendingStoresTheMessageAndMovesTheChatUp() throws Exception {
         long id = row("Phạm Quốc Dũng").conversationId();
 
@@ -126,7 +172,8 @@ class ChatApiTest {
     void blockInEitherDirectionStopsMessagesButKeepsHistory() throws Exception {
         Conversation kevin = row("Kevin Trần");
         assertTrue(kevin.blockedByMe());
-        assertFalse(kevin.canSend());
+        assertFalse(kevin.peerIsFriend());
+        assertNull(kevin.peerOnline());
         assertEquals("BLOCKED", failure(ChatApi.send(kevin.conversationId(), "Chào")).code());
 
         Conversation hung = row("Nguyễn Văn Hùng");

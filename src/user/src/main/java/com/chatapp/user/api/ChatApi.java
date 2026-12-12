@@ -3,32 +3,35 @@ package com.chatapp.user.api;
 import com.chatapp.user.AppSession;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 1-1 chat commands for S04 (UC-15, UC-16). Screens call only this class.
- * The records stand in for Minh's {@code ChatDto}; names follow his draft {@code protocol.md} (PR #10, not merged).
- * When the official protocol lands, only this class and {@code MockChat} change.
+ * The records copy the shape of Minh's {@code ChatDto} (PR #24) until it is merged into {@code common}; then only
+ * this class and {@code MockChat} change.
  */
 public final class ChatApi {
 
     public static final String PRIVATE = "PRIVATE";
     public static final String GROUP = "GROUP";
-    /** Messages per {@code LOAD_HISTORY} page (Q01). */
+    /** Messages per {@code LOAD_HISTORY} page (Q01), and conversations per {@code GET_CONVERSATIONS} page. */
     public static final int PAGE_SIZE = 50;
+    /** A message without an answer after this long is unconfirmed: maybe saved, maybe not (protocol.md). */
+    public static final long SEND_TIMEOUT_SECONDS = 10;
 
     public record PublicUser(long userId, String username, String fullName) {
     }
 
     /**
-     * One row of the conversation list. PRIVATE rows have {@code peer} and {@code privatePreviewText};
-     * GROUP rows have {@code groupName} and {@code memberCount} (group text is end-to-end encrypted).
+     * One PRIVATE row of the conversation list. {@code peerOnline} is {@code null} unless the peer is a friend.
+     * GROUP rows come with the group feature (M8); the server sends none yet.
      */
     public record Conversation(long conversationId, String conversationType, PublicUser peer, Instant createdAt,
                                Long lastMessageId, Instant lastMessageAt, String privatePreviewText, long unreadCount,
-                               boolean canSend, boolean blockedByMe, boolean canReportSpam, String groupName,
-                               Integer memberCount) {
+                               boolean peerIsFriend, Boolean peerOnline, boolean blockedByMe, boolean canReportSpam) {
 
         public boolean group() {
             return GROUP.equals(conversationType);
@@ -39,10 +42,10 @@ public final class ChatApi {
                               Instant sentAt, String text) {
     }
 
-    public record PageRequest(int page, int pageSize) {
+    public record PageRequest(long page, int pageSize) {
     }
 
-    public record ConversationPage(List<Conversation> items, int page, int pageSize, long totalItems) {
+    public record ConversationPage(List<Conversation> items, long page, int pageSize, long totalItems) {
     }
 
     public record OpenRequest(long peerUserId) {
@@ -51,12 +54,16 @@ public final class ChatApi {
     public record Opened(Conversation conversation, boolean created) {
     }
 
-    /** {@code beforeMessageId == null} = the newest messages. */
-    public record HistoryRequest(long conversationId, Long beforeMessageId, int limit) {
+    /** At most one mark: none = the newest messages, {@code before} = older ones, {@code after} = newer ones. */
+    public record HistoryRequest(long conversationId, Long beforeMessageId, Long afterMessageId, int limit) {
     }
 
-    /** Newest first; {@code nextBeforeMessageId == null} when there is nothing older. */
-    public record History(List<ChatMessage> items, Long nextBeforeMessageId, long unreadCount) {
+    /**
+     * Newest first, except after {@code afterMessageId}: oldest first. A {@code next…} mark is {@code null} when there
+     * is nothing more in that direction.
+     */
+    public record History(List<ChatMessage> items, Long nextBeforeMessageId, Long nextAfterMessageId,
+                          long unreadCount) {
     }
 
     public record SendRequest(long conversationId, String conversationType, String text) {
@@ -78,10 +85,21 @@ public final class ChatApi {
     private ChatApi() {
     }
 
+    /** Every page of the list. */
     public static CompletableFuture<List<Conversation>> conversations() {
+        return conversations(1, new ArrayList<>());
+    }
+
+    private static CompletableFuture<List<Conversation>> conversations(long page, List<Conversation> items) {
         return AppSession.connection()
-                .send("GET_CONVERSATIONS", new PageRequest(1, PAGE_SIZE), ConversationPage.class)
-                .thenApply(ConversationPage::items);
+                .send("GET_CONVERSATIONS", new PageRequest(page, PAGE_SIZE), ConversationPage.class)
+                .thenCompose(p -> {
+                    items.addAll(p.items());
+                    if (p.items().isEmpty() || items.size() >= p.totalItems()) {
+                        return CompletableFuture.completedFuture(List.copyOf(items));
+                    }
+                    return conversations(page + 1, items);
+                });
     }
 
     /** Gets the 1-1 conversation with this person, creating it if needed; fails with {@code BLOCKED} (BR-06). */
@@ -89,15 +107,26 @@ public final class ChatApi {
         return AppSession.connection().send("OPEN_CONVERSATION", new OpenRequest(peerUserId), Opened.class);
     }
 
+    /** The newest messages ({@code beforeMessageId == null}) or the ones just older than the mark. */
     public static CompletableFuture<History> history(long conversationId, Long beforeMessageId) {
         return AppSession.connection().send("LOAD_HISTORY",
-                new HistoryRequest(conversationId, beforeMessageId, PAGE_SIZE), History.class);
+                new HistoryRequest(conversationId, beforeMessageId, null, PAGE_SIZE), History.class);
     }
 
-    /** Sends a 1-1 message; the result is the message as the server saved it. */
+    /** The messages just newer than the mark, oldest first: used to read what was missed. */
+    public static CompletableFuture<History> historyAfter(long conversationId, long afterMessageId) {
+        return AppSession.connection().send("LOAD_HISTORY",
+                new HistoryRequest(conversationId, null, afterMessageId, PAGE_SIZE), History.class);
+    }
+
+    /**
+     * Sends a 1-1 message; the result is the message as the server saved it. Fails with {@code ServerException} when
+     * the server refused it (not saved), otherwise (time-out, lost connection) the outcome is unknown.
+     */
     public static CompletableFuture<ChatMessage> send(long conversationId, String text) {
         return AppSession.connection()
                 .send("SEND_MESSAGE", new SendRequest(conversationId, PRIVATE, text), Sent.class)
+                .orTimeout(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .thenApply(Sent::message);
     }
 

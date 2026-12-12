@@ -10,6 +10,7 @@ import com.chatapp.user.api.ChatApi.MarkRead;
 import com.chatapp.user.api.ChatApi.MessageNew;
 import com.chatapp.user.api.ChatApi.OpenRequest;
 import com.chatapp.user.api.ChatApi.Opened;
+import com.chatapp.user.api.ChatApi.PageRequest;
 import com.chatapp.user.api.ChatApi.PublicUser;
 import com.chatapp.user.api.ChatApi.ReadState;
 import com.chatapp.user.api.ChatApi.SendRequest;
@@ -36,23 +37,17 @@ public final class MockChat {
     public record Receive(long peerUserId, String text) {
     }
 
-    /** {@code peer == null} for a group; groups keep only the list data, their text is encrypted. */
+    /** A 1-1 conversation; the server sends no GROUP conversation before M8, so neither does the mock. */
     private static final class Conv {
         final long id;
-        final Long peer;
-        final String groupName;
-        final int memberCount;
+        final long peer;
         final Instant createdAt;
         final List<ChatMessage> messages = new ArrayList<>();
         long lastRead;
-        Instant groupLastAt;
-        long groupUnread;
 
-        Conv(long id, Long peer, String groupName, int memberCount, Instant createdAt) {
+        Conv(long id, long peer, Instant createdAt) {
             this.id = id;
             this.peer = peer;
-            this.groupName = groupName;
-            this.memberCount = memberCount;
             this.createdAt = createdAt;
         }
     }
@@ -81,8 +76,6 @@ public final class MockChat {
         add(bich, false, "Mình đẩy code lên nhánh feature/socket-client rồi.", now.minus(Duration.ofMinutes(5)));
         readAll(bich);
 
-        group("Đồ án Java", 4, now.minus(Duration.ofHours(1)), 3);
-
         Conv ly = privateChat("camly_le", now.minus(Duration.ofDays(10)));
         add(ly, true, "Mai nhóm mình họp nhé.", now.minus(Duration.ofHours(4)));
         readAll(ly);
@@ -106,8 +99,6 @@ public final class MockChat {
         add(hung, true, "Hùng ơi, mai bạn có lên lớp không?", now.minus(Duration.ofDays(5)).minus(Duration.ofMinutes(20)));
         add(hung, false, "Có nha", now.minus(Duration.ofDays(5)));
         readAll(hung);
-
-        group("CLB Guitar K22", 12, now.minus(Duration.ofDays(6)), 5);
     }
 
     public static void install(MockServerConnection mock, MockFriends people) {
@@ -116,11 +107,14 @@ public final class MockChat {
 
     private void register(MockServerConnection mock) {
         mock.handle("GET_CONVERSATIONS", payload -> {
+            PageRequest page = (PageRequest) payload;
             List<Conversation> items = conversations.values().stream()
                     .sorted(Comparator.comparing(this::lastAt).thenComparing(c -> c.id).reversed())
                     .map(this::view)
                     .toList();
-            return new ConversationPage(items, 1, ChatApi.PAGE_SIZE, items.size());
+            int from = (int) Math.min(items.size(), (page.page() - 1) * page.pageSize());
+            return new ConversationPage(items.subList(from, Math.min(items.size(), from + page.pageSize())),
+                    page.page(), page.pageSize(), items.size());
         });
         mock.handle("OPEN_CONVERSATION", payload -> {
             long peer = ((OpenRequest) payload).peerUserId();
@@ -129,33 +123,47 @@ public final class MockChat {
                 return new Opened(view(existing), false);
             }
             if (!people.findable(peer)) {
-                throw new ServerException("NOT_FOUND", "user");
+                throw new ServerException("NOT_FOUND", "Không tìm thấy người dùng.");
             }
             if (blocked(peer)) {
-                throw new ServerException("BLOCKED", "blocked");
+                throw new ServerException("BLOCKED", "Không thể nhắn tin với người này.");
             }
             return new Opened(view(newPrivate(peer, Instant.now())), true);
         });
         mock.handle("LOAD_HISTORY", payload -> {
             HistoryRequest request = (HistoryRequest) payload;
+            if (request.beforeMessageId() != null && request.afterMessageId() != null) {
+                throw new ServerException("VALIDATION", "Chỉ dùng một mốc tải lịch sử.");
+            }
             Conv c = conversation(request.conversationId());
+            int limit = Math.min(Math.max(request.limit(), 1), ChatApi.PAGE_SIZE);
+            if (request.afterMessageId() != null) {
+                // Newer than the mark, oldest first.
+                List<ChatMessage> newer = c.messages.stream()
+                        .filter(m -> m.messageId() > request.afterMessageId())
+                        .sorted(Comparator.comparingLong(ChatMessage::messageId))
+                        .toList();
+                List<ChatMessage> page = newer.subList(0, Math.min(limit, newer.size()));
+                Long nextAfter = newer.size() > page.size() ? page.get(page.size() - 1).messageId() : null;
+                return new History(page, page.isEmpty() ? null : page.get(0).messageId(), nextAfter, unread(c));
+            }
             List<ChatMessage> older = c.messages.stream()
                     .filter(m -> request.beforeMessageId() == null || m.messageId() < request.beforeMessageId())
                     .sorted(Comparator.comparingLong(ChatMessage::messageId).reversed())
                     .toList();
-            int limit = Math.min(Math.max(request.limit(), 1), ChatApi.PAGE_SIZE);
             List<ChatMessage> page = older.subList(0, Math.min(limit, older.size()));
             Long next = older.size() > page.size() ? page.get(page.size() - 1).messageId() : null;
-            return new History(page, next, unread(c));
+            Long nextAfter = request.beforeMessageId() != null && !page.isEmpty() ? page.get(0).messageId() : null;
+            return new History(page, next, nextAfter, unread(c));
         });
         mock.handle("SEND_MESSAGE", payload -> {
             SendRequest request = (SendRequest) payload;
             Conv c = conversation(request.conversationId());
-            if (c.peer == null || ChatRules.textError(request.text()) != null) {
-                throw new ServerException("VALIDATION", "text");
+            if (ChatRules.textError(request.text()) != null) {
+                throw new ServerException("VALIDATION", "Nội dung tin nhắn không hợp lệ.", "text");
             }
             if (blocked(c.peer)) {
-                throw new ServerException("BLOCKED", "blocked");
+                throw new ServerException("BLOCKED", "Không thể gửi tin nhắn tới người này.");
             }
             ChatMessage message = add(c, true, request.text(), Instant.now());
             c.lastRead = message.messageId();
@@ -165,7 +173,7 @@ public final class MockChat {
             MarkRead request = (MarkRead) payload;
             Conv c = conversation(request.conversationId());
             if (c.messages.stream().noneMatch(m -> m.messageId() == request.messageId())) {
-                throw new ServerException("NOT_FOUND", "message");
+                throw new ServerException("NOT_FOUND", "Không tìm thấy tin có thể đánh dấu đã đọc.");
             }
             c.lastRead = Math.max(c.lastRead, request.messageId());
             return new ReadState(c.lastRead, unread(c));
@@ -173,7 +181,7 @@ public final class MockChat {
         mock.handle("MOCK_RECEIVE", payload -> {
             Receive receive = (Receive) payload;
             if (blocked(receive.peerUserId())) {
-                throw new ServerException("BLOCKED", "blocked");
+                throw new ServerException("BLOCKED", "Không thể gửi tin nhắn tới người này.");
             }
             Conv c = privateWith(receive.peerUserId());
             if (c == null) {
@@ -186,27 +194,21 @@ public final class MockChat {
 
     private Conversation view(Conv c) {
         ChatMessage last = c.messages.isEmpty() ? null : c.messages.get(c.messages.size() - 1);
-        if (c.peer == null) {
-            return new Conversation(c.id, ChatApi.GROUP, null, c.createdAt, null, c.groupLastAt, null,
-                    c.groupUnread, false, false, false, c.groupName, c.memberCount);
-        }
         boolean blockedByMe = people.blockedByMe(c.peer);
         boolean peerWrote = c.messages.stream().anyMatch(m -> m.sender().userId() == c.peer);
+        boolean friend = people.friend(c.peer);
         return new Conversation(c.id, ChatApi.PRIVATE, publicUser(c.peer), c.createdAt,
                 last == null ? null : last.messageId(), last == null ? null : last.sentAt(),
-                last == null ? null : last.text(), unread(c), !blocked(c.peer), blockedByMe, peerWrote, null, null);
+                last == null ? null : last.text(), unread(c), friend, friend ? people.user(c.peer).online() : null,
+                blockedByMe, peerWrote);
     }
 
     private Instant lastAt(Conv c) {
-        if (c.peer == null) {
-            return c.groupLastAt;
-        }
         return c.messages.isEmpty() ? c.createdAt : c.messages.get(c.messages.size() - 1).sentAt();
     }
 
     private long unread(Conv c) {
-        return c.peer == null ? c.groupUnread
-                : c.messages.stream().filter(m -> m.messageId() > c.lastRead && m.sender().userId() == c.peer).count();
+        return c.messages.stream().filter(m -> m.messageId() > c.lastRead && m.sender().userId() == c.peer).count();
     }
 
     /** BR-06: a block in either direction stops 1-1 messages both ways. */
@@ -217,13 +219,13 @@ public final class MockChat {
     private Conv conversation(long id) {
         Conv c = conversations.get(id);
         if (c == null) {
-            throw new ServerException("NOT_FOUND", "conversation");
+            throw new ServerException("NOT_FOUND", "Không tìm thấy cuộc trò chuyện.");
         }
         return c;
     }
 
     private Conv privateWith(long peer) {
-        return conversations.values().stream().filter(c -> c.peer != null && c.peer == peer).findFirst().orElse(null);
+        return conversations.values().stream().filter(c -> c.peer == peer).findFirst().orElse(null);
     }
 
     private Conv privateChat(String username, Instant createdAt) {
@@ -231,16 +233,9 @@ public final class MockChat {
     }
 
     private Conv newPrivate(long peer, Instant createdAt) {
-        Conv c = new Conv(300L + conversations.size(), peer, null, 0, createdAt);
+        Conv c = new Conv(300L + conversations.size(), peer, createdAt);
         conversations.put(c.id, c);
         return c;
-    }
-
-    private void group(String name, int memberCount, Instant lastAt, long unread) {
-        Conv c = new Conv(300L + conversations.size(), null, name, memberCount, lastAt.minus(Duration.ofDays(15)));
-        c.groupLastAt = lastAt;
-        c.groupUnread = unread;
-        conversations.put(c.id, c);
     }
 
     private ChatMessage add(Conv c, boolean mine, String text, Instant sentAt) {
