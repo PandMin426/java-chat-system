@@ -79,7 +79,7 @@ public final class MockAuth {
     private ProfileResult updateProfile(UpdateProfileRequest request) {
         Account account = current();
         if (emailTaken(request.email(), loggedIn)) {
-            throw new ServerException("CONFLICT", "email");
+            throw new ServerException("CONFLICT", "Email đã được sử dụng.", "email");
         }
         Profile p = account.profile();
         Profile updated = new Profile(p.userId(), p.username(), request.fullName(), request.email(),
@@ -88,14 +88,14 @@ public final class MockAuth {
         return new ProfileResult(updated);
     }
 
-    /** Wrong current password and a new password equal to it are named by field (PR #10 point 3). */
+    /** Wrong current password and a new password equal to it are named by field, as the server does. */
     private Void changePassword(ChangePasswordRequest request) {
         Account account = current();
         if (!account.password().equals(request.currentPassword())) {
-            throw new ServerException("VALIDATION", "currentPassword");
+            throw new ServerException("VALIDATION", "Mật khẩu hiện tại không đúng.", "currentPassword");
         }
         if (request.newPassword().equals(request.currentPassword())) {
-            throw new ServerException("VALIDATION", "newPassword");
+            throw new ServerException("VALIDATION", "Mật khẩu mới phải khác mật khẩu hiện tại.", "newPassword");
         }
         Profile p = account.profile();
         Profile cleared = new Profile(p.userId(), p.username(), p.fullName(), p.email(), p.address(),
@@ -107,7 +107,7 @@ public final class MockAuth {
     private Account current() {
         Account account = loggedIn == null ? null : accounts.get(loggedIn);
         if (account == null) {
-            throw new ServerException("UNAUTHENTICATED", "Not logged in");
+            throw new ServerException("UNAUTHENTICATED", "Bạn chưa đăng nhập.");
         }
         return account;
     }

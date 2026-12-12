@@ -16,7 +16,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <!-- S09 Hồ sơ (UC-05, UC-06). ProfileController fills the fields from the logged-in user; each error label stays
-     hidden until it finds a problem with its field, each note until a save or password change succeeds. -->
+     hidden until it finds a problem with its field, the note until a save succeeds. -->
 <ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.chatapp.user.controller.ProfileController"
             fitToWidth="true" hbarPolicy="NEVER" styleClass="profile-page">
@@ -58,10 +58,12 @@
                                 <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="2">
                                     <Label text="Ngày sinh" styleClass="small,strong"/>
                                     <DatePicker fx:id="birthDatePicker" maxWidth="Infinity"/>
+                                    <Label fx:id="birthDateError" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
                                 </VBox>
                                 <VBox spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="2">
                                     <Label text="Giới tính" styleClass="small,strong"/>
                                     <ComboBox fx:id="genderBox" maxWidth="Infinity"/>
+                                    <Label fx:id="genderError" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
                                 </VBox>
                                 <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">
                                     <Label text="Địa chỉ" styleClass="small,strong"/>
@@ -97,9 +99,6 @@
                                 <PasswordField fx:id="confirmPasswordField"/>
                                 <Label fx:id="confirmPasswordError" styleClass="error-text" visible="false" managed="false"/>
                             </VBox>
-                            <HBox fx:id="passwordNotice" styleClass="note,acc" visible="false" managed="false">
-                                <Label text="Đã đổi mật khẩu."/>
-                            </HBox>
                             <Label fx:id="passwordFormError" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
                             <HBox alignment="CENTER_LEFT">
                                 <Button fx:id="changePasswordButton" text="Đổi mật khẩu" styleClass="primary"

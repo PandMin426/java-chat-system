@@ -89,13 +89,6 @@ public final class Navigator {
         }
     }
 
-    /** D9: shows or hides the password reminder if the main window is on screen. */
-    public static void refreshPasswordReminder() {
-        if (stage.getScene().getRoot().getUserData() instanceof MainController main) {
-            main.refreshPasswordReminder();
-        }
-    }
-
     /** From inside the main window: opens the 1-1 chat with this person. */
     public static void showChat(long peerUserId) {
         ((MainController) stage.getScene().getRoot().getUserData()).showChat(peerUserId);

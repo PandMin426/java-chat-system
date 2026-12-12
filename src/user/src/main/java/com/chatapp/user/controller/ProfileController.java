@@ -58,6 +58,10 @@ public class ProfileController {
     @FXML
     private Label emailError;
     @FXML
+    private Label birthDateError;
+    @FXML
+    private Label genderError;
+    @FXML
     private Node infoNotice;
     @FXML
     private Label infoError;
@@ -75,8 +79,6 @@ public class ProfileController {
     private Label newPasswordError;
     @FXML
     private Label confirmPasswordError;
-    @FXML
-    private Node passwordNotice;
     @FXML
     private Label passwordFormError;
     @FXML
@@ -104,6 +106,8 @@ public class ProfileController {
         String email = emailField.getText().trim();
         show(infoNotice, false);
         show(infoError, null);
+        show(birthDateError, null);
+        show(genderError, null);
         // & instead of && so both fields show their error at once
         boolean valid = show(fullNameError, AuthRules.fullNameError(fullName))
                 & show(emailError, AuthRules.emailError(email));
@@ -117,12 +121,7 @@ public class ProfileController {
         AuthApi.updateProfile(request).whenComplete((result, error) -> Platform.runLater(() -> {
             saveButton.setDisable(false);
             if (error != null) {
-                ServerException e = ErrorText.server(error);
-                if (e != null && "CONFLICT".equals(e.code())) {
-                    show(emailError, "Email đã được dùng cho tài khoản khác.");
-                } else {
-                    show(infoError, ErrorText.of(error));
-                }
+                showSaveError(error);
                 return;
             }
             AppSession.setCurrentUser(result.profile());
@@ -140,7 +139,33 @@ public class ProfileController {
         }
     }
 
-    /** UC-06: checks the three fields, changes the password, then clears them and shows "Đã đổi mật khẩu.". */
+    /** UC-05 exceptions: the server names the input in {@code error.field}; its message goes under that field. */
+    private void showSaveError(Throwable error) {
+        ServerException e = ErrorText.server(error);
+        String field = e == null ? null : e.field();
+        if (e != null && "CONFLICT".equals(e.code()) && "email".equals(field)) {
+            show(emailError, "Email đã được dùng cho tài khoản khác.");
+        } else if (e != null && "VALIDATION".equals(e.code()) && fieldError(field) != null) {
+            show(fieldError(field), e.getMessage());
+        } else {
+            show(infoError, ErrorText.of(error));
+        }
+    }
+
+    private Label fieldError(String field) {
+        return switch (field == null ? "" : field) {
+            case "fullName" -> fullNameError;
+            case "email" -> emailError;
+            case "birthDate" -> birthDateError;
+            case "gender" -> genderError;
+            default -> null;
+        };
+    }
+
+    /**
+     * UC-06: checks the three fields and changes the password. The server then ends the session and closes the
+     * socket, so the user goes back to S01 to log in with the new password.
+     */
     @FXML
     private void onChangePassword() {
         String current = currentPasswordField.getText();
@@ -149,7 +174,6 @@ public class ProfileController {
         if (newError == null && !current.isEmpty()) {
             newError = AuthRules.samePasswordError(current, next);
         }
-        show(passwordNotice, false);
         show(passwordFormError, null);
         boolean valid = show(currentPasswordError, current.isEmpty() ? "Nhập mật khẩu hiện tại." : null)
                 & show(newPasswordError, newError)
@@ -158,33 +182,30 @@ public class ProfileController {
             return;
         }
         changePasswordButton.setDisable(true);
-        AuthApi.changePassword(new ChangePasswordRequest(current, next)).whenComplete((ignored, error) ->
-                Platform.runLater(() -> {
-                    changePasswordButton.setDisable(false);
-                    if (error != null) {
-                        showPasswordError(error);
-                        return;
-                    }
-                    currentPasswordField.clear();
-                    newPasswordField.clear();
-                    confirmPasswordField.clear();
-                    show(passwordNotice, true);
-                    // The server clears must_change_password and answers {}; keep the local copy in step (D9).
-                    Profile p = AppSession.currentUser();
-                    if (p != null) {
-                        AppSession.setCurrentUser(new Profile(p.userId(), p.username(), p.fullName(), p.email(),
-                                p.address(), p.birthDate(), p.gender(), p.createdAt(), false));
-                    }
-                    Navigator.refreshPasswordReminder();
-                }));
+        Profile user = AppSession.currentUser();
+        AuthApi.changePassword(new ChangePasswordRequest(current, next)).whenComplete((ignored, error) -> {
+            if (error == null) {
+                // Before the socket close that follows, so AppSession does not report a lost connection.
+                AppSession.clearUser();
+            }
+            Platform.runLater(() -> {
+                changePasswordButton.setDisable(false);
+                if (error != null) {
+                    showPasswordError(error);
+                    return;
+                }
+                Navigator.showLogin(user == null ? null : user.username(),
+                        "Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới.");
+            });
+        });
     }
 
-    /** UC-06 exceptions: the server names the wrong field in the message (PR #10 point 3). */
+    /** UC-06 exceptions: the server names the wrong field in {@code error.field}. */
     private void showPasswordError(Throwable error) {
         ServerException e = ErrorText.server(error);
-        if (e != null && "VALIDATION".equals(e.code()) && "currentPassword".equals(e.getMessage())) {
+        if (e != null && "VALIDATION".equals(e.code()) && "currentPassword".equals(e.field())) {
             show(currentPasswordError, "Mật khẩu hiện tại không đúng.");
-        } else if (e != null && "VALIDATION".equals(e.code()) && "newPassword".equals(e.getMessage())) {
+        } else if (e != null && "VALIDATION".equals(e.code()) && "newPassword".equals(e.field())) {
             show(newPasswordError, "Mật khẩu mới không được chấp nhận. Hãy chọn mật khẩu khác.");
         } else {
             show(passwordFormError, ErrorText.of(error));
@@ -204,6 +225,8 @@ public class ProfileController {
         addressField.setText(user.address() == null ? "" : user.address());
         show(fullNameError, null);
         show(emailError, null);
+        show(birthDateError, null);
+        show(genderError, null);
         show(infoError, null);
         show(infoNotice, false);
     }

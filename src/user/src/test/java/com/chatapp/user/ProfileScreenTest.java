@@ -1,6 +1,8 @@
 package com.chatapp.user;
 
 import com.chatapp.user.api.AuthApi;
+import com.chatapp.user.net.MockServerConnection;
+import com.chatapp.user.net.ServerException;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
@@ -196,13 +198,13 @@ class ProfileScreenTest {
                 .equals(shownText(PASSWORD, "#currentPasswordError"))));
         FxTestSupport.onFx(() -> {
             assertEquals("matkhau456", text(PASSWORD, "#newPasswordField"));
-            assertFalse(node(PASSWORD, "#passwordNotice").isVisible());
+            assertEquals("an_nguyen", AppSession.currentUser().username());
             return null;
         });
     }
 
     @Test
-    void changedPasswordClearsTheFieldsAndWorksForLogin() throws Exception {
+    void changedPasswordEndsTheSessionAndAsksToLogInAgain() throws Exception {
         showProfile("an_nguyen");
 
         FxTestSupport.onFx(() -> {
@@ -211,11 +213,11 @@ class ProfileScreenTest {
             return null;
         });
 
-        assertTrue(FxTestSupport.waitFor(() -> node(PASSWORD, "#passwordNotice").isVisible()));
+        assertTrue(FxTestSupport.waitFor(() -> stage.getScene().getRoot().lookup("#loginButton") != null));
         FxTestSupport.onFx(() -> {
-            assertEquals("", text(PASSWORD, "#currentPasswordField"));
-            assertEquals("", text(PASSWORD, "#newPasswordField"));
-            assertEquals("", text(PASSWORD, "#confirmPasswordField"));
+            assertNull(AppSession.currentUser());
+            assertTrue(labelShown("Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới.", stage.getScene().getRoot()));
+            assertEquals("an_nguyen", ((TextField) stage.getScene().getRoot().lookup("#usernameField")).getText());
             return null;
         });
         assertEquals("an_nguyen", AuthApi.login("an_nguyen", "matkhau456").get(2, TimeUnit.SECONDS)
@@ -223,17 +225,23 @@ class ProfileScreenTest {
     }
 
     @Test
-    void changingThePasswordClearsTheLocalReminderFlag() throws Exception {
-        showProfile("reset_demo");
-        assertTrue(AppSession.currentUser().mustChangePassword());
+    void serverFieldErrorShowsUnderThatField() throws Exception {
+        showProfile("an_nguyen");
+        ((MockServerConnection) AppSession.connection()).handle("UPDATE_PROFILE", payload -> {
+            throw new ServerException("VALIDATION", "Ngày sinh không hợp lệ.", "birthDate");
+        });
 
         FxTestSupport.onFx(() -> {
-            typePasswords("matkhau123", "matkhau456", "matkhau456");
-            button(PASSWORD, "Đổi mật khẩu").fire();
+            button(INFO, "Lưu thay đổi").fire();
             return null;
         });
 
-        assertTrue(FxTestSupport.waitFor(() -> !AppSession.currentUser().mustChangePassword()));
+        assertTrue(FxTestSupport.waitFor(() -> "Ngày sinh không hợp lệ.".equals(shownText(INFO, "#birthDateError"))));
+        FxTestSupport.onFx(() -> {
+            assertNull(shownText(INFO, "#genderError"));
+            assertNull(shownText(INFO, "#infoError"));
+            return null;
+        });
     }
 
     @Test
@@ -263,7 +271,7 @@ class ProfileScreenTest {
     }
 
     @Test
-    void reminderGoesAwayAfterThePasswordChangeAndStaysAway() throws Exception {
+    void reminderIsGoneAfterLoggingInWithTheNewPassword() throws Exception {
         showProfile("reset_demo");
 
         FxTestSupport.onFx(() -> {
@@ -273,12 +281,10 @@ class ProfileScreenTest {
             return null;
         });
 
-        assertTrue(FxTestSupport.waitFor(() -> !reminder().isVisible()));
+        assertTrue(FxTestSupport.waitFor(() -> stage.getScene().getRoot().lookup("#loginButton") != null));
+        AppSession.setCurrentUser(AuthApi.login("reset_demo", "matkhau456").get(2, TimeUnit.SECONDS).profile());
         FxTestSupport.onFx(() -> {
-            Navigator.showMain("FriendsView");
-            assertFalse(reminder().isVisible());
-            // A main window built again (as after the next screen switch from S01) reads the cleared flag too.
-            stage.getScene().setRoot(Navigator.buildMain("ProfileView"));
+            Navigator.showMain("ProfileView");
             assertFalse(reminder().isVisible());
             return null;
         });

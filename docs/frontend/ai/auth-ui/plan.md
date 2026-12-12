@@ -5,8 +5,8 @@
 | Feature name | `auth-ui` |
 | Created | 29/11/2026 |
 | Owner(s) | Trang (TM2) |
-| Status | `DONE` (round 2, see [ITERATION 2 - 30/11]; round 3 S03 on 02/12; iteration 4 real server 12/12) |
-| Plan approved by user | Round 1: YES (29/11/2026) · Round 2: YES (30/11/2026) · Iteration 4: YES (12/12/2026) |
+| Status | `DONE` (iteration 5, S09 on the real server, 12/12; round 2 done 30/11, round 3 S03 on 02/12, iteration 4 done 12/12) |
+| Plan approved by user | Round 1: YES (29/11/2026) · Round 2: YES (30/11/2026) · Iterations 4–5: YES (12/12/2026) |
 
 ---
 
@@ -270,6 +270,23 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 | 5 | Mock and API: `LOGIN` gives `ProfileResult`, `CONFLICT` carries `field` `username`/`email`, `FORBIDDEN` has its own text; whole build green | `./mvnw -q -o -B verify` exits 0 (`AuthApiTest`) | PASS (96 tests) |
 | 6 | K1 on the real server (`feature/profile-server`, DB `chatdb_k1`): register on S02 → log in on S01 → a 2nd UserApp logs in to the same account and app 1 returns to S01 with "đăng nhập ở máy khác" → log out (no "Mất kết nối") → log in again; duplicate username/email shown under its field; `demo_admin` gets the FORBIDDEN text | Real S01/S02/main screens driven by a temporary driver with `chat.mock=false`; the second app is a second `TcpServerConnection` | PASS (12/12 checks) |
 
+## [ITERATION 5 - 12/12]
+**Reason for change:** S09 must work against the real server (check K1, S09 part). `protocol.md` on `feature/profile-server` (PR #25) settles the open points of iteration 2: errors name their input in `error.field` and carry a Vietnamese sentence in `error.message`; `UPDATE_PROFILE` can fail with `VALIDATION` on `fullName`, `email`, `birthDate` or `gender` and with `CONFLICT` on `email`; `CHANGE_PASSWORD` fails with `VALIDATION` on `currentPassword` or `newPassword`; after a successful `CHANGE_PASSWORD` the server ends the session, answers `{}` and closes the socket, and UserApp must go back to S01.
+**Old approach:** `ProfileController` and `MockAuth` carried the field name in `error.message`; after a password change S09 stayed open with "Đã đổi mật khẩu.", the local `mustChangePassword` was cleared and the D9 banner refreshed (assumption 10). With the real server this would be followed by "Mất kết nối máy chủ" when the socket closes.
+**New approach:**
+1. `ProfileController.onSave`: errors go by `ServerException.field()`. `CONFLICT` on `email` → "Email đã được dùng cho tài khoản khác." under email; `VALIDATION` on `fullName` / `email` / `birthDate` / `gender` → the server's message under that field. `ProfileView.fxml` gets `birthDateError` and `genderError` labels (hidden like the others). Any other error → `infoError` with `ErrorText.of`.
+2. `ProfileController.showPasswordError` reads `field()` (`currentPassword` / `newPassword`), same texts as before.
+3. Password change succeeds → `AppSession.clearUser()` in the completion callback itself, before the FX hop, so the socket close that follows finds no user and `endSession` shows nothing; then `Navigator.showLogin(username, "Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới.")`. The mock does not close its connection; the screen flow is the same. The S09 "Đã đổi mật khẩu." note (`passwordNotice`), the local flag update and `Navigator.refreshPasswordReminder()` lose their only use and are removed (Rule 11). `MainController.refreshPasswordReminder()` stays: it still hides the banner on the next login when the flag is off. Assumption 10 no longer applies.
+4. `MockAuth`: `UPDATE_PROFILE` / `CHANGE_PASSWORD` errors use `ServerException(code, Vietnamese message, field)` like the server.
+5. Tests: `AuthApiTest` asserts `field()`; `ProfileScreenTest` checks the return to S01 with the notice and username, a `VALIDATION` error with `field: birthDate` from a stubbed handler, and that a new login with the cleared flag shows no banner.
+6. PRs #15/#25 are still open, so `AuthApi` keeps its records (`Profile`, `ProfileResult`, ... already match `AuthDto`).
+**Impact:** files: `ProfileController.java`, `ProfileView.fxml`, `Navigator.java`, `MockAuth.java`, `AuthApiTest.java`, `ProfileScreenTest.java`, this plan, `auth-ui.md`, `docs/ai/work-log.md`. No new dependency; no WebSocket (Rule 8).
+
+| # | Criterion (iteration 5) | How to verify | Result |
+|---|---|---|---|
+| 7 | Mock + screens: errors by `field`, password change returns to S01 with the notice and no user; whole build green | `./mvnw -q -o -B verify` exits 0 (`AuthApiTest`, `ProfileScreenTest`) | PASS (164 tests) |
+| 8 | K1 S09 on the real server: S09 shows the logged-in profile; save works; an email of another account and an email the server rejects show under the email field; wrong current password under its field; password change → S01 with "Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới.", no "Mất kết nối"; the old password fails and the new one logs in | Real screens driven by a temporary driver with `chat.mock=false` against `feature/profile-server` | PASS (10/10 checks; K1 S01/S02 12/12 again on this branch) |
+
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
 ---
@@ -280,7 +297,7 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 |---|---|
 | Completion date | Round 1: 29/11/2026 · Round 2: 30/11/2026 |
 | Commit message to use | Round 1: `feat(auth-ui): wire login, register and logout screens to AuthApi on the mock server` · Round 2: `feat(auth-ui): wire profile screen S09 to UPDATE_PROFILE and CHANGE_PASSWORD on the mock server`, then `feat(auth-ui): show the D9 password reminder banner and open S09 on the password tab` |
-| Notes | Round 1 done on the mock: S01, S02, logout, FORCE_LOGOUT and lost connection. Round 2 done on the mock: S09 (profile, password change) and banner D9. Not done: S03 (round 3, 02/12), real server, `CHANGE_PASSWORD` error fields to confirm with Minh (PR #10). Iteration 4 (12/12, merged from `feature/auth-ui`): LOGIN `{profile}`, `error.field` for `CONFLICT`, `FORBIDDEN` text; K1 passed on the real server. |
+| Notes | Round 1 done on the mock: S01, S02, logout, FORCE_LOGOUT and lost connection. Round 2 done on the mock: S09 (profile, password change) and banner D9. Not done: S03 (round 3, 02/12), real server, `CHANGE_PASSWORD` error fields to confirm with Minh (PR #10). Iteration 4 (12/12, merged from `feature/auth-ui`): LOGIN `{profile}`, `error.field` for `CONFLICT`, `FORBIDDEN` text; K1 passed on the real server. Iteration 5 (12/12): S09 on the real server (`error.field`, password change returns to S01); K1 S09 passed; commit `feat(auth-ui): run S09 on the real server and return to S01 after a password change`. |
 
 Do NOT write a commit hash here. This file is part of the commit itself, so the hash does not exist yet when the file is written.
 

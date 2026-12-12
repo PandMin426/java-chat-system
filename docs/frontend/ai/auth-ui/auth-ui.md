@@ -4,7 +4,7 @@
 |---|---|
 | Feature name | `auth-ui` |
 | Created | 29/11/2026 |
-| Last updated | 12/12/2026 (iteration 4, real server) |
+| Last updated | 12/12/2026 (iterations 4–5, real server) |
 | Owner(s) | Trang (TM2) |
 | Related plan | [plan.md](./plan.md) |
 
@@ -15,6 +15,8 @@
 Round 1 of the account screens in UserApp: S01 Đăng nhập and S02 Đăng ký now send real commands through `AuthApi`, the main window's logout button ends the session, and the app returns to S01 with a reason when the server kicks the session or the connection drops. With `chat.mock=true` the commands are answered by `MockAuth`; with `chat.mock=false` they go to Minh's server over `TcpServerConnection` (checked on 12/12 against `feature/profile-server`).
 
 Round 2 (30/11, [ITERATION 2](./plan.md)): S09 Hồ sơ shows the logged-in user's profile, saves changes (`UPDATE_PROFILE`) and changes the password (`CHANGE_PASSWORD`). `LOGIN` now returns the whole profile in `{profile}`, as in Minh's draft protocol (PR #10). When the account must change its password (D9), a yellow bar on top of the main window says "Mật khẩu của bạn vừa được đặt lại. Hãy đổi mật khẩu mới."; its link opens S09 on the Đổi mật khẩu tab and the bar goes away after the change.
+
+Iteration 5 (12/12): S09 runs against the real server. Field errors follow `error.field`, and a successful password change ends the session: the user is sent back to S01 to log in with the new password.
 
 ---
 
@@ -49,14 +51,14 @@ Round 2 (30/11, [ITERATION 2](./plan.md)): S09 Hồ sơ shows the logged-in user
 | MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/net/MockAuth.java` | Accounts keep the whole profile; remembers who logged in; `UPDATE_PROFILE`, `CHANGE_PASSWORD`; new account `reset_demo` with `mustChangePassword = true` |
 | MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Current user is a `Profile` |
 | MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/controller/LoginController.java` | Stores `result.profile()` |
-| MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/controller/ProfileController.java` | Real S09: fill from the session, save, undo, change password, field errors, success notes; `selectPasswordTab()`; refreshes the banner after a change |
-| MODIFIED (round 2) | `src/user/src/main/resources/com/chatapp/user/view/ProfileView.fxml` | `fx:id`s, sample values removed, error labels, notes "Đã lưu thay đổi." / "Đã đổi mật khẩu." |
+| MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/controller/ProfileController.java` | Real S09: fill from the session, save, undo, change password, field errors, save note; `selectPasswordTab()`. Iteration 5: save errors by `error.field` (`fullName`, `email`, `birthDate`, `gender`), password errors by `field`; a successful change clears the user and opens S01 with "Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới." |
+| MODIFIED (round 2) | `src/user/src/main/resources/com/chatapp/user/view/ProfileView.fxml` | `fx:id`s, sample values removed, error labels, note "Đã lưu thay đổi."; iteration 5: `birthDateError`, `genderError`, the "Đã đổi mật khẩu." note removed |
 | MODIFIED (round 2) | `src/user/src/test/java/com/chatapp/user/AuthApiTest.java` | `ProfileResult`; 5 new cases (15 tests) |
 | MODIFIED (round 2) | `src/user/src/test/java/com/chatapp/user/api/AuthRulesTest.java` | `samePasswordError` (6 tests) |
-| CREATED (round 2) | `src/user/src/test/java/com/chatapp/user/ProfileScreenTest.java` | 12 tests on the real S09 and the D9 banner |
+| CREATED (round 2) | `src/user/src/test/java/com/chatapp/user/ProfileScreenTest.java` | 12 tests on the real S09 and the D9 banner; iteration 5: return to S01 after a change, `VALIDATION` `birthDate` under its field, no banner after logging in with the new password |
 | MODIFIED (round 2) | `src/user/src/main/resources/com/chatapp/user/view/MainView.fxml` | Banner text for both resets (email and admin, Q7); link calls `#onChangePassword` |
 | MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/controller/MainController.java` | `initialize` → `refreshPasswordReminder()` (shown only while `mustChangePassword`); `onChangePassword` opens S09 on the password tab |
-| MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/Navigator.java` | `refreshPasswordReminder()` for the main window on screen |
+| MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/Navigator.java` | `refreshPasswordReminder()` added in round 2, removed in iteration 5 (its only caller left) |
 
 ---
 
@@ -70,12 +72,12 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` on Minh
 
 | Message / command | Direction | Payload format | Response |
 |---|---|---|---|
-| `LOGIN` | Client -> Server | `{username, password}` | `{profile: {userId, username, fullName, email, address, birthDate, gender, createdAt, mustChangePassword}}`; the client keeps the 5 fields of `LoginResult`; errors `UNAUTHENTICATED` (wrong or unknown, same for both), `LOCKED`, `FORBIDDEN` (ADMIN account) |
+| `LOGIN` | Client -> Server | `{username, password}` | `{profile: {userId, username, fullName, email, address, birthDate, gender, createdAt, mustChangePassword}}`; kept as `Profile` in `AppSession`; errors `UNAUTHENTICATED` (wrong or unknown, same for both), `LOCKED`, `FORBIDDEN` (ADMIN account) |
 | `REGISTER` | Client -> Server | `{username, fullName, email, password, birthDate?, gender?, address?}` | `{profile}` (not read); error `CONFLICT` with `field` `username` or `email` |
 | `LOGOUT` | Client -> Server | `{}` | `{}`; the server then closes the socket and the next command opens a new one |
 | `FORCE_LOGOUT` | Server -> Client (push) | `{reason}` (not read) | client returns to S01; the server then closes the socket |
-| `UPDATE_PROFILE` | Client -> Server | `{fullName, email, address, birthDate, gender}` (all sent; `null` clears the last three) | `{profile}`; error `CONFLICT` with message `email` |
-| `CHANGE_PASSWORD` | Client -> Server | `{currentPassword, newPassword}` | empty, server clears `mustChangePassword`; error `VALIDATION` naming `currentPassword` (wrong) or `newPassword` (rejected) |
+| `UPDATE_PROFILE` | Client -> Server | `{fullName, email, address, birthDate, gender}` (all sent; `null` clears the last three) | `{profile}`; errors `VALIDATION` with `field` `fullName`, `email`, `birthDate` or `gender` (server message shown under that field), `CONFLICT` with `field: "email"` |
+| `CHANGE_PASSWORD` | Client -> Server | `{currentPassword, newPassword}` | `{}`; the server clears `mustChangePassword`, ends the session and closes the socket; errors `VALIDATION` with `field` `currentPassword` (wrong) or `newPassword` (rejected), the session stays |
 
 ---
 
@@ -108,6 +110,8 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` on Minh
 | 8 | Round 2: temporary probe (deleted, not committed) saved S09 screenshots: filled, field errors, email taken, saved, password errors, wrong current password, password changed | Layout as in plan 2b | PASS |
 | 11 | (Iteration 4) `./mvnw -q -o -B verify` | exit 0, 96 tests | PASS |
 | 12 | (Iteration 4, K1) Real server `feature/profile-server` (`ff8a19c`), DB `chatdb_k1`, port 19999. A temporary driver (kept outside the repo) loads the real S01/S02/main FXML, types into the fields and fires the buttons; the "second UserApp" is a second `TcpServerConnection` logging in to the same account. (a) register a new account → S01 with note and username; (b) same username in other case → error under username only; (c) same email in other case → error under email only; (d) login → main window; (e) 2nd login → app 1 on S01 with "Tài khoản của bạn vừa đăng nhập ở máy khác.", no "Mất kết nối"; (f) login again; (g) logout → S01 with no note; (h) login again; (i) wrong password message; (j) `demo_admin` → "Tài khoản quản trị chỉ dùng AdminApp." | 12/12 checks as expected; no error in the server log | PASS |
+| 13 | (Iteration 5) `./mvnw -q -o -B verify` on `feature/auth-ui-2` | exit 0, 164 tests (`AuthApiTest`, `ProfileScreenTest`) | PASS |
+| 14 | (Iteration 5, K1 S09) Same server and DB; the temporary driver registers a new account, logs in on S01 and opens S09: (a) fields show the profile; (b) save a new full name → "Đã lưu thay đổi.", header and session updated; (c) `demo_an@example.test` → "Email đã được dùng cho tài khoản khác." under email; (d) an email with a no-break space → server "Email không đúng định dạng." under email; (e) wrong current password under its field, still logged in; (f) password change → S01 with "Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới." and the username, no "Mất kết nối" after 2 s; (g) old password rejected; (h) new password logs in with the saved name. The K1 S01/S02 driver (row 12) was run again on this branch | 10/10 and 12/12 checks as expected; no error in the server log | PASS |
 
 ---
 
@@ -119,13 +123,15 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` on Minh
 - `AppSession.close()` clears the user first, so closing the app does not trigger the "Mất kết nối" navigation.
 - Networking: no socket opened here; everything goes through `ServerConnection`. No WebSocket.
 - S09 reads the profile kept in `AppSession` since login (there is no `GET_PROFILE`); after a save the answer replaces it. With no logged-in user (tests, `ScreenshotTool`) S09 stays empty.
-- After a password change the server answers `{}`; the client sets `mustChangePassword = false` in its own copy and calls `Navigator.refreshPasswordReminder()`.
+- After a password change the server answers `{}` and closes the socket. `ProfileController` clears the user inside the completion callback, before the FX hop, so the close that follows finds no user and no "Mất kết nối" is shown; then it opens S01 with the username and the notice. The banner is gone on the next login because the server cleared the flag.
 - The banner has no close button (D9). Its text covers both ways the flag is set: "Quên mật khẩu" by email and an admin reset (Q7), because the server only sends the flag, not the reason.
 - S09 avatar initials follow `ChatViews.initials` (first letters of the first and last word): "Nguyễn Văn An" shows "NA".
 - The TabPane keeps its old height when a message label appears inside a tab, which squeezed the fields; `ProfileController` calls `tabs.requestLayout()` whenever it shows or hides a message.
-- `ServerException` has no field yet, so the mock names the wrong field in the message (`email`, `currentPassword`, `newPassword`), like `CONFLICT` on register. PR #10 point 3 proposes `error.field`.
+- Errors use `ServerException.field()`; the mock throws `ServerException(code, Vietnamese message, field)` like the server.
+- The client email check uses ASCII `\s`, the server Unicode `\s`, so an email with a no-break space passes the client and comes back as `VALIDATION` `email`; that path was used to check the server error under the email field.
 
 ### Changes from the original plan
+Iteration 5 (12/12): S09 follows `error.field`; a password change returns to S01 (assumption 10 retired, `passwordNotice` and `Navigator.refreshPasswordReminder()` removed); two error labels added.
 Iteration 4 (12/12): `LOGIN` is read as `{profile}` (`ProfileResult`), `CONFLICT` uses `error.field`, `FORBIDDEN` has its own text, and the session listeners are attached to every new TCP connection. Iterations 2–3 (S09, D9, S03) are on `feature/auth-ui-2`.
 Iteration 1: `AuthApiTest` moved from `api/` to package `com.chatapp.user` to reuse the shared JavaFX start-up (`FxTestSupport`), because starting JavaFX twice broke the old tests.
 Iteration 2 (round 2): S09 and banner D9 added; the `requestLayout` call above is a detail inside the planned `ProfileController`.
@@ -140,6 +146,5 @@ Iteration 3: the banner link is handled in `MainController.onChangePassword()` i
 - A login sent in the few milliseconds between the `LOGOUT` answer and the server closing that socket fails with "Không kết nối được máy chủ. Thử lại."; the next try uses a new socket.
 - K1 used a second `TcpServerConnection` as the "second UserApp", not a second UserApp window.
 - On the mock every account sees the same friend and chat data, so `reset_demo` shows the sample conversations of `an_nguyen`.
-- `CHANGE_PASSWORD` error fields wait for Minh's answer on PR #10 (comment of 30/11); the mock follows the proposal.
 - Rail avatar still shows the V1 initials "AN" for every user (out of scope).
 - `ScreenshotTool` would now capture S02 as an empty form.

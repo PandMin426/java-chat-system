@@ -163,7 +163,7 @@ class AuthApiTest {
                 new UpdateProfileRequest("Nguyễn Văn An", "cuong.le@gmail.com", null, null, null)));
 
         assertEquals("CONFLICT", e.code());
-        assertEquals("email", e.getMessage());
+        assertEquals("email", e.field());
     }
 
     @Test
@@ -174,9 +174,9 @@ class AuthApiTest {
         ServerException same = failure(AuthApi.changePassword(new ChangePasswordRequest("matkhau123", "matkhau123")));
 
         assertEquals("VALIDATION", wrong.code());
-        assertEquals("currentPassword", wrong.getMessage());
+        assertEquals("currentPassword", wrong.field());
         assertEquals("VALIDATION", same.code());
-        assertEquals("newPassword", same.getMessage());
+        assertEquals("newPassword", same.field());
     }
 
     @Test
