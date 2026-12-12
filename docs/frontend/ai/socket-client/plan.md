@@ -6,7 +6,7 @@
 | Created | 29/11/2026 |
 | Owner(s) | Trang (TM2) |
 | Status | `DONE` |
-| Plan approved by user | YES (29/11/2026) |
+| Plan approved by user | YES (29/11/2026); iteration 1 YES (12/12/2026) |
 
 ---
 
@@ -105,6 +105,12 @@ Gives UserApp a single connection object that every screen uses to talk to `serv
 | CREATE | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Holds the active connection |
 | MODIFY | `src/user/src/main/java/com/chatapp/user/UserApp.java` | Open session on start, close on stop |
 | CREATE | `docs/frontend/ai/socket-client/socket-client.md` | Feature description document (Rule 2) |
+| CREATE | `src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java` | Iteration 1: real connection over `java.net.Socket` |
+| CREATE | `src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java` | Iteration 1: tests against a local `ServerSocket` |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/net/ServerException.java` | Iteration 1: carry `error.field` |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Iteration 1: open TCP when `chat.mock=false`, reopen after the server closes |
+| CREATE | `src/user/src/test/java/com/chatapp/user/AppSessionTest.java` | Iteration 1: reopen after close |
+| MODIFY | `docs/frontend/ai/socket-client/plan.md` | Iteration 1 section and criteria 6–10 |
 | MODIFY | `docs/ai/work-log.md` | Log entries and progress tracker (Rule 3) |
 
 ---
@@ -144,10 +150,24 @@ Gives UserApp a single connection object that every screen uses to talk to `serv
 | 3 | Mock returns handler results, fails unknown types with `UNAVAILABLE`, passes through `ServerException` codes, delivers pushes by type, notifies on close, never completes on the caller thread | `MockServerConnectionTest` passes | PASS |
 | 4 | `javafx-controls` is not inherited by a consumer of `common` | `./mvnw -q -o dependency:tree -pl src/common` shows `javafx-controls` marked `(optional)` | PASS |
 | 5 | UserApp starts with the mock and shows the login screen | Run `UserApp` with `-Dchat.config` pointing to a file containing `chat.mock=true`; login screen appears | PASS |
+| 6 | (Iteration 1) A command goes out as one JSON line `{type, reqId, payload}`, `reqId` rises from 1 on each connection, a `null` payload is sent as `{}` | `TcpServerConnectionTest` reads the frames on a local `ServerSocket` | PASS |
+| 7 | (Iteration 1) Answers are matched by `reqId` even out of order; `ok:true` maps `payload` to the result record and ignores unknown fields; `ok:false` fails with `ServerException(code, message, field)` | `TcpServerConnectionTest` | PASS |
+| 8 | (Iteration 1) A frame without `reqId` reaches the listeners of its `type`, as the record registered for that type (raw `JsonNode` otherwise) | `TcpServerConnectionTest` | PASS |
+| 9 | (Iteration 1) Server EOF or refused connect fails every pending future with a non-`ServerException` and calls `onClosed` with the cause; `close()` calls it with `null` | `TcpServerConnectionTest` | PASS |
+| 10 | (Iteration 1) With `chat.mock=false`, `AppSession.connection()` returns one connection until the server closes it, then a new one | `AppSessionTest`; manual run against Minh's server (`feature/auth-server`) with `TestClient`-style LOGIN/LOGOUT/LOGIN | PASS |
 
 ---
 
 ## 10. ITERATION LOG
+
+## [ITERATION 1 - 12/12]
+**Reason for change:** Minh's protocol envelope is on `main` (PR #14 merged 12/12: `Request`, `Response`, `Push`, `ErrorInfo`, `JsonCodec`), so the deferred `TcpServerConnection` (out of scope in section 3, task T5) can be built. Reading PR #15, #16, #24, #25 also showed three server rules the client must follow: the request `payload` is always an object, errors carry `error.field`, and the server closes the socket after `LOGOUT`, a successful `CHANGE_PASSWORD` and `FORCE_LOGOUT`.
+**Old approach:** `chat.mock=false` throws at startup (assumption 4); one connection for the whole app; `ServerException` has only `code` and `message`.
+**New approach:**
+1. `TcpServerConnection implements ServerConnection` over `java.net.Socket` (Rule 8). It connects lazily on the first `send` from a single writer thread (5 s connect timeout), so the FX thread never blocks. The writer gives each request the next `reqId` (from 1) and writes `JsonCodec.encode({type, reqId, payload})` + LF; `null` payload becomes `{}`. A daemon reader thread reads LF-terminated frames: a frame with `reqId` completes its pending future (`Void` → `null`, other types read with a Jackson mapper that ignores unknown fields, as `protocol.md` asks of clients); `ok:false` fails it with `ServerException(code, message, field)`; a frame without `reqId` is a push and goes to its listeners, converted to the record registered for its type in the constructor map (the raw `JsonNode` when none is registered). EOF, an I/O error or a malformed frame ends the connection: pending futures fail with `IOException`, `onClosed` listeners get the cause; `close()` gives them `null`.
+2. `ServerException` gains `field()` (`null` when the server names no field); the 2-argument constructor stays for the mock.
+3. `AppSession.open` keeps the config. With `chat.mock=true` it still creates the mock; otherwise `connection()` creates a `TcpServerConnection` from `chat.host` / `chat.port` on demand and forgets it when it closes, so the next call (for example the next `LOGIN`) opens a new socket. The push-type map is empty on this branch; `friend-ui` and `chat-1-1-ui` add `FRIEND_STATUS` and `MESSAGE_NEW` when they are merged on top.
+**Impact:** files in section 6 marked "Iteration 1"; no new dependency (Jackson comes from `common` since PR #14); criteria 6–10 added to section 9; assumption 4 no longer holds. Out of scope still: changing `api/` classes, controllers and mocks for the real DTOs and `error.field` (task T2, branches `auth-ui` … `auth-ui-2`).
 
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
@@ -157,9 +177,9 @@ Gives UserApp a single connection object that every screen uses to talk to `serv
 
 | Field | Value |
 |---|---|
-| Completion date | 29/11/2026 |
-| Commit message to use | `feat(socket-client): add AppConfig, ServerConnection and mock server for UserApp` |
-| Notes | Done: AppConfig, JavaFX optional in common, ServerConnection, ServerException, MockServerConnection, AppSession, UserApp wiring, 11 new tests. Not done: TcpServerConnection (waits for Minh's protocol envelope). |
+| Completion date | 29/11/2026; iteration 1 on 12/12/2026 |
+| Commit message to use | `feat(socket-client): add AppConfig, ServerConnection and mock server for UserApp`; iteration 1: `feat(socket-client): add TcpServerConnection and reconnect after server close` |
+| Notes | Done: AppConfig, JavaFX optional in common, ServerConnection, ServerException, MockServerConnection, AppSession, UserApp wiring, 11 new tests. Not done: TcpServerConnection (waits for Minh's protocol envelope). Iteration 1 (12/12): TcpServerConnection, ServerException.field, AppSession opens TCP when chat.mock=false and reopens after the server closes; 11 new tests (8 TcpServerConnectionTest, 3 AppSessionTest), 81/81 build-wide; 7/7 manual checks against Minh's server from feature/profile-server on a disposable PostgreSQL 17 database. `offPush` is not on this branch's interface (added by friend-ui), so TcpServerConnection must implement it when merged into friend-ui. Not done: api/ classes, controllers and mocks for the real DTOs and error.field (T2). |
 
 Do NOT write a commit hash here. This file is part of the commit itself, so the hash does not exist yet when the file is written.
 
