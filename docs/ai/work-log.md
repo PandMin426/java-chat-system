@@ -577,6 +577,44 @@ Trang
 [30/11/2026 14:52] | COMMIT_REMINDER | friend-ui | Commit made for user: feat(friend-ui): wire friends, user search and block confirmation to FriendApi on the mock server
 [30/11/2026 14:52] | SESSION_END | friend-ui | friend-ui done on feature/friend-ui (stacked on feature/auth-ui), pushed without PR; raise FRIEND_REQUEST_CANCEL with Minh; next: chat-1-1-ui
 
+[30/11/2026 15:35] | SESSION_START | chat-1-1-ui | Start chat-1-1-ui round 1 (roadmap 29/11): S04 list, open, history, send, mark read, MESSAGE_NEW; branch feature/chat-1-1-ui from feature/friend-ui
+[30/11/2026 15:35] | DECISION | chat-1-1-ui | Found Minh's draft docs/backend/protocol.md on origin/feature/create-protocol (27/11, unmerged); plan proposes naming ChatApi records after it; draft covers cancel as FRIEND_REQUEST_RESPOND action CANCEL
+[30/11/2026 15:35] | PLAN_CREATED | chat-1-1-ui | Created docs/frontend/ai/chat-1-1-ui/plan.md - ChatApi + ChatRules + MockChat (shares MockFriends state), real ChatController, Navigator.showChat for S06/S07 Nhắn tin, block/unfriend inside chat
+[30/11/2026 15:35] | QUESTION | chat-1-1-ui | Asked user: (1) follow protocol draft names; (2) groups in S04 list with 'N thành viên' preview; (3) rail badge '3' NOTE only; plus assumptions 4-8 in plan.md section 4; mock vs Minh split reported before coding
+
+[30/11/2026 15:44] | QUESTION | chat-1-1-ui | User asked to review Minh's draft protocol.md (origin/feature/create-protocol c281108) against roadmap, use cases, schema and current screens before coding; reported OK points, 6 must-fix items (admin socket vs JDBC/DAO conflict, no error field, null/unknown-field rules, LOAD_HISTORY has no afterMessageId, Đã gửi/Đã nhận unsupported, retry duplicates), 8 should-fix items and FE changes needed in auth-ui/friend-ui; protocol.md not edited (shared [C] file, Minh's)
+
+[30/11/2026 15:53] | DECISION | global | Opened PR #10 (feature/create-protocol -> main) under the user's account and posted the 14 review points as a PR comment for Minh; protocol.md itself not edited
+[30/11/2026 15:53] | PLAN_APPROVED | chat-1-1-ui | User approved building chat-1-1-ui fully on the mock until the official protocol lands; Q1 keep draft names on the mock, Q2 groups shown with 'N thành viên' and opening sample S05, Q3 rail badge stays a NOTE (recommended options, no objection); assumptions 4-8 confirmed
+[30/11/2026 15:53] | CODE_START | chat-1-1-ui | Start Step 1: ChatRules, ChatApi, MockChat, MockFriends state for MockChat
+
+[30/11/2026 15:58] | FILE_CREATED | chat-1-1-ui | src/user/src/main/java/com/chatapp/user/api/ChatApi.java, api/ChatRules.java, net/MockChat.java
+[30/11/2026 15:58] | FILE_MODIFIED | chat-1-1-ui | net/MockFriends.java - state moved to fields, install returns the instance, read access (user, idOf, findable, blockedByMe, blockedMe) for MockChat; AppSession.java - installs MockChat with the MockFriends state
+[30/11/2026 15:58] | FILE_CREATED | chat-1-1-ui | src/user/src/test/java/com/chatapp/user/api/ChatRulesTest.java, src/user/src/test/java/com/chatapp/user/ChatApiTest.java
+[30/11/2026 15:58] | VERIFIED | chat-1-1-ui | Step 1: ChatRulesTest 4/4, ChatApiTest 8/8; FriendApiTest 8/8 and FriendScreensTest 8/8 still pass after the MockFriends change
+[30/11/2026 15:58] | CODE_START | chat-1-1-ui | Steps 2-4: ChatView.fxml ids, ChatController, Navigator/MainController.showChat, Nhắn tin in S06/S07
+
+[30/11/2026 16:05] | FILE_MODIFIED | chat-1-1-ui | ChatView.fxml (fx:ids, error line, blocked bar, no defaultButton), ChatController.java (real S04), MainController.java + Navigator.java (showChat), FriendsController.java + SearchUsersController.java (Nhắn tin opens that person)
+[30/11/2026 16:05] | FILE_CREATED | chat-1-1-ui | src/user/src/test/java/com/chatapp/user/ChatScreenTest.java (16 tests); FILE_MODIFIED NavigationTest.java (enterMain waits for the newest chat)
+[30/11/2026 16:05] | VERIFIED | chat-1-1-ui | ChatScreenTest 16/16; mutation check: with the 2 offPush calls commented out the leak test fails (expected 1 but was 4); code restored
+[30/11/2026 16:05] | BUG_FOUND | chat-1-1-ui | ./mvnw -q -o verify: AuthApiTest.startToolkit fails 'Cannot load view ChatView.fxml' caused by 'AppSession is not open' - it loads ChatView as a placeholder before any session
+[30/11/2026 16:05] | PLAN_UPDATED | chat-1-1-ui | ITERATION 1 - AuthApiTest placeholder becomes ProfileView (file added to section 6); scroll position after loading older messages checked on probe screenshots because unshown windows have no ScrollPane size
+[30/11/2026 16:05] | BUG_FIXED | chat-1-1-ui | AuthApiTest.java uses ProfileView (no server call) as the placeholder screen
+
+[30/11/2026 16:07] | VERIFIED | chat-1-1-ui | ./mvnw -q -o verify exit 0: ChatScreenTest 16/16, ChatApiTest 8/8, ChatRulesTest 4/4, AuthApiTest 10, FriendApiTest 8, FriendScreensTest 8, FxmlLoadTest 21, NavigationTest 8, MockServerConnectionTest 6, common and admin tests pass (criteria 1-5 PASS)
+[30/11/2026 16:07] | VERIFIED | chat-1-1-ui | Temporary probe screenshots of S04 (Bích, after scroll-up with position kept, Kevin locked, Hùng refused, Dũng failed send + 2001 chars) look right; probe deleted, not committed (criterion 6 PASS); criterion 7 (two real apps, K1-K3) NOT RUN - needs Minh's server and TcpServerConnection
+[30/11/2026 16:07] | NOTE | chat-1-1-ui | MainView.fxml rail badge '3' still the V1 sample (user chose NOTE); GroupChatView still shows its sample conversation list; ScreenshotTool shoots S04 before the chat loads - left unchanged, out of scope
+[30/11/2026 16:07] | CODE_DONE | chat-1-1-ui | chat-1-1-ui round 1 finished on the mock
+[30/11/2026 16:07] | DOC_CREATED | chat-1-1-ui | Created docs/frontend/ai/chat-1-1-ui/chat-1-1-ui.md; plan.md status DONE
+[30/11/2026 16:07] | COMMIT_REMINDER | chat-1-1-ui | Commit made for user: feat(chat-1-1-ui): wire 1-1 chat screen to ChatApi on the mock server
+[30/11/2026 16:07] | SESSION_END | chat-1-1-ui | PR #10 opened on feature/create-protocol with 14 review points; chat-1-1-ui done on feature/chat-1-1-ui (stacked on feature/friend-ui), pushed without PR; align api/ with the official protocol when it lands
+
+[30/11/2026 16:12] | SESSION_START | global | Re-check the PR #10 protocol review against the agreed analysis & sequence-diagram doc (D1-D43, command list, SD1-SD12) given by the user
+[30/11/2026 16:12] | DECISION | global | Agreed doc resolves 'Đã gửi / Đã nhận' (SD6, D24: unread counts only) and contradicts the earlier S03 note (D9, SD3: reset by email only); it confirms admin JDBC + ADMIN_KICK {userId, adminToken} (D1, D12, SD12) and error per field (SD1); new mismatches found: response shape RESPONSE + data vs same type + payload, RESET_PASSWORD {email} vs {username, email}, FRIEND_LIST_CHANGED also to the blocked user (SD5), LOGIN payload (SD2), LLM_SUGGEST inputs (SD8)
+[30/11/2026 16:12] | DECISION | global | Edited the PR #10 review comment in place: 8 must-fix (3 new), 10 should-fix, 'Đã gửi / Đã nhận' moved to resolved, S03 note replaced by point 7; protocol.md itself not edited
+[30/11/2026 16:12] | FILE_MODIFIED | chat-1-1-ui | docs/frontend/ai/chat-1-1-ui/chat-1-1-ui.md - known issues renumbered to the updated PR #10 review; 'Đã gửi / Đã nhận' explained by the agreed doc (SD6, D24); no code change needed (chat screen already follows SD6)
+[30/11/2026 16:12] | SESSION_END | global | PR #10 review aligned with the agreed doc; points 1, 6 and 7 (admin path, response shape, RESET_PASSWORD) need a team decision with Minh
+
 ### [30/11/2026]
 [30/11/2026 16:21] | SESSION_START | use-case-sync | Align docs/ai/requirements-analysis/use-case-specification.md with the agreed analysis doc (D1-D43, SD1-SD12) on branch docs/use-case-sync from main 04d7655
 [30/11/2026 16:24] | DECISION | use-case-sync | Given by user: AdminApp uses JDBC (D1); lock/delete user = AdminApp writes DB then sends ADMIN_KICK {userId, adminToken} to ChatServer and waits for ACK (D12, SD12); only ADMIN_KICK goes over the socket
@@ -738,6 +776,9 @@ Trang
 [12/12/2026 10:01] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java - implements offPush, which ServerConnection declares on this branch (planned in socket-client iteration 1).
 [12/12/2026 10:01] | FILE_MODIFIED | friend-ui | src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java - added offPushStopsOnlyThatListener.
 [12/12/2026 10:01] | VERIFIED | friend-ui | Offline Maven verify after the merge passed: 118 tests, 0 failures, 0 errors.
+[12/12/2026 10:01] | FILE_MODIFIED | chat-1-1-ui | Merged feature/friend-ui (now containing feature/auth-ui and feature/socket-client) into feature/chat-1-1-ui; docs/ai/work-log.md merged without conflict, tracker rows checked.
+[12/12/2026 10:01] | FILE_MODIFIED | chat-1-1-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - merge conflict: the mock branch of open() installs MockChat.install(mock, MockFriends.install(mock)); PUSH_TYPES adds MESSAGE_NEW -> ChatApi.MessageNew.
+[12/12/2026 10:01] | VERIFIED | chat-1-1-ui | Offline Maven verify after the merge passed: 146 tests, 0 failures, 0 errors.
 [12/12/2026 10:09] | PLAN_APPROVED | auth-ui | User's 12/12 session instructions (step 2) spell out the iteration-4 changes: error.field in RegisterController, MockAuth errors with field, FORBIDDEN text, logout without the lost-connection notice, keep client records while PRs #15/#25 are open.
 [12/12/2026 10:09] | PLAN_UPDATED | auth-ui | Added [ITERATION 4 - 12/12] to docs/frontend/ai/auth-ui/plan.md (numbered after iterations 2-3 on feature/auth-ui-2): real-server LOGIN shape, error.field, FORBIDDEN; criteria 5-6.
 [12/12/2026 10:09] | BUG_FOUND | auth-ui | protocol.md on feature/profile-server: LOGIN answers {profile:{...}}, but AuthApi.login on this branch read a flat LoginResult, so every field would be empty with the real server.
@@ -756,6 +797,7 @@ Trang
 [12/12/2026 10:09] | DOC_CREATED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md for iteration 4 (files, protocol table, K1 test rows, known issues).
 [12/12/2026 10:09] | COMMIT_REMINDER | auth-ui | Separate commit: feat(auth-ui): read LOGIN profile and error.field from the real server.
 [12/12/2026 10:10] | FILE_MODIFIED | friend-ui | Merged feature/auth-ui iteration 4 (050c086) into feature/friend-ui; work-log conflict resolved by keeping the entries of both sides in time order; offline Maven verify passed, 118 tests, 0 failures.
+[12/12/2026 10:11] | FILE_MODIFIED | chat-1-1-ui | Merged feature/friend-ui (with feature/auth-ui iteration 4) into feature/chat-1-1-ui; work-log conflict resolved by keeping both sides in time order; offline Maven verify passed, 146 tests, 0 failures.
 [12/12/2026 10:20] | SESSION_START | friend-ui | Started step 3 of the 12/12 session: FriendApi against the real server (K2) on feature/friend-ui (PR #19).
 [12/12/2026 10:20] | PLAN_APPROVED | friend-ui | User's 12/12 session instructions (step 3) list every client/server difference to fix (pages, q, direction, recipientUserId, requestId/action, CANCEL via RESPOND, blockedByMe, friendsSince/blockedAt).
 [12/12/2026 10:20] | PLAN_UPDATED | friend-ui | Added [ITERATION 2 - 12/12] to docs/frontend/ai/friend-ui/plan.md: FriendApi follows FriendDto and protocol.md on feature/chat-1-1-server; criteria 6-7.
@@ -773,6 +815,24 @@ Trang
 [12/12/2026 10:27] | VERIFIED | friend-ui | Criterion 7 (K2) PASS 16/16 against feature/chat-1-1-server (f81e443) on chatdb_k1: demo_an on the real S06/S07/D05, demo_binh as a second TcpServerConnection; search, send, cancel, invite shown live, accept, offline/online live, block through D05 (BLOCKED for the other side, Đã chặn row), unblock without friendship, friends again, remove through D05. One driver check first failed because the driver nested an FX call; fixed in the driver. No error in the server log.
 [12/12/2026 10:27] | DOC_CREATED | friend-ui | Updated docs/frontend/ai/friend-ui/friend-ui.md for iteration 2 (files, protocol table, K2 rows, known issues).
 [12/12/2026 10:27] | COMMIT_REMINDER | friend-ui | Separate commit: feat(friend-ui): follow the real friend protocol (pages, request ids, blockedByMe).
+[12/12/2026 10:29] | FILE_MODIFIED | chat-1-1-ui | Merged feature/friend-ui iteration 2 (be60ec0) into feature/chat-1-1-ui. MockFriends.java conflict: kept this branch's instance state shared with MockChat (user, idOf, findable, blockedByMe, blockedMe) with friend-ui's protocol handlers (pages, request ids, blockedByMe, CANCEL through RESPOND); blocked is now a map with blockedAt. ChatController.java: the FRIEND_STATUS update keeps friendsSince (new Friend field). Offline Maven verify passed, 149 tests, 0 failures.
+[12/12/2026 10:31] | SESSION_START | chat-1-1-ui | Started step 4 of the 12/12 session: ChatApi against the real server (K3) on feature/chat-1-1-ui (PR #20).
+[12/12/2026 10:31] | PLAN_APPROVED | chat-1-1-ui | User's 12/12 session instructions (step 4) list the changes: Conversation with peerIsFriend/peerOnline and without canSend/groupName/memberCount, nextAfterMessageId and afterMessageId, catch-up after reconnect, no automatic re-send after a time-out, more than 50 conversations.
+[12/12/2026 10:31] | PLAN_UPDATED | chat-1-1-ui | Added [ITERATION 2 - 12/12] to docs/frontend/ai/chat-1-1-ui/plan.md: ChatApi follows ChatDto and protocol.md on feature/chat-1-1-server; criteria 8-9.
+[12/12/2026 10:31] | DECISION | chat-1-1-ui | GROUP rows are dropped from the 1-1 list and the mock's sample groups removed: the server returns none before M8 and the new Conversation has no groupName/memberCount to draw them.
+[12/12/2026 10:31] | QUESTION | chat-1-1-ui | Assumption to confirm with the user: a dropped connection already ends the session (S01) and the chat screen after the next login reads the newest page, so the afterMessageId catch-up runs after a send without answer while the screen stays open.
+[12/12/2026 10:31] | CODE_START | chat-1-1-ui | Iteration 2 on feature/chat-1-1-ui.
+[12/12/2026 14:37] | NOTE | chat-1-1-ui | The 10:31 session stopped (usage limit) after K3 and the docs, before these entries and the commit; the entries below record that work now, with the run times from that session's transcript.
+[12/12/2026 14:37] | FILE_MODIFIED | chat-1-1-ui | src/user/src/main/java/com/chatapp/user/api/ChatApi.java - records shaped like ChatDto: Conversation with peerIsFriend/peerOnline, no canSend/groupName/memberCount; HistoryRequest with afterMessageId; History with nextAfterMessageId; conversations() loads every page; historyAfter(); send() times out after SEND_TIMEOUT_SECONDS (10 s).
+[12/12/2026 14:37] | FILE_MODIFIED | chat-1-1-ui | src/user/src/main/java/com/chatapp/user/controller/ChatController.java - PRIVATE rows only (group branches removed); a send without answer is kept as unconfirmed with no Thử lại and starts the afterMessageId catch-up (page after page, then MARK_READ); a send refused by the server keeps Gửi lỗi — Thử lại.
+[12/12/2026 14:37] | FILE_MODIFIED | chat-1-1-ui | src/user/src/main/java/com/chatapp/user/net/MockChat.java - sample groups removed; answers in the protocol shapes (paged list, peerIsFriend/peerOnline, afterMessageId oldest first with nextAfterMessageId, both marks -> VALIDATION); Vietnamese error messages.
+[12/12/2026 14:37] | FILE_MODIFIED | chat-1-1-ui | src/user/src/main/java/com/chatapp/user/net/MockFriends.java - friend(id) for MockChat (peerIsFriend).
+[12/12/2026 14:37] | FILE_MODIFIED | chat-1-1-ui | src/user/src/test/java/com/chatapp/user/ChatApiTest.java and ChatScreenTest.java - new shapes; new cases every conversation page loaded, afterMessageId ascending, both marks refused, unconfirmed send with catch-up.
+[12/12/2026 14:37] | CODE_DONE | chat-1-1-ui | Iteration 2 implementation finished.
+[12/12/2026 14:37] | VERIFIED | chat-1-1-ui | Criterion 9 (K3) PASS 10/10, twice at 10:40: server feature/chat-1-1-server (f81e443) on chatdb_k1, port 19999; a temporary driver outside the repo logged demo_an in through S01 and drove the real S04, demo_binh and demo_chi as extra TcpServerConnections: chat opens, messages both ways in real time, demo_an offline while Bình writes twice and Chi once, after login Bình's row shows 2 unread, opening shows both, MARK_READ brings it to 0, after Bình blocks An the send shows the BLOCKED text and the text stays. The first run printed 10/10 PASS but the driver did not exit (cause unknown, not in the app); the second run passed 10/10 in 4 s. No error in the server log. Test server stopped (port 19999 free).
+[12/12/2026 14:37] | VERIFIED | chat-1-1-ui | Criterion 8: offline Maven verify rerun at 14:37 passed, 152 tests, 0 failures, 0 errors (ChatApiTest 10, ChatScreenTest 17).
+[12/12/2026 14:37] | DOC_CREATED | chat-1-1-ui | Updated docs/frontend/ai/chat-1-1-ui/chat-1-1-ui.md for iteration 2 (files, protocol table, real-server prerequisites, K3 test rows 8-9, known issues).
+[12/12/2026 14:37] | COMMIT_REMINDER | chat-1-1-ui | Separate commit: feat(chat-1-1-ui): follow the real chat protocol and never re-send an unconfirmed message.
 ```
 
 <!-- APPEND NEW ENTRIES -->
@@ -802,7 +862,8 @@ Trang
 | auth (→ tách thành auth-server / auth-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | friend-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
-| chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| chat-1-1-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
+| chat-1-1 (→ tách thành chat-1-1-server / chat-1-1-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |

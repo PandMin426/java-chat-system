@@ -89,6 +89,11 @@ public final class Navigator {
         }
     }
 
+    /** From inside the main window: opens the 1-1 chat with this person. */
+    public static void showChat(long peerUserId) {
+        ((MainController) stage.getScene().getRoot().getUserData()).showChat(peerUserId);
+    }
+
     public static void openDialog(String view, String title) {
         show(load(view), title);
     }

@@ -4,6 +4,8 @@ import com.chatapp.user.AppSession;
 import com.chatapp.user.Navigator;
 import com.chatapp.user.api.AuthApi;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.BorderPane;
 
@@ -31,6 +33,15 @@ public class MainController {
             default -> chatsButton;
         };
         active.setSelected(true);
+    }
+
+    /** Shows S04 with the 1-1 chat with this person (UC-15 opened from S06, S07 or the online strip). */
+    public void showChat(long peerUserId) {
+        FXMLLoader loader = Navigator.loader("ChatView");
+        Parent view = Navigator.load(loader);
+        ((ChatController) loader.getController()).openPeer(peerUserId);
+        root.setCenter(view);
+        chatsButton.setSelected(true);
     }
 
     @FXML

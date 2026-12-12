@@ -73,7 +73,7 @@ public class SearchUsersController {
         // Anyone found can be messaged or put in a new group, friend or not, unless I blocked them (BR-06).
         if (!u.blockedByMe()) {
             Button chat = button("Nhắn tin", "sm");
-            chat.setOnAction(e -> Navigator.showMain("ChatView"));
+            chat.setOnAction(e -> Navigator.showChat(u.userId()));
             Button group = button("Tạo nhóm", "sm");
             group.setOnAction(e -> Navigator.openDialog("CreateGroupDialog", "Tạo nhóm chat"));
             row.getChildren().addAll(chat, group);
