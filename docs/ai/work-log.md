@@ -547,6 +547,36 @@ Trang
 [29/11/2026 20:03] | COMMIT_REMINDER | auth-ui | Commit made for user: feat(auth-ui): wire login, register and logout screens to AuthApi on the mock server
 [29/11/2026 20:03] | SESSION_END | auth-ui | auth-ui round 1 done on feature/auth-ui (stacked on feature/socket-client), pushed without PR; next: friend-ui
 
+[29/11/2026 20:21] | SESSION_START | friend-ui | Start friend-ui (S06 4 tabs, S07, D05) on branch feature/friend-ui created from feature/auth-ui; protocol round 1 from Minh still pending, work on MockServerConnection
+[29/11/2026 20:21] | PLAN_CREATED | friend-ui | Created docs/frontend/ai/friend-ui/plan.md - FriendApi + FriendRules + MockFriends from SampleData, offPush on ServerConnection, ConfirmController runs an action, S06/S07 wired, reload lists after each action
+[29/11/2026 20:21] | QUESTION | friend-ui | Asked user: no cancel-request command in protocol round 1; plan uses temporary FRIEND_REQUEST_CANCEL {userId} to raise with Minh; plus assumptions 1-8 in plan.md section 4
+
+### [30/11/2026]
+
+[30/11/2026 14:40] | PLAN_APPROVED | friend-ui | User approved the plan, including temporary FRIEND_REQUEST_CANCEL {userId} (to raise with Minh); assumptions 1-8 confirmed
+[30/11/2026 14:40] | CODE_START | friend-ui | Start Step 1: FriendRules, FriendApi, MockFriends, offPush
+
+[30/11/2026 14:52] | FILE_CREATED | friend-ui | src/user/src/main/java/com/chatapp/user/api/FriendApi.java, api/FriendRules.java, net/MockFriends.java
+[30/11/2026 14:52] | FILE_MODIFIED | friend-ui | net/ServerConnection.java + net/MockServerConnection.java - offPush; AppSession.java - install MockFriends
+[30/11/2026 14:52] | VERIFIED | friend-ui | Step 1: FriendRulesTest 4/4, FriendApiTest 8/8, MockServerConnectionTest 6/6 pass
+[30/11/2026 14:52] | FILE_MODIFIED | friend-ui | ConfirmController.java (setOnConfirm/onConfirm), ConfirmDialog.fxml (#onConfirm), Navigator.java (buildConfirm/openConfirm with Runnable), ChatViews.java (confirm overloads, initials)
+[30/11/2026 14:52] | FILE_MODIFIED | friend-ui | FriendsController.java, FriendsView.fxml - real S06; SearchUsersController.java, SearchUsersView.fxml - real S07
+[30/11/2026 14:52] | DECISION | friend-ui | Relation.BLOCKED added so S07 shows people I blocked with a badge and no buttons (D18 one-way search, UC-09); S07 searches on Enter only because focus-lost search redrew rows under the click
+[30/11/2026 14:52] | BUG_FOUND | friend-ui | FxmlLoadTest/ScreenshotTool load S06 without a session -> AppSession is not open; S06/S07 checks in NavigationTest would depend on test order because the class shares one mock session
+[30/11/2026 14:52] | BUG_FIXED | friend-ui | FxTestSupport.openMockSession() used by FxmlLoadTest and ScreenshotTool; screen checks moved to new FriendScreensTest with a fresh session per test
+[30/11/2026 14:52] | PLAN_UPDATED | friend-ui | ITERATION 1 - Relation.BLOCKED, Enter-only search, FriendScreensTest, FxmlLoadTest/ScreenshotTool session, ChatViews.initials; SampleData unchanged
+[30/11/2026 14:52] | FILE_CREATED | friend-ui | src/user/src/test/java/com/chatapp/user/FriendScreensTest.java; FILE_MODIFIED FxmlLoadTest.java (openMockSession, waitFor), NavigationTest.java (spam test waits for S06 rows), ScreenshotTool.java (mock session)
+[30/11/2026 14:52] | BUG_FOUND | friend-ui | FriendScreensTest compiled with results().size() on a Node (IDE reported it; Maven run showed 'Unresolved compilation problem')
+[30/11/2026 14:52] | BUG_FIXED | friend-ui | Use names(results()).size()
+[30/11/2026 14:52] | CODE_DONE | friend-ui | friend-ui finished on the mock
+[30/11/2026 14:52] | VERIFIED | friend-ui | ./mvnw -q -o verify exit 0: FriendScreensTest 8/8, FriendApiTest 8/8, FriendRulesTest 4/4, MockServerConnectionTest 6/6, AuthApiTest 10, FxmlLoadTest 21, NavigationTest 8, common and admin tests pass (criteria 1-5 PASS)
+[30/11/2026 14:52] | VERIFIED | friend-ui | Mutation check: with the 3 offPush calls commented out the leak test fails (expected 1 but was 4); code restored
+[30/11/2026 14:52] | VERIFIED | friend-ui | Temporary probe screenshots of S06 (all, requests, no match), S07 'nguyễn', D05 look right; probe deleted, not committed (criterion 6 PASS)
+[30/11/2026 14:52] | NOTE | friend-ui | MainView.fxml rail badge on Bạn bè is still the V1 sample '3'; ChatController online strip still uses SampleData.ONLINE_FRIENDS - not changed, belongs to chat-1-1-ui / later
+[30/11/2026 14:52] | DOC_CREATED | friend-ui | Created docs/frontend/ai/friend-ui/friend-ui.md; plan.md status DONE
+[30/11/2026 14:52] | COMMIT_REMINDER | friend-ui | Commit made for user: feat(friend-ui): wire friends, user search and block confirmation to FriendApi on the mock server
+[30/11/2026 14:52] | SESSION_END | friend-ui | friend-ui done on feature/friend-ui (stacked on feature/auth-ui), pushed without PR; raise FRIEND_REQUEST_CANCEL with Minh; next: chat-1-1-ui
+
 ### [30/11/2026]
 [30/11/2026 16:21] | SESSION_START | use-case-sync | Align docs/ai/requirements-analysis/use-case-specification.md with the agreed analysis doc (D1-D43, SD1-SD12) on branch docs/use-case-sync from main 04d7655
 [30/11/2026 16:24] | DECISION | use-case-sync | Given by user: AdminApp uses JDBC (D1); lock/delete user = AdminApp writes DB then sends ADMIN_KICK {userId, adminToken} to ChatServer and waits for ACK (D12, SD12); only ADMIN_KICK goes over the socket
@@ -703,6 +733,11 @@ Trang
 [12/12/2026 09:59] | FILE_MODIFIED | auth-ui | Merged feature/socket-client into feature/auth-ui; docs/ai/work-log.md kept the entries of both sides and the newest tracker rows (socket-server, auth-server, socket-client from PR #17; auth-ui from this branch).
 [12/12/2026 09:59] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - merge conflict: kept currentUser/endSession and MockAuth.install from auth-ui and the TCP connection with forget() from socket-client; FORCE_LOGOUT and onClosed->endSession now attach to every new connection through watch(), called for the mock in open() and for each TcpServerConnection in connection().
 [12/12/2026 09:59] | VERIFIED | auth-ui | Offline Maven verify after the merge passed: 96 tests, 0 failures, 0 errors.
+[12/12/2026 10:01] | FILE_MODIFIED | friend-ui | Merged feature/auth-ui (now containing feature/socket-client) into feature/friend-ui; docs/ai/work-log.md merged without conflict, tracker rows checked.
+[12/12/2026 10:01] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - merge conflict: MockFriends.install added next to MockAuth.install in the mock branch of open(); PUSH_TYPES now maps FRIEND_STATUS to FriendApi.FriendStatus for TcpServerConnection.
+[12/12/2026 10:01] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java - implements offPush, which ServerConnection declares on this branch (planned in socket-client iteration 1).
+[12/12/2026 10:01] | FILE_MODIFIED | friend-ui | src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java - added offPushStopsOnlyThatListener.
+[12/12/2026 10:01] | VERIFIED | friend-ui | Offline Maven verify after the merge passed: 118 tests, 0 failures, 0 errors.
 [12/12/2026 10:09] | PLAN_APPROVED | auth-ui | User's 12/12 session instructions (step 2) spell out the iteration-4 changes: error.field in RegisterController, MockAuth errors with field, FORBIDDEN text, logout without the lost-connection notice, keep client records while PRs #15/#25 are open.
 [12/12/2026 10:09] | PLAN_UPDATED | auth-ui | Added [ITERATION 4 - 12/12] to docs/frontend/ai/auth-ui/plan.md (numbered after iterations 2-3 on feature/auth-ui-2): real-server LOGIN shape, error.field, FORBIDDEN; criteria 5-6.
 [12/12/2026 10:09] | BUG_FOUND | auth-ui | protocol.md on feature/profile-server: LOGIN answers {profile:{...}}, but AuthApi.login on this branch read a flat LoginResult, so every field would be empty with the real server.
@@ -720,6 +755,24 @@ Trang
 [12/12/2026 10:09] | VERIFIED | auth-ui | Criterion 6 (K1) PASS 12/12: server from feature/profile-server (ff8a19c) on DB chatdb_k1, port 19999; a temporary driver outside the repo drove the real S01/S02/main FXML (register, duplicate username/email under their fields, login, FORCE_LOGOUT from a second TcpServerConnection with the 'đăng nhập ở máy khác' notice and no lost-connection notice, login again, logout with no notice, login again, wrong password, demo_admin FORBIDDEN text). No error in the server log. First run flagged the logout check, caused by the driver reading noticeLabel without its hidden noticeBox parent; fixed in the driver, not the app.
 [12/12/2026 10:09] | DOC_CREATED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md for iteration 4 (files, protocol table, K1 test rows, known issues).
 [12/12/2026 10:09] | COMMIT_REMINDER | auth-ui | Separate commit: feat(auth-ui): read LOGIN profile and error.field from the real server.
+[12/12/2026 10:10] | FILE_MODIFIED | friend-ui | Merged feature/auth-ui iteration 4 (050c086) into feature/friend-ui; work-log conflict resolved by keeping the entries of both sides in time order; offline Maven verify passed, 118 tests, 0 failures.
+[12/12/2026 10:20] | SESSION_START | friend-ui | Started step 3 of the 12/12 session: FriendApi against the real server (K2) on feature/friend-ui (PR #19).
+[12/12/2026 10:20] | PLAN_APPROVED | friend-ui | User's 12/12 session instructions (step 3) list every client/server difference to fix (pages, q, direction, recipientUserId, requestId/action, CANCEL via RESPOND, blockedByMe, friendsSince/blockedAt).
+[12/12/2026 10:20] | PLAN_UPDATED | friend-ui | Added [ITERATION 2 - 12/12] to docs/frontend/ai/friend-ui/plan.md: FriendApi follows FriendDto and protocol.md on feature/chat-1-1-server; criteria 6-7.
+[12/12/2026 10:20] | DECISION | friend-ui | PR #16 (FriendDto) is not merged into main, so FriendApi keeps client records shaped like FriendDto instead of copying Minh's file.
+[12/12/2026 10:20] | CODE_START | friend-ui | Iteration 2 on feature/friend-ui.
+[12/12/2026 10:27] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/api/FriendApi.java - records shaped like FriendDto (PublicUser, Friend+friendsSince, FriendRequest with requestId/sender/recipient/status, BlockedUser+blockedAt, SearchResult+pendingRequestId/blockedByMe/canStartPrivateChat, Relation without BLOCKED); page records with Paged<T>; every page loaded (pageSize 50); sendRequest returns the saved request; cancel/respond by requestId through FRIEND_REQUEST_RESPOND.
+[12/12/2026 10:27] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/net/MockFriends.java - answers in pages with request ids and blockedByMe; FRIEND_REQUEST_CANCEL removed (CANCEL through RESPOND); SEND accepts at once when the other side had invited; Vietnamese error messages.
+[12/12/2026 10:27] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/controller/FriendsController.java - request rows use sender/requestedAt and requestId; FRIEND_STATUS keeps friendsSince.
+[12/12/2026 10:27] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/controller/SearchUsersController.java - blockedByMe replaces Relation.BLOCKED; rows redraw from the action's answer (new requestId, FRIEND when accepted at once); cancel/accept/reject use pendingRequestId.
+[12/12/2026 10:27] | FILE_MODIFIED | friend-ui | src/user/src/test/java/com/chatapp/user/FriendApiTest.java and FriendScreensTest.java - new shapes; new cases every page loaded, accept at once, blockedByMe.
+[12/12/2026 10:27] | BUG_FOUND | friend-ui | First build: MockFriends answered FRIEND_REQUEST_RESPOND with RequestResult while FriendApi reads Void (ClassCastException in the mock); FriendScreensTest stub still returned Friend[0].
+[12/12/2026 10:27] | BUG_FIXED | friend-ui | Mock RESPOND returns null (FriendApi does not read the answer); the test stub returns an empty FriendPage.
+[12/12/2026 10:27] | CODE_DONE | friend-ui | Iteration 2 implementation finished.
+[12/12/2026 10:27] | VERIFIED | friend-ui | Criterion 6: offline Maven verify passed, 121 tests, 0 failures, 0 errors.
+[12/12/2026 10:27] | VERIFIED | friend-ui | Criterion 7 (K2) PASS 16/16 against feature/chat-1-1-server (f81e443) on chatdb_k1: demo_an on the real S06/S07/D05, demo_binh as a second TcpServerConnection; search, send, cancel, invite shown live, accept, offline/online live, block through D05 (BLOCKED for the other side, Đã chặn row), unblock without friendship, friends again, remove through D05. One driver check first failed because the driver nested an FX call; fixed in the driver. No error in the server log.
+[12/12/2026 10:27] | DOC_CREATED | friend-ui | Updated docs/frontend/ai/friend-ui/friend-ui.md for iteration 2 (files, protocol table, K2 rows, known issues).
+[12/12/2026 10:27] | COMMIT_REMINDER | friend-ui | Separate commit: feat(friend-ui): follow the real friend protocol (pages, request ids, blockedByMe).
 ```
 
 <!-- APPEND NEW ENTRIES -->
@@ -748,6 +801,7 @@ Trang
 | socket-client | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth (→ tách thành auth-server / auth-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
+| friend-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |

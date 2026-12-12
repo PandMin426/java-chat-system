@@ -19,6 +19,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -158,6 +159,23 @@ class TcpServerConnectionTest {
         JsonNode raw = assertInstanceOf(JsonNode.class, other.poll(2, TimeUnit.SECONDS));
         assertEquals("REPLACED", raw.path("reason").asText());
         assertTrue(status.isEmpty());
+    }
+
+    @Test
+    void offPushStopsOnlyThatListener() throws Exception {
+        LinkedBlockingQueue<Object> kept = new LinkedBlockingQueue<>();
+        LinkedBlockingQueue<Object> removed = new LinkedBlockingQueue<>();
+        Consumer<Object> stopped = removed::add;
+        connection.onPush("FRIEND_STATUS", kept::add);
+        connection.onPush("FRIEND_STATUS", stopped);
+        connection.offPush("FRIEND_STATUS", stopped);
+        connection.send("GET_FRIENDS", null, Void.class);
+        firstFrame();
+
+        reply("{\"type\":\"FRIEND_STATUS\",\"payload\":{\"userId\":9,\"online\":false}}");
+
+        assertEquals(new FriendStatus(9, false), kept.poll(2, TimeUnit.SECONDS));
+        assertTrue(removed.isEmpty());
     }
 
     @Test

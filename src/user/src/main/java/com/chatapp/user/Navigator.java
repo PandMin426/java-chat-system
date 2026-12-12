@@ -94,15 +94,27 @@ public final class Navigator {
     }
 
     public static Parent buildConfirm(String title, String message, String note, String confirmText) {
+        return buildConfirm(title, message, note, confirmText, null);
+    }
+
+    /** {@code onConfirm} runs on the FX thread after the dialog closes; {@code null} = just close. */
+    public static Parent buildConfirm(String title, String message, String note, String confirmText,
+                                      Runnable onConfirm) {
         FXMLLoader loader = loader("ConfirmDialog");
         Parent root = load(loader);
         ConfirmController controller = loader.getController();
         controller.setup(title, message, note, confirmText);
+        controller.setOnConfirm(onConfirm);
         return root;
     }
 
     public static void openConfirm(String title, String message, String note, String confirmText) {
-        show(buildConfirm(title, message, note, confirmText), title);
+        openConfirm(title, message, note, confirmText, null);
+    }
+
+    public static void openConfirm(String title, String message, String note, String confirmText,
+                                   Runnable onConfirm) {
+        show(buildConfirm(title, message, note, confirmText, onConfirm), title);
     }
 
     public static void close(Node node) {

@@ -9,6 +9,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -69,6 +70,22 @@ class MockServerConnectionTest {
         assertTrue(done.await(2, TimeUnit.SECONDS));
         mock.send("PING", null, Void.class).exceptionally(e -> null).get(2, TimeUnit.SECONDS);
         assertEquals(List.of("a:xin chào", "b:xin chào"), received);
+    }
+
+    @Test
+    void removedListenerGetsNoMorePushes() throws Exception {
+        List<String> received = new CopyOnWriteArrayList<>();
+        Consumer<Object> removed = p -> received.add("removed:" + p);
+        mock.onPush("FRIEND_STATUS", removed);
+        mock.onPush("FRIEND_STATUS", p -> received.add("kept:" + p));
+
+        mock.offPush("FRIEND_STATUS", removed);
+        mock.offPush("MESSAGE_NEW", removed);
+        mock.push("FRIEND_STATUS", "online");
+
+        // Commands and pushes share the mock's single thread, so this answer comes after the push was delivered.
+        mock.send("PING", null, Void.class).exceptionally(e -> null).get(2, TimeUnit.SECONDS);
+        assertEquals(List.of("kept:online"), received);
     }
 
     @Test

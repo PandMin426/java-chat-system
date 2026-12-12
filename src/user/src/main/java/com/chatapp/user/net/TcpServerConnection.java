@@ -77,6 +77,14 @@ public final class TcpServerConnection implements ServerConnection {
     }
 
     @Override
+    public void offPush(String type, Consumer<Object> listener) {
+        List<Consumer<Object>> listeners = pushListeners.get(type);
+        if (listeners != null) {
+            listeners.remove(listener);
+        }
+    }
+
+    @Override
     public void onClosed(Consumer<Throwable> listener) {
         closedListeners.add(listener);
     }

@@ -2,7 +2,9 @@ package com.chatapp.user;
 
 import com.chatapp.common.config.AppConfig;
 import com.chatapp.user.api.AuthApi.LoginResult;
+import com.chatapp.user.api.FriendApi;
 import com.chatapp.user.net.MockAuth;
+import com.chatapp.user.net.MockFriends;
 import com.chatapp.user.net.MockServerConnection;
 import com.chatapp.user.net.ServerConnection;
 import com.chatapp.user.net.TcpServerConnection;
@@ -14,7 +16,8 @@ import java.util.Map;
 public final class AppSession {
 
     /** Push type → payload record for {@link TcpServerConnection}; each UI feature adds the pushes it listens to. */
-    private static final Map<String, Class<?>> PUSH_TYPES = Map.of();
+    private static final Map<String, Class<?>> PUSH_TYPES = Map.of(
+            "FRIEND_STATUS", FriendApi.FriendStatus.class);
 
     private static AppConfig config;
     private static ServerConnection connection;
@@ -29,6 +32,7 @@ public final class AppSession {
         if (appConfig.getBoolean("chat.mock", false)) {
             MockServerConnection mock = new MockServerConnection();
             MockAuth.install(mock);
+            MockFriends.install(mock);
             watch(mock);
             connection = mock;
         }
