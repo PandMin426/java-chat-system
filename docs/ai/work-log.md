@@ -656,6 +656,32 @@ Trang
 ### [08/12/2026]
 
 ```
+[08/12/2026 09:25] | SESSION_START | global | Started the requested planning-only review of stacked backend PRs #14, #15, and #16.
+[08/12/2026 09:26] | DECISION | socket-server | Proposed a 1 MiB inbound UTF-8 frame limit excluding LF, throwable logging in Dispatcher, and documented config lookup with an explicit shared config path.
+[08/12/2026 09:26] | DECISION | auth-server | Proposed a copyable Maven command and PostgreSQL setup for AuthFlowTest, including how to confirm six cases executed with no skips.
+[08/12/2026 09:26] | DECISION | friend-server | Proposed USER-only search and invitation recipients, with regression checks for NOT_FOUND, unchanged invitation state, and normal USER behavior.
+[08/12/2026 09:26] | NOTE | global | Two-UserApp K1 and K2 depend on the real TCP adapter tracked in PR #17. Backend checks will run with TCP and PostgreSQL first.
+[08/12/2026 09:26] | SESSION_END | global | Recorded the plan on the checked-out auth-server branch. Awaiting user approval before feature edits and branch-by-branch implementation.
+```
+
+```
+[08/12/2026 10:59] | SESSION_START | auth-server | Started approved review follow-up on feature/auth-server.
+[08/12/2026 10:59] | PLAN_APPROVED | auth-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | auth-server | Added review follow-up iteration 2 to docs/backend/ai/auth-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | FILE_MODIFIED | auth-server | Documented the disposable PostgreSQL setup, optional demo data, explicit config path, and Surefire report in README.md and the auth-server guide.
+[08/12/2026 11:05] | BUG_FOUND | auth-server | The initial test config used chat.port=0, which ChatProperties rejects. Corrected the guide and reran with unused ports in the supported range.
+[08/12/2026 11:05] | VERIFIED | auth-server | Maven verify on PostgreSQL 17.11 passed all 65 tests, including all six AuthFlowTest cases with zero skips.
+[08/12/2026 11:05] | COMMIT_REMINDER | auth-server | Keep this follow-up separate as feat(auth-server): document PostgreSQL auth flow verification.
+[08/12/2026 11:05] | SESSION_END | auth-server | PR #15 test instructions and backend verification are ready. K1 through two UserApps awaits TcpServerConnection.
+```
+
+```
 [08/12/2026 10:59] | SESSION_START | friend-server | Started approved review follow-up on feature/friend-server.
 [08/12/2026 10:59] | PLAN_APPROVED | friend-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
 ```
@@ -672,6 +698,28 @@ Trang
 ```
 
 ### [12/12/2026]
+
+```
+[12/12/2026 19:59] | SESSION_START | auth-server | Started the follow-up for Trang's PR review.
+[12/12/2026 19:59] | PLAN_APPROVED | auth-server | Minh approved the review fixes before implementation.
+[12/12/2026 19:59] | PLAN_UPDATED | auth-server | Recorded iteration 3 and its verification in the feature plan.
+```
+
+```
+[12/12/2026 20:03] | CODE_DONE | auth-server | Shortened socket write locking, preserved login reply ordering and session ownership, rejected future birth dates, and made the demo seed repeatable.
+[12/12/2026 20:03] | VERIFIED | auth-server | Maven verify passed 67 tests on disposable PostgreSQL 17.11, including 6 auth flow cases and 4 socket cases. Both new socket ordering checks passed. Running demo_data.sql twice preserved all four users and a changed password hash.
+[12/12/2026 20:03] | COMMIT_REMINDER | auth-server | Prepare a separate fix(auth-server): address session and validation review commit for PR #15.
+```
+
+```
+[12/12/2026 20:05] | BUG_FOUND | auth-server | The combined test showed that forcing logout could close a replaced socket before its accepted request received UNAUTHENTICATED.
+[12/12/2026 20:05] | BUG_FIXED | auth-server | Defer FORCE_LOGOUT until the in-flight reply. Ordinary pushes still proceed while the handler is running.
+```
+
+```
+[12/12/2026 20:07] | VERIFIED | auth-server | Final Maven verify passed 67 tests on PostgreSQL 17.11. The combined M1-M3 run passed 80 tests including the in-flight replacement regression and M1 frame-limit tests, with zero failures, errors or skips.
+[12/12/2026 20:07] | SESSION_END | auth-server | PR #15 review fixes are verified in the local auth-server checkout.
+```
 
 ```
 [12/12/2026 19:59] | SESSION_START | friend-server | Started the follow-up for Trang's PR review.
@@ -691,6 +739,24 @@ Trang
 [12/12/2026 20:07] | VERIFIED | friend-server | Maven verify passed 76 tests on the M3 checkout and 80 on the combined M1-M3 snapshot, with zero failures, errors or skips. All 11 FriendFlowTest cases passed, including invitation visibility and session replacement.
 [12/12/2026 20:07] | COMMIT_REMINDER | friend-server | Prepare a separate fix(friend-server): address push and invitation review commit for PR #16.
 [12/12/2026 20:07] | SESSION_END | friend-server | PR #16 review fixes are verified in the local friend-server checkout.
+```
+
+### [08/12/2026]
+
+```
+[08/12/2026 10:59] | SESSION_START | socket-server | Started approved review follow-up on feature/socket-server.
+[08/12/2026 10:59] | PLAN_APPROVED | socket-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | socket-server | Added review follow-up iteration 1 to docs/backend/ai/socket-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | FILE_MODIFIED | socket-server | Capped inbound frames in ClientSession, logged the Dispatcher throwable, and updated README.md and protocol.md.
+[08/12/2026 11:05] | VERIFIED | socket-server | Offline Maven verify passed 59 tests with zero failures, errors, or skips. Both packaged JAR config modes passed with PostgreSQL 17.11. Checked the handler stack trace and generic client error.
+[08/12/2026 11:05] | COMMIT_REMINDER | socket-server | Keep this follow-up separate as feat(socket-server): address TCP transport review.
+[08/12/2026 11:05] | SESSION_END | socket-server | PR #14 review updates are ready for a separate commit on feature/socket-server.
 ```
 
 <!-- APPEND NEW ENTRIES -->

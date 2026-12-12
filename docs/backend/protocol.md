@@ -7,6 +7,7 @@ Tên lệnh và push của ba đợt theo [Hợp đồng tích hợp trong roadm
 ## Đóng khung và phân luồng
 
 - Một frame là đúng một JSON object UTF-8 trên một dòng, kết thúc bằng LF (`\n`). Xuống dòng trong nội dung tin được escape trong chuỗi JSON. Bên nhận đọc đến LF trước khi parse. Bên gửi ghi trọn từng frame rồi flush, kể cả khi phản hồi và push cùng chờ gửi.
+- ChatServer nhận tối đa 1 MiB (1.048.576 byte UTF-8) cho mỗi frame yêu cầu, không tính LF. Khi vượt giới hạn, server đóng kết nối đó.
 - `reqId` là số nguyên dương Java `long`, tăng dần trên từng kết nối. Kết nối mới có dãy riêng. Client đối chiếu phản hồi theo `reqId`. Push có thể đến xen giữa các phản hồi, được nhận diện bằng việc không có `reqId`.
 - `type` là tên lệnh chữ hoa. Phản hồi dùng lại `type` và `reqId` của request. `payload` là object khi xuất hiện, kể cả lệnh không cần đầu vào hoặc kết quả rỗng. Phản hồi thành công có `ok: true` và `payload`. Phản hồi lỗi có `ok: false` và `error`. Client bỏ qua trường lạ ở mọi cấp của phản hồi và push.
 - Payload sai kiểu, thiếu trường bắt buộc, thừa trường hoặc có khóa JSON trùng trả `VALIDATION` nếu xác định được `type` và `reqId`. Nếu frame bị lỗi đến mức không xác định được request nào, hoặc EOF đến giữa frame, kết thúc kết nối để client xử lý các request đang chờ. Lệnh chưa biết nhưng frame còn hợp lệ trả `VALIDATION` với cùng `type` và `reqId`.
@@ -123,7 +124,7 @@ Mỗi lệnh có ví dụ JSON cho yêu cầu và phản hồi. Ví dụ ở cá
 
 ### `REGISTER`
 
-**Quyền** — Chưa đăng nhập. username 3–30 ký tự ASCII chữ/số/gạch dưới, email đúng định dạng. username/email duy nhất không phân biệt hoa thường, gồm tài khoản đã xóa mềm. password ≥8 ký tự có chữ và số, tối đa 72 byte UTF-8 (vượt giới hạn trả `VALIDATION` với `field: "password"`). address, birthDate, gender tùy chọn, có thể null. Tạo USER SELF_REGISTERED. Người dùng đăng nhập bằng LOGIN sau khi đăng ký.
+**Quyền** — Chưa đăng nhập. username 3–30 ký tự ASCII chữ/số/gạch dưới, email đúng định dạng. username/email duy nhất không phân biệt hoa thường, gồm tài khoản đã xóa mềm. password ≥8 ký tự có chữ và số, tối đa 72 byte UTF-8 (vượt giới hạn trả `VALIDATION` với `field: "password"`). address, birthDate, gender tùy chọn, có thể null. Ngày sinh sau ngày hiện tại theo múi giờ Asia/Ho_Chi_Minh trả VALIDATION với field: "birthDate". Tạo USER SELF_REGISTERED. Người dùng đăng nhập bằng LOGIN sau khi đăng ký.
 
 **Lỗi** — `VALIDATION`, `CONFLICT`. Tên đăng nhập hoặc email trùng trả `CONFLICT` với `field: "username"` hoặc `field: "email"` tương ứng.
 

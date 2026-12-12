@@ -1,5 +1,6 @@
 -- Demo accounts for a development database initialized with script/schema.sql.
 -- Demo-only login pairs. The admin account is for AdminApp.
+-- Existing users are preserved if this script is run again.
 -- demo_admin / DemoAdmin2026
 -- demo_an    / DemoAn2026
 -- demo_binh  / DemoBinh2026
@@ -19,6 +20,7 @@ VALUES
      'Trần Gia Bình', 'USER', 'SELF_REGISTERED'),
     ('demo_chi', 'demo_chi@example.test',
      '$2a$10$Tpj6TqaQgUvz7SxjiGdRuON/GqXAczlrcudU3AxDMOWnlOc5jX5rK',
-     'Lê Mai Chi', 'USER', 'SELF_REGISTERED');
+     'Lê Mai Chi', 'USER', 'SELF_REGISTERED')
+ON CONFLICT DO NOTHING;
 
 COMMIT;
