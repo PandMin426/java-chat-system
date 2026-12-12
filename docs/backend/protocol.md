@@ -124,7 +124,7 @@ Mỗi lệnh có ví dụ JSON cho yêu cầu và phản hồi. Ví dụ ở cá
 
 ### `REGISTER`
 
-**Quyền** — Chưa đăng nhập. username 3–30 ký tự ASCII chữ/số/gạch dưới, email đúng định dạng. username/email duy nhất không phân biệt hoa thường, gồm tài khoản đã xóa mềm. password ≥8 ký tự có chữ và số. address, birthDate, gender tùy chọn, có thể null. Tạo USER SELF_REGISTERED. Người dùng đăng nhập bằng LOGIN sau khi đăng ký.
+**Quyền** — Chưa đăng nhập. username 3–30 ký tự ASCII chữ/số/gạch dưới, email đúng định dạng. username/email duy nhất không phân biệt hoa thường, gồm tài khoản đã xóa mềm. password ≥8 ký tự có chữ và số, tối đa 72 byte UTF-8 (vượt giới hạn trả `VALIDATION` với `field: "password"`). address, birthDate, gender tùy chọn, có thể null. Ngày sinh sau ngày hiện tại theo múi giờ Asia/Ho_Chi_Minh trả VALIDATION với field: "birthDate". Tạo USER SELF_REGISTERED. Người dùng đăng nhập bằng LOGIN sau khi đăng ký.
 
 **Lỗi** — `VALIDATION`, `CONFLICT`. Tên đăng nhập hoặc email trùng trả `CONFLICT` với `field: "username"` hoặc `field: "email"` tương ứng.
 
@@ -159,7 +159,7 @@ Mỗi lệnh có ví dụ JSON cho yêu cầu và phản hồi. Ví dụ ở cá
       "email": "an@example.test",
       "address": null,
       "birthDate": "2004-05-12",
-      "gender": "Nam",
+      "gender": null,
       "createdAt": "2026-11-26T02:00:00Z",
       "mustChangePassword": false
     }
@@ -2075,9 +2075,9 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 
 | Đợt | Lệnh | Đã kiểm chứng |
 |---|---|---|
-| 1 | `REGISTER` | ⬜ |
-| 1 | `LOGIN` | ⬜ |
-| 1 | `LOGOUT` | ⬜ |
+| 1 | `REGISTER` | ✅ |
+| 1 | `LOGIN` | ✅ |
+| 1 | `LOGOUT` | ✅ |
 | 1 | `UPDATE_PROFILE` | ⬜ |
 | 1 | `CHANGE_PASSWORD` | ⬜ |
 | 1 | `GET_FRIENDS` | ⬜ |
