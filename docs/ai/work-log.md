@@ -703,6 +703,23 @@ Trang
 [12/12/2026 09:59] | FILE_MODIFIED | auth-ui | Merged feature/socket-client into feature/auth-ui; docs/ai/work-log.md kept the entries of both sides and the newest tracker rows (socket-server, auth-server, socket-client from PR #17; auth-ui from this branch).
 [12/12/2026 09:59] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - merge conflict: kept currentUser/endSession and MockAuth.install from auth-ui and the TCP connection with forget() from socket-client; FORCE_LOGOUT and onClosed->endSession now attach to every new connection through watch(), called for the mock in open() and for each TcpServerConnection in connection().
 [12/12/2026 09:59] | VERIFIED | auth-ui | Offline Maven verify after the merge passed: 96 tests, 0 failures, 0 errors.
+[12/12/2026 10:09] | PLAN_APPROVED | auth-ui | User's 12/12 session instructions (step 2) spell out the iteration-4 changes: error.field in RegisterController, MockAuth errors with field, FORBIDDEN text, logout without the lost-connection notice, keep client records while PRs #15/#25 are open.
+[12/12/2026 10:09] | PLAN_UPDATED | auth-ui | Added [ITERATION 4 - 12/12] to docs/frontend/ai/auth-ui/plan.md (numbered after iterations 2-3 on feature/auth-ui-2): real-server LOGIN shape, error.field, FORBIDDEN; criteria 5-6.
+[12/12/2026 10:09] | BUG_FOUND | auth-ui | protocol.md on feature/profile-server: LOGIN answers {profile:{...}}, but AuthApi.login on this branch read a flat LoginResult, so every field would be empty with the real server.
+[12/12/2026 10:09] | DECISION | auth-ui | PRs #15/#25 are still open, so AuthDto is not on main: kept the client records and added ProfileResult(LoginResult profile), the name feature/auth-ui-2 already uses, instead of copying Minh's file.
+[12/12/2026 10:09] | CODE_START | auth-ui | Iteration 4 on feature/auth-ui.
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/api/AuthApi.java - ProfileResult record; login returns it.
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/controller/LoginController.java - stores result.profile().
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/controller/RegisterController.java - CONFLICT field read from ServerException.field() instead of getMessage().
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/net/ErrorText.java - FORBIDDEN -> 'Tài khoản quản trị chỉ dùng AdminApp.'
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/net/MockAuth.java - LOGIN answers ProfileResult; errors carry a Vietnamese message and field (username/email) like the server.
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/test/java/com/chatapp/user/AuthApiTest.java - reads .profile(), asserts field() and the FORBIDDEN text.
+[12/12/2026 10:09] | BUG_FIXED | auth-ui | LOGIN result now read through ProfileResult, matching the server's {profile} answer.
+[12/12/2026 10:09] | CODE_DONE | auth-ui | Iteration 4 implementation finished.
+[12/12/2026 10:09] | VERIFIED | auth-ui | Criterion 5: offline Maven verify passed, 96 tests, 0 failures, 0 errors.
+[12/12/2026 10:09] | VERIFIED | auth-ui | Criterion 6 (K1) PASS 12/12: server from feature/profile-server (ff8a19c) on DB chatdb_k1, port 19999; a temporary driver outside the repo drove the real S01/S02/main FXML (register, duplicate username/email under their fields, login, FORCE_LOGOUT from a second TcpServerConnection with the 'đăng nhập ở máy khác' notice and no lost-connection notice, login again, logout with no notice, login again, wrong password, demo_admin FORBIDDEN text). No error in the server log. First run flagged the logout check, caused by the driver reading noticeLabel without its hidden noticeBox parent; fixed in the driver, not the app.
+[12/12/2026 10:09] | DOC_CREATED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md for iteration 4 (files, protocol table, K1 test rows, known issues).
+[12/12/2026 10:09] | COMMIT_REMINDER | auth-ui | Separate commit: feat(auth-ui): read LOGIN profile and error.field from the real server.
 ```
 
 <!-- APPEND NEW ENTRIES -->

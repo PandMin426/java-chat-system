@@ -2,6 +2,7 @@ package com.chatapp.user.net;
 
 import com.chatapp.user.api.AuthApi.LoginRequest;
 import com.chatapp.user.api.AuthApi.LoginResult;
+import com.chatapp.user.api.AuthApi.ProfileResult;
 import com.chatapp.user.api.AuthApi.RegisterRequest;
 
 import java.util.HashMap;
@@ -31,20 +32,21 @@ public final class MockAuth {
             LoginRequest request = (LoginRequest) payload;
             Account account = accounts.get(key(request.username()));
             if (account == null || !account.password().equals(request.password())) {
-                throw new ServerException("UNAUTHENTICATED", "Wrong username or password");
+                throw new ServerException("UNAUTHENTICATED", "Tên đăng nhập hoặc mật khẩu không đúng.");
             }
             if (account.locked()) {
-                throw new ServerException("LOCKED", "Account is locked");
+                throw new ServerException("LOCKED", "Tài khoản đang bị khóa.");
             }
-            return new LoginResult(account.id(), account.username(), account.fullName(), account.email(), false);
+            return new ProfileResult(
+                    new LoginResult(account.id(), account.username(), account.fullName(), account.email(), false));
         });
         mock.handle("REGISTER", payload -> {
             RegisterRequest request = (RegisterRequest) payload;
             if (accounts.containsKey(key(request.username()))) {
-                throw new ServerException("CONFLICT", "username");
+                throw new ServerException("CONFLICT", "Tên đăng nhập đã được sử dụng.", "username");
             }
             if (accounts.values().stream().anyMatch(a -> a.email().equalsIgnoreCase(request.email()))) {
-                throw new ServerException("CONFLICT", "email");
+                throw new ServerException("CONFLICT", "Email đã được sử dụng.", "email");
             }
             add(accounts, new Account(accounts.size() + 1L, request.username(), request.fullName(), request.email(),
                     request.password(), false));

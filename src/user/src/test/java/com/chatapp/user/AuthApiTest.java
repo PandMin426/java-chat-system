@@ -85,7 +85,7 @@ class AuthApiTest {
 
     @Test
     void loginReturnsTheAccount() throws Exception {
-        LoginResult user = get(AuthApi.login("an_nguyen", "matkhau123"));
+        LoginResult user = get(AuthApi.login("an_nguyen", "matkhau123")).profile();
 
         assertEquals("an_nguyen", user.username());
         assertEquals("Nguyễn Văn An", user.fullName());
@@ -93,7 +93,7 @@ class AuthApiTest {
 
     @Test
     void usernameIgnoresCase() throws Exception {
-        assertEquals("an_nguyen", get(AuthApi.login("AN_Nguyen", "matkhau123")).username());
+        assertEquals("an_nguyen", get(AuthApi.login("AN_Nguyen", "matkhau123")).profile().username());
     }
 
     @Test
@@ -112,7 +112,7 @@ class AuthApiTest {
     void registeredAccountCanLogIn() throws Exception {
         get(AuthApi.register(request("binh_tran", "binh.tran@gmail.com")));
 
-        assertEquals("Trần Thị Bình", get(AuthApi.login("binh_tran", "matkhau123")).fullName());
+        assertEquals("Trần Thị Bình", get(AuthApi.login("binh_tran", "matkhau123")).profile().fullName());
     }
 
     @Test
@@ -121,9 +121,9 @@ class AuthApiTest {
         ServerException email = failure(AuthApi.register(request("binh_tran", "AN.NGUYEN@gmail.com")));
 
         assertEquals("CONFLICT", username.code());
-        assertEquals("username", username.getMessage());
+        assertEquals("username", username.field());
         assertEquals("CONFLICT", email.code());
-        assertEquals("email", email.getMessage());
+        assertEquals("email", email.field());
     }
 
     @Test
@@ -135,12 +135,13 @@ class AuthApiTest {
     void errorTextExplainsCommonCodes() {
         assertEquals("Tài khoản đã bị khóa. Liên hệ quản trị viên.",
                 ErrorText.of(new ServerException("LOCKED", "x")));
+        assertEquals("Tài khoản quản trị chỉ dùng AdminApp.", ErrorText.of(new ServerException("FORBIDDEN", "x")));
         assertEquals("Không kết nối được máy chủ. Thử lại.", ErrorText.of(new IllegalStateException()));
     }
 
     @Test
     void forceLogoutClearsTheUserAndExplainsWhy() throws Exception {
-        AppSession.setCurrentUser(get(AuthApi.login("an_nguyen", "matkhau123")));
+        AppSession.setCurrentUser(get(AuthApi.login("an_nguyen", "matkhau123")).profile());
 
         ((MockServerConnection) AppSession.connection()).push("FORCE_LOGOUT", null);
 
@@ -150,7 +151,7 @@ class AuthApiTest {
 
     @Test
     void lostConnectionSendsTheUserBackToLogin() throws Exception {
-        AppSession.setCurrentUser(get(AuthApi.login("an_nguyen", "matkhau123")));
+        AppSession.setCurrentUser(get(AuthApi.login("an_nguyen", "matkhau123")).profile());
 
         AppSession.connection().close();
 
