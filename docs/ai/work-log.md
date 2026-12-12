@@ -492,6 +492,24 @@ Trang
 [20/11/2026 20:43] | COMMIT_REMINDER | report-v1-sync | Reminded user: feat(report-v1-sync): align V1 report and analysis doc with the current project
 [20/11/2026 20:43] | SESSION_END | report-v1-sync | Report and analysis doc aligned with main 8a5016d; 4 outdated screenshots to replace by hand; no commit made
 
+[30/11/2026 20:35] | SESSION_START | e2ee-client | Start e2ee-client round 1 (CryptoUtil, roadmap 02/12, done early) on branch feature/e2ee-client created from main
+[30/11/2026 20:35] | PLAN_CREATED | e2ee-client | Created docs/frontend/ai/e2ee-client/plan.md - CryptoUtil in common: RSA-OAEP 2048 device keys, AES-256-GCM group messages, IV inside ciphertext, AAD conversationId:epochId, unit tests only
+[30/11/2026 20:35] | QUESTION | e2ee-client | Asked user to approve the plan; byte formats (payloadVersion/keyFormatVersion/envelopeVersion 1, AAD) to tell Minh on PR #10
+
+[30/11/2026 20:45] | QUESTION | e2ee-client | Question 8 resolved: user tells Minh about the byte formats directly, no more edits on PR #10; user asked for a simpler explanation of CryptoUtil before approving
+
+[30/11/2026 20:52] | PLAN_APPROVED | e2ee-client | User approved the plan (assumptions 1-7 confirmed); asked for the list of byte formats to send Minh after the code is done
+[30/11/2026 20:52] | CODE_START | e2ee-client | Steps 1-3: junit in common, CryptoUtil, CryptoUtilTest
+
+[30/11/2026 20:54] | FILE_MODIFIED | e2ee-client | src/common/pom.xml - junit-jupiter test dependency; deleted src/common/src/main/java/com/chatapp/common/crypto/.gitkeep
+[30/11/2026 20:54] | FILE_CREATED | e2ee-client | src/common/src/main/java/com/chatapp/common/crypto/CryptoUtil.java, src/common/src/test/java/com/chatapp/common/crypto/CryptoUtilTest.java
+[30/11/2026 20:54] | PLAN_UPDATED | e2ee-client | ITERATION 1 - decodePublicKey also throws GeneralSecurityException (reads server data); 12 tests instead of 11
+[30/11/2026 20:54] | VERIFIED | e2ee-client | ./mvnw -q -o clean verify exit 0: CryptoUtilTest 12/12, user and admin tests pass; mutation check: without updateAAD the group/epoch test fails, code restored (criteria 1-3 PASS)
+[30/11/2026 20:54] | CODE_DONE | e2ee-client | Round 1 (CryptoUtil) finished
+[30/11/2026 20:54] | DOC_CREATED | e2ee-client | Created docs/frontend/ai/e2ee-client/e2ee-client.md; plan.md status DONE
+[30/11/2026 20:54] | COMMIT_REMINDER | e2ee-client | Asked user to commit: feat(e2ee-client): add CryptoUtil for group key wrapping and AES-GCM message encryption
+[30/11/2026 20:54] | SESSION_END | e2ee-client | CryptoUtil done on feature/e2ee-client (from main); user to send Minh the byte formats directly; next rounds 05/12-06/12
+
 ### [30/11/2026]
 [30/11/2026 16:21] | SESSION_START | use-case-sync | Align docs/ai/requirements-analysis/use-case-specification.md with the agreed analysis doc (D1-D43, SD1-SD12) on branch docs/use-case-sync from main 04d7655
 [30/11/2026 16:24] | DECISION | use-case-sync | Given by user: AdminApp uses JDBC (D1); lock/delete user = AdminApp writes DB then sends ADMIN_KICK {userId, adminToken} to ChatServer and waits for ACK (D12, SD12); only ADMIN_KICK goes over the socket
@@ -658,6 +676,7 @@ Trang
 | core-database | ⬜ | ✅ | 🔄 | ⬜ | ⬜ |
 | social-private-database | ⬜ | ✅ | ⬜ | ⬜ | ⬜ |
 | group-e2ee-database | ⬜ | ✅ | ⬜ | ⬜ | ⬜ |
+| e2ee-client | ✅ | 🔄 | ✅ | ✅ | ⬜ |
 | ui-align-decisions | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | database-schema | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | ui-username-group-size | ✅ | ✅ | ✅ | ✅ | ✅ |
