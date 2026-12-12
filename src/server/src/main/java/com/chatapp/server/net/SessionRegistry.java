@@ -10,7 +10,8 @@ public class SessionRegistry {
     private final ConcurrentMap<Long, ClientSession> active = new ConcurrentHashMap<>();
 
     public void replace(long userId, ClientSession session) {
-        session.bindUser(userId, () -> active.remove(userId, session));
+        session.bindUser(userId, () -> active.remove(userId, session),
+                () -> currentSession(userId) == session);
         ClientSession previous = active.put(userId, session);
         if (previous != null) {
             session.afterResponse(previous::forceReplacement);

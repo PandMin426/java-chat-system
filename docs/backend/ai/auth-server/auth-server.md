@@ -107,3 +107,10 @@ Existing M1 handler discovery and the session lifecycle hook were sufficient for
 
 - S01/S02 verification with two UserApp instances awaits Trang's `TcpServerConnection`.
 - Friend presence notifications and account profile/password update commands remain tracked under M3 and M5.
+
+## PR #15 follow-up
+
+- Socket responses and pushes share serialized frame writes. The authentication handler runs outside the write monitor. Pushes wait for the first LOGIN reply only while it is pending. A replaced session skips ordinary pushes and receives FORCE_LOGOUT after any in-flight reply, including LOGIN.
+- REGISTER rejects birth dates after the current date in Asia/Ho_Chi_Minh with VALIDATION and field birthDate.
+- Running script/demo_data.sql again preserves existing accounts, including updated credentials.
+- Maven verify passed all 67 tests on PostgreSQL 17.11, including the slow-handler push and concurrent login ordering checks.

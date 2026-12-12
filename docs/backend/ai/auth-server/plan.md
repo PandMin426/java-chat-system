@@ -161,6 +161,14 @@ Tracking M2 implements UserApp registration, login, and logout over M1's TCP ser
 
 **Impact:** Update README.md and authentication documentation. Rerun backend and record the pending K1 UI check separately.
 
+## [ITERATION 3 - 12/12]
+
+**Reason for change.** PR #15 reported request-duration socket locking, non-repeatable demo data and future birth dates.
+
+**Approved approach.** Serialize frames at the socket, hold pushes only until the initial login response is written, and recheck session ownership before ordinary pushes. Defer FORCE_LOGOUT until any accepted in-flight request has its reply. Keep demo inserts repeatable and validate dates in the Asia/Ho_Chi_Minh timezone.
+
+**Verification.** Exercise the slow-handler and login/replacement socket races, future-date REGISTER validation and repeat demo seeding.
+
 ## 11. FINAL RESULT (fill in only when the feature is DONE)
 
 | Field | Value |
