@@ -5,8 +5,8 @@
 | Feature name | `friend-ui` |
 | Created | 29/11/2026 |
 | Owner(s) | Trang (TM2) |
-| Status | `DONE` |
-| Plan approved by user | YES (30/11/2026) |
+| Status | `DONE` (iteration 2, real server, 12/12) |
+| Plan approved by user | YES (30/11/2026); iteration 2 YES (12/12/2026) |
 
 ---
 
@@ -192,6 +192,28 @@ Makes the friend screens work for real (roadmap 28/11): S06 Bạn bè with its 4
 **New approach:** `Relation` gets `BLOCKED` (row shows a "Đã chặn" badge, no Kết bạn / Nhắn tin / Tạo nhóm); search on Enter only (prompt says so); new `FriendScreensTest` with a fresh session per test; `FxTestSupport.openMockSession()` and `waitFor()` used by `FxmlLoadTest`, `ScreenshotTool` and `FriendScreensTest`; `ChatViews.initials(fullName)` (first letters of first and last word). `SampleData` unchanged. The mock also turns the S07 sample "Nguyễn Gia Linh đã gửi lời mời" into a 4th request, so S06 shows 7 / 4 / 4 / 1.
 **Impact:** section 6 file list updated; criterion 4 is checked by `FriendScreensTest` instead of `NavigationTest`; no new library.
 
+## [ITERATION 2 - 12/12]
+**Reason for change:** Minh's `friend-server` (PR #16, also inside `chat-1-1-server`, PR #24) runs, and `socket-client` iteration 1 gives UserApp a real TCP connection, so S06/S07/D05 must work against the real server (check K2). `docs/backend/protocol.md` on `feature/chat-1-1-server` and `FriendDto` differ from the records of this branch:
+- lists are pages `{items, page, pageSize, totalItems}` (pageSize 1–50) and the client must load every page of `GET_FRIENDS`, `GET_FRIEND_REQUESTS`, `GET_BLOCKED`;
+- `SEARCH_USERS` takes `{q}` (≥ 2 characters) and each result has `relation` (NONE/SENT/INCOMING/FRIEND), `pendingRequestId`, `blockedByMe`, `canStartPrivateChat`; there is no `BLOCKED` relation;
+- `GET_FRIEND_REQUESTS` needs `direction` (INCOMING/OUTGOING); an item is `{requestId, sender, recipient, status, requestedAt, resolvedAt}`;
+- `FRIEND_REQUEST_SEND` takes `{recipientUserId}` and answers `{request}` (ACCEPTED at once when the other side had already invited me);
+- `FRIEND_REQUEST_RESPOND` takes `{requestId, action}` with ACCEPT/REJECT/CANCEL; `FRIEND_REQUEST_CANCEL` does not exist;
+- `Friend` has `friendsSince`, `BlockedUser` has `blockedAt`; a request with an unknown field is rejected with `VALIDATION`.
+**Old approach:** arrays; `Search(query)`; requests named by the other person's id; `FRIEND_REQUEST_CANCEL`; `Relation.BLOCKED` (iteration 1).
+**New approach:**
+1. `FriendApi` records follow `FriendDto` (client copies; PR #16 is not merged into `main`, so `FriendDto` is not on this branch and is not copied): `Friend(+friendsSince)`, `PublicUser`, `FriendRequest(requestId, sender, recipient, status, requestedAt, resolvedAt)`, `BlockedUser(+blockedAt)`, `SearchResult(+pendingRequestId, blockedByMe, canStartPrivateChat)`, `Relation {NONE, SENT, INCOMING, FRIEND}`. Page records `FriendPage`, `RequestPage`, `BlockedPage`, `SearchPage` share a small `Paged<T>` interface; one private helper asks for page 1, 2, … (pageSize 50) until `totalItems` items arrived or a page is empty. Request payloads hold only the fields the server knows: `{page, pageSize}`, `{direction, page, pageSize}`, `{q, page, pageSize}`, `{recipientUserId}`, `{requestId, action}`, `{userId}`.
+2. API: `friends()`, `requests()` (INCOMING, the only list S06 shows), `blocked()`, `search(q)` load every page; `sendRequest(userId)` returns the saved `FriendRequest`; `cancelRequest(requestId)` and `respond(requestId, accept)` send `FRIEND_REQUEST_RESPOND`.
+3. `SearchUsersController`: "Đã chặn" badge and no Nhắn tin / Tạo nhóm when `blockedByMe`; otherwise the relation buttons. After Kết bạn the row becomes SENT with the new `requestId`, or FRIEND when the answer is ACCEPTED; Hủy uses `pendingRequestId`; Chấp nhận / Từ chối use `pendingRequestId`.
+4. `FriendsController`: request rows show the sender and `requestedAt` and answer by `requestId`; the FRIEND_STATUS update keeps `friendsSince`.
+5. `MockFriends` answers with the same shapes (pages, `pendingRequestId`, `blockedByMe`, `{request}`, CANCEL through RESPOND, errors with a Vietnamese message). `FriendApiTest` and `FriendScreensTest` follow; new cases: paging loads every page, CANCEL through RESPOND, the sent row cancels with the new id.
+**Impact:** files: `FriendApi.java`, `MockFriends.java`, `FriendsController.java`, `SearchUsersController.java`, `FriendApiTest.java`, `FriendScreensTest.java`, this plan, `friend-ui.md`, `docs/ai/work-log.md`. No new dependency; no WebSocket (Rule 8). Merged down to `chat-1-1-ui` and `auth-ui-2` afterwards.
+
+| # | Criterion (iteration 2) | How to verify | Result |
+|---|---|---|---|
+| 6 | Mock + API in the new shapes; all pages are loaded; whole build green | `./mvnw -q -o -B verify` exits 0 (`FriendApiTest`, `FriendScreensTest`) | PASS (121 tests) |
+| 7 | K2 with two UserApp sessions (`demo_an`, `demo_binh`) on the real server: search finds the other one; send a request and cancel it; send again and the other side accepts; online/offline of the other appears without reload; block hides the friend and the search row shows "Đã chặn"; unblock does not restore the friendship; send/accept again and remove the friend | Real S06/S07/D05 screens driven by a temporary driver for `demo_an`, a second `TcpServerConnection` for `demo_binh` | PASS (16/16 checks) |
+
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
 ---
@@ -202,7 +224,7 @@ Makes the friend screens work for real (roadmap 28/11): S06 Bạn bè with its 4
 |---|---|
 | Completion date | 30/11/2026 |
 | Commit message to use | `feat(friend-ui): wire friends, user search and block confirmation to FriendApi on the mock server` |
-| Notes | Done on the mock: S06 (4 tabs, filter, counts, accept/reject, unfriend, block, unblock, live online status), S07, D05. Not done: Nhắn tin / block inside chat (`chat-1-1-ui`), Tạo nhóm (group feature), real server. |
+| Notes | Done on the mock: S06 (4 tabs, filter, counts, accept/reject, unfriend, block, unblock, live online status), S07, D05. Not done: Nhắn tin / block inside chat (`chat-1-1-ui`), Tạo nhóm (group feature), real server. Iteration 2 (12/12): protocol shapes; K2 passed on the real server (`feature/chat-1-1-server`); commit `feat(friend-ui): follow the real friend protocol (pages, request ids, blockedByMe)`. |
 
 Do NOT write a commit hash here. This file is part of the commit itself, so the hash does not exist yet when the file is written.
 

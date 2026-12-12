@@ -71,7 +71,7 @@ public class SearchUsersController {
         HBox row = new HBox(12, ChatViews.avatar(ChatViews.initials(u.fullName()), null), text);
         row.getChildren().addAll(actions(u, row));
         // Anyone found can be messaged or put in a new group, friend or not, unless I blocked them (BR-06).
-        if (u.relation() != Relation.BLOCKED) {
+        if (!u.blockedByMe()) {
             Button chat = button("Nhắn tin", "sm");
             chat.setOnAction(e -> Navigator.showMain("ChatView"));
             Button group = button("Tạo nhóm", "sm");
@@ -83,27 +83,38 @@ public class SearchUsersController {
     }
 
     private Node[] actions(SearchResult u, HBox row) {
+        if (u.blockedByMe()) {
+            return new Node[]{badge("Đã chặn", "bad")};
+        }
+        Long requestId = u.pendingRequestId();
         return switch (u.relation()) {
-            case NONE -> new Node[]{action("Kết bạn", () -> FriendApi.sendRequest(u.userId()), u, Relation.SENT,
-                    row, "sm", "primary")};
-            case SENT -> new Node[]{action("Đã gửi lời mời · Hủy", () -> FriendApi.cancelRequest(u.userId()), u,
-                    Relation.NONE, row, "sm", "sent")};
+            // The server accepts at once when that person had already invited me.
+            case NONE -> new Node[]{action("Kết bạn", () -> FriendApi.sendRequest(u.userId()).thenApply(r ->
+                    "ACCEPTED".equals(r.status()) ? with(u, Relation.FRIEND, null)
+                            : with(u, Relation.SENT, r.requestId())), row, "sm", "primary")};
+            case SENT -> new Node[]{action("Đã gửi lời mời · Hủy", () -> FriendApi.cancelRequest(requestId)
+                    .thenApply(v -> with(u, Relation.NONE, null)), row, "sm", "sent")};
             case INCOMING -> new Node[]{
-                    action("Từ chối", () -> FriendApi.respond(u.userId(), false), u, Relation.NONE, row, "sm"),
-                    action("Chấp nhận", () -> FriendApi.respond(u.userId(), true), u, Relation.FRIEND, row,
-                            "sm", "primary")};
+                    action("Từ chối", () -> FriendApi.respond(requestId, false)
+                            .thenApply(v -> with(u, Relation.NONE, null)), row, "sm"),
+                    action("Chấp nhận", () -> FriendApi.respond(requestId, true)
+                            .thenApply(v -> with(u, Relation.FRIEND, null)), row, "sm", "primary")};
             case FRIEND -> new Node[]{badge("Bạn bè", "ok")};
-            case BLOCKED -> new Node[]{badge("Đã chặn", "bad")};
         };
     }
 
-    /** Sends the command once; on success the row is redrawn as {@code next}, on failure the reason is shown. */
-    private Button action(String text, Supplier<CompletableFuture<Void>> command, SearchResult u, Relation next,
-                          HBox row, String... classes) {
+    private static SearchResult with(SearchResult u, Relation relation, Long requestId) {
+        return new SearchResult(u.userId(), u.username(), u.fullName(), relation, requestId, u.blockedByMe(),
+                u.canStartPrivateChat());
+    }
+
+    /** Sends the command once; on success the row is redrawn in its new state, on failure the reason is shown. */
+    private Button action(String text, Supplier<CompletableFuture<SearchResult>> command, HBox row,
+                          String... classes) {
         Button button = button(text, classes);
         button.setOnAction(e -> {
             button.setDisable(true);
-            command.get().whenComplete((v, failure) -> Platform.runLater(() -> {
+            command.get().whenComplete((next, failure) -> Platform.runLater(() -> {
                 if (failure != null) {
                     button.setDisable(false);
                     messageLabel.setText(errorText(failure));
@@ -112,8 +123,7 @@ public class SearchUsersController {
                 messageLabel.setText("");
                 int index = resultBox.getChildren().indexOf(row);
                 if (index >= 0) {
-                    resultBox.getChildren().set(index,
-                            row(new SearchResult(u.userId(), u.username(), u.fullName(), next)));
+                    resultBox.getChildren().set(index, row(next));
                 }
             }));
         });

@@ -112,7 +112,7 @@ public class FriendsController {
     private void updateStatus(FriendStatus status) {
         friends = friends.stream()
                 .map(f -> f.userId() == status.userId()
-                        ? new Friend(f.userId(), f.username(), f.fullName(), status.online()) : f)
+                        ? new Friend(f.userId(), f.username(), f.fullName(), status.online(), f.friendsSince()) : f)
                 .sorted(ONLINE_FIRST)
                 .toList();
         render();
@@ -127,7 +127,7 @@ public class FriendsController {
         fill(onlineBox, online == 0, shown.stream().filter(Friend::online).map(this::friendRow).toList(),
                 empty("Chưa có bạn nào đang online"));
         fill(requestBox, requests.isEmpty(), requests.stream()
-                .filter(r -> FriendRules.matches(filter, r.fullName(), r.username()))
+                .filter(r -> FriendRules.matches(filter, r.sender().fullName(), r.sender().username()))
                 .map(this::requestRow).toList(), empty("Không có lời mời nào"));
         fill(blockedBox, blocked.isEmpty(), blocked.stream()
                 .filter(b -> FriendRules.matches(filter, b.fullName(), b.username()))
@@ -168,9 +168,9 @@ public class FriendsController {
     }
 
     private Node requestRow(FriendRequest r) {
-        return row(r.fullName(), r.username(), "Gửi lúc " + SENT_AT.format(r.sentAt()), null,
-                action("Từ chối", () -> FriendApi.respond(r.userId(), false), "sm"),
-                action("Chấp nhận", () -> FriendApi.respond(r.userId(), true), "sm", "primary"));
+        return row(r.sender().fullName(), r.sender().username(), "Gửi lúc " + SENT_AT.format(r.requestedAt()), null,
+                action("Từ chối", () -> FriendApi.respond(r.requestId(), false), "sm"),
+                action("Chấp nhận", () -> FriendApi.respond(r.requestId(), true), "sm", "primary"));
     }
 
     private Node blockedRow(BlockedUser b) {

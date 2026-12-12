@@ -756,6 +756,23 @@ Trang
 [12/12/2026 10:09] | DOC_CREATED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md for iteration 4 (files, protocol table, K1 test rows, known issues).
 [12/12/2026 10:09] | COMMIT_REMINDER | auth-ui | Separate commit: feat(auth-ui): read LOGIN profile and error.field from the real server.
 [12/12/2026 10:10] | FILE_MODIFIED | friend-ui | Merged feature/auth-ui iteration 4 (050c086) into feature/friend-ui; work-log conflict resolved by keeping the entries of both sides in time order; offline Maven verify passed, 118 tests, 0 failures.
+[12/12/2026 10:20] | SESSION_START | friend-ui | Started step 3 of the 12/12 session: FriendApi against the real server (K2) on feature/friend-ui (PR #19).
+[12/12/2026 10:20] | PLAN_APPROVED | friend-ui | User's 12/12 session instructions (step 3) list every client/server difference to fix (pages, q, direction, recipientUserId, requestId/action, CANCEL via RESPOND, blockedByMe, friendsSince/blockedAt).
+[12/12/2026 10:20] | PLAN_UPDATED | friend-ui | Added [ITERATION 2 - 12/12] to docs/frontend/ai/friend-ui/plan.md: FriendApi follows FriendDto and protocol.md on feature/chat-1-1-server; criteria 6-7.
+[12/12/2026 10:20] | DECISION | friend-ui | PR #16 (FriendDto) is not merged into main, so FriendApi keeps client records shaped like FriendDto instead of copying Minh's file.
+[12/12/2026 10:20] | CODE_START | friend-ui | Iteration 2 on feature/friend-ui.
+[12/12/2026 10:27] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/api/FriendApi.java - records shaped like FriendDto (PublicUser, Friend+friendsSince, FriendRequest with requestId/sender/recipient/status, BlockedUser+blockedAt, SearchResult+pendingRequestId/blockedByMe/canStartPrivateChat, Relation without BLOCKED); page records with Paged<T>; every page loaded (pageSize 50); sendRequest returns the saved request; cancel/respond by requestId through FRIEND_REQUEST_RESPOND.
+[12/12/2026 10:27] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/net/MockFriends.java - answers in pages with request ids and blockedByMe; FRIEND_REQUEST_CANCEL removed (CANCEL through RESPOND); SEND accepts at once when the other side had invited; Vietnamese error messages.
+[12/12/2026 10:27] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/controller/FriendsController.java - request rows use sender/requestedAt and requestId; FRIEND_STATUS keeps friendsSince.
+[12/12/2026 10:27] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/controller/SearchUsersController.java - blockedByMe replaces Relation.BLOCKED; rows redraw from the action's answer (new requestId, FRIEND when accepted at once); cancel/accept/reject use pendingRequestId.
+[12/12/2026 10:27] | FILE_MODIFIED | friend-ui | src/user/src/test/java/com/chatapp/user/FriendApiTest.java and FriendScreensTest.java - new shapes; new cases every page loaded, accept at once, blockedByMe.
+[12/12/2026 10:27] | BUG_FOUND | friend-ui | First build: MockFriends answered FRIEND_REQUEST_RESPOND with RequestResult while FriendApi reads Void (ClassCastException in the mock); FriendScreensTest stub still returned Friend[0].
+[12/12/2026 10:27] | BUG_FIXED | friend-ui | Mock RESPOND returns null (FriendApi does not read the answer); the test stub returns an empty FriendPage.
+[12/12/2026 10:27] | CODE_DONE | friend-ui | Iteration 2 implementation finished.
+[12/12/2026 10:27] | VERIFIED | friend-ui | Criterion 6: offline Maven verify passed, 121 tests, 0 failures, 0 errors.
+[12/12/2026 10:27] | VERIFIED | friend-ui | Criterion 7 (K2) PASS 16/16 against feature/chat-1-1-server (f81e443) on chatdb_k1: demo_an on the real S06/S07/D05, demo_binh as a second TcpServerConnection; search, send, cancel, invite shown live, accept, offline/online live, block through D05 (BLOCKED for the other side, Đã chặn row), unblock without friendship, friends again, remove through D05. One driver check first failed because the driver nested an FX call; fixed in the driver. No error in the server log.
+[12/12/2026 10:27] | DOC_CREATED | friend-ui | Updated docs/frontend/ai/friend-ui/friend-ui.md for iteration 2 (files, protocol table, K2 rows, known issues).
+[12/12/2026 10:27] | COMMIT_REMINDER | friend-ui | Separate commit: feat(friend-ui): follow the real friend protocol (pages, request ids, blockedByMe).
 ```
 
 <!-- APPEND NEW ENTRIES -->
