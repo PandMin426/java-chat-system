@@ -18,22 +18,23 @@
     <HBox styleClass="page-head">
         <VBox spacing="4">
             <Label text="Nhật ký đăng nhập" styleClass="h1"/>
-            <Label text="Mỗi dòng là một lần đăng nhập thành công, mới nhất trước."
+            <Label text="Mỗi dòng là một lần đăng nhập UserApp thành công, mới nhất trước. Nhấn đúp một dòng để mở người dùng đó."
                    styleClass="small,muted"/>
         </VBox>
     </HBox>
     <HBox styleClass="toolbar">
         <Label text="Từ" styleClass="small,muted"/>
-        <DatePicker fx:id="fromDate"/>
+        <DatePicker fx:id="fromDate" onAction="#onFilter"/>
         <Label text="Đến" styleClass="small,muted"/>
-        <DatePicker fx:id="toDate"/>
+        <DatePicker fx:id="toDate" onAction="#onFilter"/>
         <StackPane styleClass="search" alignment="CENTER_LEFT" prefWidth="260">
-            <TextField promptText="Tên đăng nhập hoặc họ tên" styleClass="sm"/>
+            <TextField fx:id="searchField" promptText="Tên đăng nhập hoặc họ tên" styleClass="sm"/>
             <FontIcon iconLiteral="fth-search" translateX="10" mouseTransparent="true"/>
         </StackPane>
         <Region HBox.hgrow="ALWAYS"/>
-        <Label text="1.932 lượt đăng nhập" styleClass="small,muted"/>
+        <Label fx:id="countLabel" styleClass="small,muted"/>
     </HBox>
+    <Label fx:id="errorLabel" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
     <StackPane styleClass="table-host" VBox.vgrow="ALWAYS">
         <TableView fx:id="table">
             <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
@@ -45,10 +46,10 @@
         </TableView>
     </StackPane>
     <HBox styleClass="pager">
-        <Label text="Hiển thị 1–12 / 1.932"/>
+        <Label fx:id="pageSummary"/>
         <Region HBox.hgrow="ALWAYS"/>
-        <Button text="Trước" styleClass="sm" disable="true"/>
-        <Label text="1 / 161" styleClass="mono"/>
-        <Button text="Sau" styleClass="sm"/>
+        <Button fx:id="prevButton" text="Trước" styleClass="sm" disable="true" onAction="#onPrev"/>
+        <Label fx:id="pageLabel" text="1 / 1" styleClass="mono"/>
+        <Button fx:id="nextButton" text="Sau" styleClass="sm" disable="true" onAction="#onNext"/>
     </HBox>
 </VBox>

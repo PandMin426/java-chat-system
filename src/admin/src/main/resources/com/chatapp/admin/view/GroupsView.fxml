@@ -28,12 +28,13 @@
         </HBox>
         <HBox styleClass="toolbar">
             <StackPane styleClass="search" alignment="CENTER_LEFT" prefWidth="280">
-                <TextField promptText="Lọc theo tên nhóm" styleClass="sm"/>
+                <TextField fx:id="searchField" promptText="Lọc theo tên nhóm" styleClass="sm"/>
                 <FontIcon iconLiteral="fth-search" translateX="10" mouseTransparent="true"/>
             </StackPane>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label text="86 nhóm" styleClass="small,muted"/>
+            <Label fx:id="countLabel" styleClass="small,muted"/>
         </HBox>
+        <Label fx:id="errorLabel" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
         <StackPane styleClass="table-host" VBox.vgrow="ALWAYS">
             <TableView fx:id="table">
                 <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
@@ -46,11 +47,11 @@
             </TableView>
         </StackPane>
         <HBox styleClass="pager">
-            <Label text="Hiển thị 1–8 / 86"/>
+            <Label fx:id="pageSummary"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="Trước" styleClass="sm" disable="true"/>
-            <Label text="1 / 11" styleClass="mono"/>
-            <Button text="Sau" styleClass="sm"/>
+            <Button fx:id="prevButton" text="Trước" styleClass="sm" disable="true" onAction="#onPrev"/>
+            <Label fx:id="pageLabel" text="1 / 1" styleClass="mono"/>
+            <Button fx:id="nextButton" text="Sau" styleClass="sm" disable="true" onAction="#onNext"/>
         </HBox>
     </VBox>
 
