@@ -521,6 +521,32 @@ Trang
 [29/11/2026 19:48] | COMMIT_REMINDER | socket-client | Commit made for user: feat(socket-client): add AppConfig, ServerConnection and mock server for UserApp
 [29/11/2026 19:48] | SESSION_END | socket-client | socket-client round 1 done on feature/socket-client and pushed without PR per user; next: auth-ui on top of this branch
 
+[29/11/2026 19:53] | SESSION_START | auth-ui | Start auth-ui round 1 (S01, S02, logout, FORCE_LOGOUT) on branch feature/auth-ui created from feature/socket-client
+[29/11/2026 19:53] | PLAN_CREATED | auth-ui | Created docs/frontend/ai/auth-ui/plan.md - AuthApi + AuthRules + ErrorText + MockAuth, AppSession current user and session watching, S01/S02/logout wiring
+[29/11/2026 19:53] | QUESTION | auth-ui | Plan assumptions sent for review: own records in AuthApi until AuthDto exists, roadmap error codes, CONFLICT message names the field, mock accounts an_nguyen (active) and cuong_le (locked)
+
+[29/11/2026 19:58] | PLAN_APPROVED | auth-ui | User approved the plan; asked to keep the flagged points in mind (payload names isolated in AuthApi/MockAuth, CONFLICT field detection in one place, NavigationTest change limited to entering the main window)
+[29/11/2026 19:58] | CODE_START | auth-ui | Started AuthRules, ErrorText, AuthApi, MockAuth, AppSession user/session watching, S01/S02/logout wiring
+
+[29/11/2026 20:01] | BUG_FOUND | auth-ui | ./mvnw verify: FxmlLoadTest and NavigationTest failed 'IllegalState Toolkit already initialized' because AuthApiTest started JavaFX first
+[29/11/2026 20:01] | PLAN_UPDATED | auth-ui | Iteration 1: AuthApiTest moved to package com.chatapp.user to reuse FxTestSupport start-up
+[29/11/2026 20:01] | BUG_FIXED | auth-ui | AuthApiTest now calls FxTestSupport.startToolkit()/onFx; FxTestSupport unchanged
+
+[29/11/2026 20:03] | FILE_CREATED | auth-ui | src/user/src/main/java/com/chatapp/user/api/AuthApi.java, AuthRules.java
+[29/11/2026 20:03] | FILE_CREATED | auth-ui | src/user/src/main/java/com/chatapp/user/net/ErrorText.java, MockAuth.java
+[29/11/2026 20:03] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - MockAuth, current user, FORCE_LOGOUT/close handling
+[29/11/2026 20:03] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/Navigator.java - showLogin(username, notice)
+[29/11/2026 20:03] | FILE_MODIFIED | auth-ui | LoginController.java, RegisterController.java, MainController.java - real login, register validation and logout
+[29/11/2026 20:03] | FILE_MODIFIED | auth-ui | LoginView.fxml (notice box, loginButton id), RegisterView.fxml (sample values to prompts, new error labels, registerButton id)
+[29/11/2026 20:03] | FILE_CREATED | auth-ui | src/user/src/test/java/com/chatapp/user/api/AuthRulesTest.java, src/user/src/test/java/com/chatapp/user/AuthApiTest.java
+[29/11/2026 20:03] | FILE_MODIFIED | auth-ui | src/user/src/test/java/com/chatapp/user/NavigationTest.java - mock session, enterMain() instead of clicking login, auth test checks empty-field message
+[29/11/2026 20:03] | CODE_DONE | auth-ui | Round 1 implementation finished on the mock
+[29/11/2026 20:03] | VERIFIED | auth-ui | ./mvnw -q -o verify exit 0: AuthRulesTest 5/5, AuthApiTest 10/10, FxmlLoadTest 21, NavigationTest 8, admin tests pass (criteria 1-3 PASS)
+[29/11/2026 20:03] | VERIFIED | auth-ui | Temporary probe drove S01/S02/logout on the mock: steps a-f and S02 validation all PASS; probe file deleted, not committed (criterion 4 PASS)
+[29/11/2026 20:03] | DOC_CREATED | auth-ui | Created docs/frontend/ai/auth-ui/auth-ui.md; plan.md status DONE
+[29/11/2026 20:03] | COMMIT_REMINDER | auth-ui | Commit made for user: feat(auth-ui): wire login, register and logout screens to AuthApi on the mock server
+[29/11/2026 20:03] | SESSION_END | auth-ui | auth-ui round 1 done on feature/auth-ui (stacked on feature/socket-client), pushed without PR; next: friend-ui
+
 ### [30/11/2026]
 [30/11/2026 16:21] | SESSION_START | use-case-sync | Align docs/ai/requirements-analysis/use-case-specification.md with the agreed analysis doc (D1-D43, SD1-SD12) on branch docs/use-case-sync from main 04d7655
 [30/11/2026 16:24] | DECISION | use-case-sync | Given by user: AdminApp uses JDBC (D1); lock/delete user = AdminApp writes DB then sends ADMIN_KICK {userId, adminToken} to ChatServer and waits for ACK (D12, SD12); only ADMIN_KICK goes over the socket
@@ -812,6 +838,27 @@ Trang
 [12/12/2026 09:04] | DOC_CREATED | socket-client | Updated docs/frontend/ai/socket-client/socket-client.md for iteration 1 (files, socket messages, tests 6-8, technical notes, known issues) and closed plan.md iteration 1 with all criteria PASS.
 [12/12/2026 09:04] | COMMIT_REMINDER | socket-client | Separate commit: feat(socket-client): add TcpServerConnection and reconnect after server close.
 [12/12/2026 09:04] | SESSION_END | socket-client | PR #17 now has main merged and a working TcpServerConnection; next: merge socket-client down the UI stack and do T2.
+[12/12/2026 09:59] | SESSION_START | auth-ui | Started step 1 of the 12/12 session: merging feature/socket-client (PR #17, d33b113) down the UI stack with merge commits, beginning with feature/auth-ui.
+[12/12/2026 09:59] | FILE_MODIFIED | auth-ui | Merged feature/socket-client into feature/auth-ui; docs/ai/work-log.md kept the entries of both sides and the newest tracker rows (socket-server, auth-server, socket-client from PR #17; auth-ui from this branch).
+[12/12/2026 09:59] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - merge conflict: kept currentUser/endSession and MockAuth.install from auth-ui and the TCP connection with forget() from socket-client; FORCE_LOGOUT and onClosed->endSession now attach to every new connection through watch(), called for the mock in open() and for each TcpServerConnection in connection().
+[12/12/2026 09:59] | VERIFIED | auth-ui | Offline Maven verify after the merge passed: 96 tests, 0 failures, 0 errors.
+[12/12/2026 10:09] | PLAN_APPROVED | auth-ui | User's 12/12 session instructions (step 2) spell out the iteration-4 changes: error.field in RegisterController, MockAuth errors with field, FORBIDDEN text, logout without the lost-connection notice, keep client records while PRs #15/#25 are open.
+[12/12/2026 10:09] | PLAN_UPDATED | auth-ui | Added [ITERATION 4 - 12/12] to docs/frontend/ai/auth-ui/plan.md (numbered after iterations 2-3 on feature/auth-ui-2): real-server LOGIN shape, error.field, FORBIDDEN; criteria 5-6.
+[12/12/2026 10:09] | BUG_FOUND | auth-ui | protocol.md on feature/profile-server: LOGIN answers {profile:{...}}, but AuthApi.login on this branch read a flat LoginResult, so every field would be empty with the real server.
+[12/12/2026 10:09] | DECISION | auth-ui | PRs #15/#25 are still open, so AuthDto is not on main: kept the client records and added ProfileResult(LoginResult profile), the name feature/auth-ui-2 already uses, instead of copying Minh's file.
+[12/12/2026 10:09] | CODE_START | auth-ui | Iteration 4 on feature/auth-ui.
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/api/AuthApi.java - ProfileResult record; login returns it.
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/controller/LoginController.java - stores result.profile().
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/controller/RegisterController.java - CONFLICT field read from ServerException.field() instead of getMessage().
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/net/ErrorText.java - FORBIDDEN -> 'Tài khoản quản trị chỉ dùng AdminApp.'
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/net/MockAuth.java - LOGIN answers ProfileResult; errors carry a Vietnamese message and field (username/email) like the server.
+[12/12/2026 10:09] | FILE_MODIFIED | auth-ui | src/user/src/test/java/com/chatapp/user/AuthApiTest.java - reads .profile(), asserts field() and the FORBIDDEN text.
+[12/12/2026 10:09] | BUG_FIXED | auth-ui | LOGIN result now read through ProfileResult, matching the server's {profile} answer.
+[12/12/2026 10:09] | CODE_DONE | auth-ui | Iteration 4 implementation finished.
+[12/12/2026 10:09] | VERIFIED | auth-ui | Criterion 5: offline Maven verify passed, 96 tests, 0 failures, 0 errors.
+[12/12/2026 10:09] | VERIFIED | auth-ui | Criterion 6 (K1) PASS 12/12: server from feature/profile-server (ff8a19c) on DB chatdb_k1, port 19999; a temporary driver outside the repo drove the real S01/S02/main FXML (register, duplicate username/email under their fields, login, FORCE_LOGOUT from a second TcpServerConnection with the 'đăng nhập ở máy khác' notice and no lost-connection notice, login again, logout with no notice, login again, wrong password, demo_admin FORBIDDEN text). No error in the server log. First run flagged the logout check, caused by the driver reading noticeLabel without its hidden noticeBox parent; fixed in the driver, not the app.
+[12/12/2026 10:09] | DOC_CREATED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md for iteration 4 (files, protocol table, K1 test rows, known issues).
+[12/12/2026 10:09] | COMMIT_REMINDER | auth-ui | Separate commit: feat(auth-ui): read LOGIN profile and error.field from the real server.
 ```
 
 <!-- APPEND NEW ENTRIES -->
@@ -838,7 +885,8 @@ Trang
 | socket-server | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | socket-client | ✅ | ✅ | ✅ | ✅ | ✅ |
-| auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| auth (→ tách thành auth-server / auth-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| auth-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |

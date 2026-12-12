@@ -1,13 +1,16 @@
 package com.chatapp.user;
 
 import com.chatapp.common.config.AppConfig;
+import com.chatapp.user.api.AuthApi.LoginResult;
+import com.chatapp.user.net.MockAuth;
 import com.chatapp.user.net.MockServerConnection;
 import com.chatapp.user.net.ServerConnection;
 import com.chatapp.user.net.TcpServerConnection;
+import javafx.application.Platform;
 
 import java.util.Map;
 
-/** Holds the connection to server.jar for the whole app. */
+/** Holds the connection to server.jar and the logged-in user for the whole app. */
 public final class AppSession {
 
     /** Push type → payload record for {@link TcpServerConnection}; each UI feature adds the pushes it listens to. */
@@ -15,6 +18,7 @@ public final class AppSession {
 
     private static AppConfig config;
     private static ServerConnection connection;
+    private static volatile LoginResult currentUser;
 
     private AppSession() {
     }
@@ -23,7 +27,10 @@ public final class AppSession {
     public static synchronized void open(AppConfig appConfig) {
         config = appConfig;
         if (appConfig.getBoolean("chat.mock", false)) {
-            connection = new MockServerConnection();
+            MockServerConnection mock = new MockServerConnection();
+            MockAuth.install(mock);
+            watch(mock);
+            connection = mock;
         }
     }
 
@@ -39,12 +46,27 @@ public final class AppSession {
             TcpServerConnection tcp = new TcpServerConnection(
                     config.get("chat.host", "localhost"), config.getInt("chat.port", 9999), PUSH_TYPES);
             tcp.onClosed(cause -> forget(tcp));
+            watch(tcp);
             connection = tcp;
         }
         return connection;
     }
 
+    /** The logged-in user, or {@code null} before login and after logout. */
+    public static LoginResult currentUser() {
+        return currentUser;
+    }
+
+    public static void setCurrentUser(LoginResult user) {
+        currentUser = user;
+    }
+
+    public static void clearUser() {
+        currentUser = null;
+    }
+
     public static synchronized void close() {
+        currentUser = null;
         if (connection != null) {
             connection.close();
             connection = null;
@@ -52,9 +74,24 @@ public final class AppSession {
         config = null;
     }
 
+    /** Every new connection ends the session when the server kicks it or the link drops. */
+    private static void watch(ServerConnection c) {
+        c.onPush("FORCE_LOGOUT", payload -> endSession("Tài khoản của bạn vừa đăng nhập ở máy khác."));
+        c.onClosed(cause -> endSession("Mất kết nối máy chủ. Hãy đăng nhập lại."));
+    }
+
     private static synchronized void forget(ServerConnection closed) {
         if (connection == closed) {
             connection = null;
         }
+    }
+
+    /** Server kicked the session or the connection dropped: back to S01 with the reason (only while logged in). */
+    private static void endSession(String notice) {
+        if (currentUser == null) {
+            return;
+        }
+        currentUser = null;
+        Platform.runLater(() -> Navigator.showLogin(null, notice));
     }
 }

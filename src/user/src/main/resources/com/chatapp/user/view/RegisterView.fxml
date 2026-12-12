@@ -13,7 +13,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- S02 Đăng ký (UC-01). Error labels under the fields are hidden until V2 validates the form. -->
+<!-- S02 Đăng ký (UC-01). Each error label stays hidden until RegisterController finds a problem with that field. -->
 <StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="com.chatapp.user.controller.RegisterController" styleClass="auth-bg">
     <VBox styleClass="auth-card" maxWidth="560" maxHeight="-Infinity" spacing="16">
@@ -32,7 +32,7 @@
             </columnConstraints>
             <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="0">
                 <Label text="Tên đăng nhập *" styleClass="small,strong"/>
-                <TextField fx:id="usernameField" text="an_nguyen"/>
+                <TextField fx:id="usernameField" promptText="an_nguyen"/>
                 <Label text="3–30 ký tự: chữ cái không dấu, số và dấu _. Không phân biệt chữ hoa/thường, không đổi được về sau."
                        styleClass="hint" wrapText="true"/>
                 <Label fx:id="usernameError" text="Tên đăng nhập đã được dùng." styleClass="error-text"
@@ -40,23 +40,25 @@
             </VBox>
             <VBox spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="0">
                 <Label text="Họ tên *" styleClass="small,strong"/>
-                <TextField fx:id="fullNameField" text="Nguyễn Văn An"/>
+                <TextField fx:id="fullNameField" promptText="Nguyễn Văn An"/>
+                <Label fx:id="fullNameError" styleClass="error-text" visible="false" managed="false"/>
             </VBox>
             <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="1" GridPane.columnSpan="2">
                 <Label text="Email *" styleClass="small,strong"/>
-                <TextField fx:id="emailField" text="an.nguyen@gmail.com"/>
+                <TextField fx:id="emailField" promptText="an.nguyen@gmail.com"/>
                 <Label text="Dùng để nhận mật khẩu mới khi bạn quên mật khẩu." styleClass="hint"/>
                 <Label fx:id="emailError" text="Email đã được dùng cho tài khoản khác." styleClass="error-text"
                        visible="false" managed="false"/>
             </VBox>
             <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="2">
                 <Label text="Mật khẩu *" styleClass="small,strong"/>
-                <PasswordField fx:id="passwordField" text="matkhau123"/>
+                <PasswordField fx:id="passwordField" promptText="Mật khẩu"/>
                 <Label text="Ít nhất 8 ký tự, có chữ và số." styleClass="hint"/>
+                <Label fx:id="passwordError" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
             </VBox>
             <VBox spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="2">
                 <Label text="Nhập lại mật khẩu *" styleClass="small,strong"/>
-                <PasswordField fx:id="confirmPasswordField" text="matkhau123"/>
+                <PasswordField fx:id="confirmPasswordField" promptText="Nhập lại mật khẩu"/>
                 <Label fx:id="confirmPasswordError" text="Mật khẩu nhập lại không khớp." styleClass="error-text"
                        visible="false" managed="false"/>
             </VBox>
@@ -70,9 +72,10 @@
             </VBox>
             <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="4" GridPane.columnSpan="2">
                 <Label text="Địa chỉ" styleClass="small,strong"/>
-                <TextField fx:id="addressField" text="227 Nguyễn Văn Cừ, Quận 5, TP.HCM"/>
+                <TextField fx:id="addressField" promptText="227 Nguyễn Văn Cừ, Quận 5, TP.HCM"/>
             </VBox>
         </GridPane>
-        <Button text="Đăng ký" styleClass="primary,lg" maxWidth="Infinity" defaultButton="true" onAction="#onRegister"/>
+        <Label fx:id="formError" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
+        <Button fx:id="registerButton" text="Đăng ký" styleClass="primary,lg" maxWidth="Infinity" defaultButton="true" onAction="#onRegister"/>
     </VBox>
 </StackPane>

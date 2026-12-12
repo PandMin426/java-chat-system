@@ -1,6 +1,8 @@
 package com.chatapp.user.controller;
 
+import com.chatapp.user.AppSession;
 import com.chatapp.user.Navigator;
+import com.chatapp.user.api.AuthApi;
 import javafx.fxml.FXML;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.BorderPane;
@@ -51,8 +53,11 @@ public class MainController {
         Navigator.showMain("ProfileView");
     }
 
+    /** UC-03: tell the server, but go back to S01 right away even if the server cannot be reached. */
     @FXML
     private void onLogout() {
+        AppSession.clearUser();
+        AuthApi.logout();
         Navigator.showAuth("LoginView");
     }
 }
