@@ -195,12 +195,31 @@ docs: update setup instructions
 
 Không gom toàn bộ công việc vào một commit cuối cùng.
 
+## Chạy ChatServer và UserApp với cùng cấu hình
+
+ChatServer mặc định đọc `config.properties` từ thư mục đang chạy. Khi chạy các JAR từ những thư mục khác nhau, dùng cùng đường dẫn tuyệt đối tới file cấu hình cho cả hai ứng dụng. Truyền `-Dchat.config` trước `-jar`.
+
+```powershell
+# In each terminal, set the path to the same configuration file.
+$config = 'D:\du-an\config.properties'
+# Server terminal
+java "-Dchat.config=$config" -jar 'D:\du-an\release\server.jar'
+# UserApp terminal
+java "-Dchat.config=$config" -jar 'D:\du-an\release\user.jar'
+```
+
+Thay các đường dẫn ví dụ bằng vị trí file trên máy. Xem thêm [hướng dẫn ChatServer](docs/backend/ai/socket-server/socket-server.md#5-how-to-run--test).
+
 ## 7. Sử dụng AI
 
 - Mỗi thành viên **tự quản lý AI log** của mình.
 - Tự chịu trách nhiệm kiểm tra và hiểu code do AI hỗ trợ tạo ra.
 - Không commit API key, token hoặc thông tin nhạy cảm từ công cụ AI.
 - Không đưa AI log cá nhân vào repository nếu chưa thống nhất.
+
+## Kiểm thử đăng ký và đăng nhập
+
+`AuthFlowTest` dùng TCP và PostgreSQL thật. Chuẩn bị một CSDL thử nghiệm riêng, nạp `script/schema.sql` và chạy Maven với `-Dchat.config`. Xem [các lệnh đầy đủ và cách kiểm tra báo cáo](docs/backend/ai/auth-server/auth-server.md#how-to-run-authflowtest).
 
 ## 8. Checklist trước Deadline lần 1
 

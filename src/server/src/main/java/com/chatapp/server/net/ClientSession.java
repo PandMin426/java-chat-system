@@ -12,14 +12,22 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
+import java.net.SocketException;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 public final class ClientSession implements AutoCloseable {
+    private static final int MAX_FRAME_BYTES = 1024 * 1024;
+
     private final Socket socket;
     private final Dispatcher dispatcher;
     private long lastRequestId;
     private volatile Long userId;
     private Runnable disconnectAction;
+    private boolean loginReplyPending;
+    private boolean dispatchInFlight;
+    private boolean replacementPending;
+    private BooleanSupplier currentSession;
     private Runnable afterResponse;
     private boolean closeAfterResponse;
 
@@ -39,6 +47,9 @@ public final class ClientSession implements AutoCloseable {
                     }
                     frame.reset();
                 } else {
+                    if (frame.size() >= MAX_FRAME_BYTES) {
+                        return;
+                    }
                     frame.write(next);
                 }
             }
@@ -71,21 +82,37 @@ public final class ClientSession implements AutoCloseable {
             lastRequestId = request.reqId();
             dispatchAndRespond(request);
         }
-        return !closeAfterResponse;
+        return !closeAfterResponse && !socket.isClosed();
     }
 
     private void dispatchAndRespond(Request request) throws IOException {
+        beginDispatch();
         try {
-            // A replacement cannot push to this socket ahead of its in-flight login response.
-            synchronized (this) {
-                send(dispatcher.dispatch(this, request));
-            }
+            respond(request, dispatcher.dispatch(this, request));
+        } catch (IOException disconnected) {
+            close();
+            throw disconnected;
         } finally {
             Runnable action = afterResponse;
             afterResponse = null;
             if (action != null) {
                 action.run();
             }
+        }
+    }
+
+    private synchronized void beginDispatch() {
+        dispatchInFlight = true;
+    }
+
+    private synchronized void respond(Request request, Response response) throws IOException {
+        writeFrame(response);
+        dispatchInFlight = false;
+        if (MessageType.LOGIN.name().equals(request.type())) {
+            finishLoginReply();
+        }
+        if (replacementPending) {
+            forceReplacement();
         }
     }
 
@@ -99,13 +126,27 @@ public final class ClientSession implements AutoCloseable {
         return scope < 0 ? address : address.substring(0, scope);
     }
 
-    void bindUser(long userId, Runnable disconnectAction) {
+    synchronized void bindUser(long userId, Runnable disconnectAction, BooleanSupplier currentSession) {
         this.disconnectAction = disconnectAction;
+        this.currentSession = currentSession;
+        loginReplyPending = true;
         this.userId = userId;
     }
 
-    void afterResponse(Runnable action) {
-        this.afterResponse = action;
+    private synchronized void finishLoginReply() {
+        loginReplyPending = false;
+        notifyAll();
+    }
+
+    public void afterResponse(Runnable action) {
+        Runnable previous = afterResponse;
+        afterResponse = previous == null ? action : () -> {
+            try {
+                previous.run();
+            } finally {
+                action.run();
+            }
+        };
     }
 
     public void closeAfterResponse() {
@@ -113,8 +154,13 @@ public final class ClientSession implements AutoCloseable {
     }
 
     synchronized void forceReplacement() {
+        if (dispatchInFlight) {
+            // Reply to the accepted request before notifying the replaced socket.
+            replacementPending = true;
+            return;
+        }
         try {
-            send(new Push(MessageType.FORCE_LOGOUT.name(), Map.of("reason", "REPLACED")));
+            writeFrame(new Push(MessageType.FORCE_LOGOUT.name(), Map.of("reason", "REPLACED")));
         } catch (IOException ignored) {
             // Ownership has already moved to the replacement session.
         } finally {
@@ -123,6 +169,31 @@ public final class ClientSession implements AutoCloseable {
     }
 
     public synchronized void send(Object message) throws IOException {
+        if (message instanceof Push) {
+            awaitLoginReply();
+            if (currentSession != null && !currentSession.getAsBoolean()) {
+                return;
+            }
+        }
+        writeFrame(message);
+    }
+
+    private void awaitLoginReply() throws IOException {
+        while (loginReplyPending && !socket.isClosed()) {
+            try {
+                // wait releases the write monitor so the LOGIN response can be sent.
+                wait();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IOException("Interrupted while waiting for the login response", interrupted);
+            }
+        }
+        if (socket.isClosed()) {
+            throw new SocketException("Session socket is closed");
+        }
+    }
+
+    private void writeFrame(Object message) throws IOException {
         byte[] frame = JsonCodec.encode(message);
         OutputStream output = socket.getOutputStream();
         output.write(frame);
@@ -136,6 +207,8 @@ public final class ClientSession implements AutoCloseable {
             socket.close();
         } catch (IOException ignored) {
             // The connection is already unusable.
+        } finally {
+            finishLoginReply();
         }
     }
 }

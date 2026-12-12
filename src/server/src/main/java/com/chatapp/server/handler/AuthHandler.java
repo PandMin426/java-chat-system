@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.CannotCreateTransactionException;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.Set;
 
@@ -23,6 +24,8 @@ public class AuthHandler implements CommandHandler {
     private static final Set<String> REGISTER_FIELDS = Set.of(
             "username", "fullName", "email", "password", "address", "birthDate", "gender");
     private static final Set<String> LOGIN_FIELDS = Set.of("username", "password");
+
+    private static final ZoneId BIRTH_DATE_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final AuthService auth;
     private final SessionRegistry sessions;
@@ -44,7 +47,7 @@ public class AuthHandler implements CommandHandler {
                 case REGISTER -> register(session, request);
                 case LOGIN -> login(session, request);
                 case LOGOUT -> logout(session, request);
-                case FORCE_LOGOUT -> throw new IllegalStateException("Push cannot be dispatched as a request");
+                default -> throw new IllegalStateException("Not an auth command");
             };
         } catch (AuthService.Rejected rejected) {
             return Response.failure(request, rejected.error());
@@ -125,7 +128,7 @@ public class AuthHandler implements CommandHandler {
         }
         try {
             LocalDate date = LocalDate.parse(value);
-            if (date.getYear() > 0) {
+            if (date.getYear() > 0 && !date.isAfter(LocalDate.now(BIRTH_DATE_ZONE))) {
                 return date;
             }
         } catch (DateTimeParseException ignored) {

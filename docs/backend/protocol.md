@@ -7,6 +7,7 @@ Tên lệnh và push của ba đợt theo [Hợp đồng tích hợp trong roadm
 ## Đóng khung và phân luồng
 
 - Một frame là đúng một JSON object UTF-8 trên một dòng, kết thúc bằng LF (`\n`). Xuống dòng trong nội dung tin được escape trong chuỗi JSON. Bên nhận đọc đến LF trước khi parse. Bên gửi ghi trọn từng frame rồi flush, kể cả khi phản hồi và push cùng chờ gửi.
+- ChatServer nhận tối đa 1 MiB (1.048.576 byte UTF-8) cho mỗi frame yêu cầu, không tính LF. Khi vượt giới hạn, server đóng kết nối đó.
 - `reqId` là số nguyên dương Java `long`, tăng dần trên từng kết nối. Kết nối mới có dãy riêng. Client đối chiếu phản hồi theo `reqId`. Push có thể đến xen giữa các phản hồi, được nhận diện bằng việc không có `reqId`.
 - `type` là tên lệnh chữ hoa. Phản hồi dùng lại `type` và `reqId` của request. `payload` là object khi xuất hiện, kể cả lệnh không cần đầu vào hoặc kết quả rỗng. Phản hồi thành công có `ok: true` và `payload`. Phản hồi lỗi có `ok: false` và `error`. Client bỏ qua trường lạ ở mọi cấp của phản hồi và push.
 - Payload sai kiểu, thiếu trường bắt buộc, thừa trường hoặc có khóa JSON trùng trả `VALIDATION` nếu xác định được `type` và `reqId`. Nếu frame bị lỗi đến mức không xác định được request nào, hoặc EOF đến giữa frame, kết thúc kết nối để client xử lý các request đang chờ. Lệnh chưa biết nhưng frame còn hợp lệ trả `VALIDATION` với cùng `type` và `reqId`.
@@ -123,7 +124,7 @@ Mỗi lệnh có ví dụ JSON cho yêu cầu và phản hồi. Ví dụ ở cá
 
 ### `REGISTER`
 
-**Quyền** — Chưa đăng nhập. username 3–30 ký tự ASCII chữ/số/gạch dưới, email đúng định dạng. username/email duy nhất không phân biệt hoa thường, gồm tài khoản đã xóa mềm. password ≥8 ký tự có chữ và số, tối đa 72 byte UTF-8 (vượt giới hạn trả `VALIDATION` với `field: "password"`). address, birthDate, gender tùy chọn, có thể null. Tạo USER SELF_REGISTERED. Người dùng đăng nhập bằng LOGIN sau khi đăng ký.
+**Quyền** — Chưa đăng nhập. username 3–30 ký tự ASCII chữ/số/gạch dưới, email đúng định dạng. username/email duy nhất không phân biệt hoa thường, gồm tài khoản đã xóa mềm. password ≥8 ký tự có chữ và số, tối đa 72 byte UTF-8 (vượt giới hạn trả `VALIDATION` với `field: "password"`). address, birthDate, gender tùy chọn, có thể null. Ngày sinh sau ngày hiện tại theo múi giờ Asia/Ho_Chi_Minh trả VALIDATION với field: "birthDate". Tạo USER SELF_REGISTERED. Người dùng đăng nhập bằng LOGIN sau khi đăng ký.
 
 **Lỗi** — `VALIDATION`, `CONFLICT`. Tên đăng nhập hoặc email trùng trả `CONFLICT` với `field: "username"` hoặc `field: "email"` tương ứng.
 
@@ -328,7 +329,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `GET_FRIENDS`
 
-**Quyền** — UserApp. q và onlineOnly tùy chọn, lọc trước khi đếm và phân trang. q lọc tên/username không phân biệt hoa thường và dấu. Ưu tiên online, sau đó fullName rồi userId.
+**Quyền** — UserApp. q và onlineOnly tùy chọn, lọc trước khi đếm và phân trang. q lọc tên/username không phân biệt hoa thường và dấu. Ưu tiên online, sau đó fullName rồi userId. Bạn bị khóa vẫn hiện trong tab Tất cả với `online: false`. Tab Đang online chỉ hiện bạn đang kết nối có tài khoản hoạt động. Bạn đã xóa mềm bị loại khỏi danh sách và `totalItems`.
 
 **Lỗi** — `VALIDATION`, `UNAVAILABLE`.
 
@@ -373,7 +374,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `SEARCH_USERS`
 
-**Quyền** — UserApp. q ≥2 ký tự sau trim, chuỗi con đúng dấu, không phân biệt hoa thường. Loại mình, tài khoản khóa/xóa và người đã chặn mình. relation ∈ NONE, SENT, INCOMING, FRIEND. pendingRequestId có giá trị khi SENT/INCOMING. blockedByMe chỉ tiết lộ cạnh do chính người gọi tạo. Sắp userId tăng.
+**Quyền** — UserApp. q ≥2 ký tự sau trim, chuỗi con đúng dấu, không phân biệt hoa thường. Chỉ trả tài khoản `USER`. Loại mình, tài khoản khóa/xóa và người đã chặn mình. relation ∈ NONE, SENT, INCOMING, FRIEND. pendingRequestId có giá trị khi SENT/INCOMING. blockedByMe chỉ tiết lộ cạnh do chính người gọi tạo. Sắp userId tăng.
 
 **Lỗi** — `VALIDATION`.
 
@@ -419,7 +420,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `FRIEND_REQUEST_SEND`
 
-**Quyền** — UserApp. Không tự mời và không gửi nếu hai bên đã là bạn hoặc bị chặn. Trong cùng giao dịch, nếu có PENDING ngược chiều thì chấp nhận luôn và trả lời mời ACCEPTED. Lời mời cùng chiều đã PENDING trả CONFLICT.
+**Quyền** — UserApp. Người nhận phải là tài khoản `USER` đang hoạt động và chưa bị xóa. Nếu không tìm thấy người nhận đủ điều kiện, trả `NOT_FOUND`. Không tự mời và không gửi nếu hai bên đã là bạn hoặc bị chặn. Trong cùng giao dịch, nếu có PENDING ngược chiều thì chấp nhận luôn và trả lời mời ACCEPTED. Lời mời cùng chiều đã PENDING trả CONFLICT.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `BLOCKED`.
 
@@ -467,7 +468,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `FRIEND_REQUEST_RESPOND`
 
-**Quyền** — UserApp. Người nhận chọn ACCEPT hoặc REJECT. Người gửi chọn CANCEL để hủy lời mời của mình. Chỉ chuyển từ PENDING. Gửi lại cùng kết quả đã ghi trả kết quả đó. Trạng thái không tương thích trả CONFLICT. Lời mời ngoài quyền trả NOT_FOUND.
+**Quyền** — UserApp. Người nhận chọn ACCEPT hoặc REJECT. Người gửi chọn CANCEL để hủy lời mời của mình. Chỉ chuyển từ PENDING. Gửi lại cùng kết quả đã ghi trả kết quả đó. Trạng thái không tương thích hoặc ACCEPT lời mời PENDING từ tài khoản đã khóa hay xóa mềm trả CONFLICT. Lời mời ngoài quyền trả NOT_FOUND.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
 
@@ -516,7 +517,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `GET_FRIEND_REQUESTS`
 
-**Quyền** — UserApp. direction bắt buộc: INCOMING hoặc OUTGOING. Chỉ PENDING của người gọi. q tùy chọn, tìm bên còn lại theo quy tắc GET_FRIENDS. Sắp requestedAt rồi requestId giảm. Bỏ q nếu đọc tổng để hiện badge.
+**Quyền** — UserApp. direction bắt buộc: INCOMING hoặc OUTGOING. Chỉ PENDING của người gọi có bên còn lại đang hoạt động và chưa xóa mềm. Lọc trước khi đếm và phân trang. Lời mời vẫn lưu và hiện lại nếu bên còn lại được mở khóa khi lời mời vẫn PENDING. q tùy chọn, tìm bên còn lại theo quy tắc GET_FRIENDS. Sắp requestedAt rồi requestId giảm. Bỏ q nếu đọc tổng để hiện badge.
 
 **Lỗi** — `VALIDATION`.
 
@@ -663,7 +664,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `GET_BLOCKED`
 
-**Quyền** — UserApp. Chỉ danh sách người mà chính người gọi đã chặn. q tùy chọn, lọc như GET_FRIENDS. Sắp blockedAt rồi userId giảm.
+**Quyền** — UserApp. Chỉ danh sách người mà chính người gọi đã chặn. q tùy chọn, lọc như GET_FRIENDS. Sắp blockedAt rồi userId giảm. Nếu cạnh chặn tới tài khoản đã xóa mềm vẫn còn, trả `userId` gốc, `username: null` và `fullName: "Người dùng đã bị xóa"`. Người gọi có thể bỏ chặn bằng `userId` đó.
 
 **Lỗi** — `VALIDATION`.
 
@@ -2079,15 +2080,15 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 | 1 | `LOGOUT` | ✅ |
 | 1 | `UPDATE_PROFILE` | ⬜ |
 | 1 | `CHANGE_PASSWORD` | ⬜ |
-| 1 | `GET_FRIENDS` | ⬜ |
-| 1 | `SEARCH_USERS` | ⬜ |
-| 1 | `FRIEND_REQUEST_SEND` | ⬜ |
-| 1 | `FRIEND_REQUEST_RESPOND` | ⬜ |
-| 1 | `GET_FRIEND_REQUESTS` | ⬜ |
-| 1 | `FRIEND_REMOVE` | ⬜ |
-| 1 | `BLOCK_USER` | ⬜ |
-| 1 | `UNBLOCK_USER` | ⬜ |
-| 1 | `GET_BLOCKED` | ⬜ |
+| 1 | `GET_FRIENDS` | ✅ |
+| 1 | `SEARCH_USERS` | ✅ |
+| 1 | `FRIEND_REQUEST_SEND` | ✅ |
+| 1 | `FRIEND_REQUEST_RESPOND` | ✅ |
+| 1 | `GET_FRIEND_REQUESTS` | ✅ |
+| 1 | `FRIEND_REMOVE` | ✅ |
+| 1 | `BLOCK_USER` | ✅ |
+| 1 | `UNBLOCK_USER` | ✅ |
+| 1 | `GET_BLOCKED` | ✅ |
 | 1 | `GET_CONVERSATIONS` | ⬜ |
 | 1 | `OPEN_CONVERSATION` | ⬜ |
 | 1 | `SEND_MESSAGE · PRIVATE` | ⬜ |
