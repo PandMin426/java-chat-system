@@ -19,6 +19,10 @@ public final class AuthApi {
                               boolean mustChangePassword) {
     }
 
+    /** Answer of {@code LOGIN}: {@code {profile}}; profile fields not in {@link LoginResult} are ignored. */
+    public record ProfileResult(LoginResult profile) {
+    }
+
     /** {@code birthDate}, {@code gender} and {@code address} are optional ({@code null}). */
     public record RegisterRequest(String username, String fullName, String email, String password,
                                   LocalDate birthDate, String gender, String address) {
@@ -27,8 +31,8 @@ public final class AuthApi {
     private AuthApi() {
     }
 
-    public static CompletableFuture<LoginResult> login(String username, String password) {
-        return AppSession.connection().send("LOGIN", new LoginRequest(username, password), LoginResult.class);
+    public static CompletableFuture<ProfileResult> login(String username, String password) {
+        return AppSession.connection().send("LOGIN", new LoginRequest(username, password), ProfileResult.class);
     }
 
     public static CompletableFuture<Void> register(RegisterRequest request) {

@@ -91,11 +91,11 @@ public class RegisterController {
         Navigator.showAuth("LoginView");
     }
 
-    /** UC-01 4a: a taken username or email goes under its field; the server names the field in the message. */
+    /** UC-01 4a: a taken username or email goes under its field; the server names it in {@code error.field}. */
     private void showServerError(Throwable error) {
         ServerException e = ErrorText.server(error);
         if (e != null && "CONFLICT".equals(e.code())) {
-            if ("email".equals(e.getMessage())) {
+            if ("email".equals(e.field())) {
                 show(emailError, "Email đã được dùng cho tài khoản khác.");
             } else {
                 show(usernameError, "Tên đăng nhập đã được dùng.");
