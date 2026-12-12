@@ -62,4 +62,17 @@ public class UserRepository {
                 SELECT * FROM users WHERE user_id = ? FOR UPDATE
                 """, ACCOUNT, userId).stream().findFirst();
     }
+
+    public Optional<UserAccount> findById(long userId) {
+        return jdbc.query("SELECT * FROM users WHERE user_id = ?", ACCOUNT, userId).stream().findFirst();
+    }
+
+    public boolean isActiveUser(long userId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM users WHERE user_id = ? AND account_status = 'ACTIVE'
+                        AND deleted_at IS NULL AND system_role = 'USER'
+                )
+                """, Boolean.class, userId));
+    }
 }

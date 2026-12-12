@@ -47,7 +47,7 @@ public class AuthHandler implements CommandHandler {
                 case REGISTER -> register(session, request);
                 case LOGIN -> login(session, request);
                 case LOGOUT -> logout(session, request);
-                case FORCE_LOGOUT -> throw new IllegalStateException("Push cannot be dispatched as a request");
+                default -> throw new IllegalStateException("Not an auth command");
             };
         } catch (AuthService.Rejected rejected) {
             return Response.failure(request, rejected.error());

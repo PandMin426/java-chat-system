@@ -329,7 +329,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `GET_FRIENDS`
 
-**Quyền** — UserApp. q và onlineOnly tùy chọn, lọc trước khi đếm và phân trang. q lọc tên/username không phân biệt hoa thường và dấu. Ưu tiên online, sau đó fullName rồi userId.
+**Quyền** — UserApp. q và onlineOnly tùy chọn, lọc trước khi đếm và phân trang. q lọc tên/username không phân biệt hoa thường và dấu. Ưu tiên online, sau đó fullName rồi userId. Bạn bị khóa vẫn hiện trong tab Tất cả với `online: false`. Tab Đang online chỉ hiện bạn đang kết nối có tài khoản hoạt động. Bạn đã xóa mềm bị loại khỏi danh sách và `totalItems`.
 
 **Lỗi** — `VALIDATION`, `UNAVAILABLE`.
 
@@ -374,7 +374,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `SEARCH_USERS`
 
-**Quyền** — UserApp. q ≥2 ký tự sau trim, chuỗi con đúng dấu, không phân biệt hoa thường. Loại mình, tài khoản khóa/xóa và người đã chặn mình. relation ∈ NONE, SENT, INCOMING, FRIEND. pendingRequestId có giá trị khi SENT/INCOMING. blockedByMe chỉ tiết lộ cạnh do chính người gọi tạo. Sắp userId tăng.
+**Quyền** — UserApp. q ≥2 ký tự sau trim, chuỗi con đúng dấu, không phân biệt hoa thường. Chỉ trả tài khoản `USER`. Loại mình, tài khoản khóa/xóa và người đã chặn mình. relation ∈ NONE, SENT, INCOMING, FRIEND. pendingRequestId có giá trị khi SENT/INCOMING. blockedByMe chỉ tiết lộ cạnh do chính người gọi tạo. Sắp userId tăng.
 
 **Lỗi** — `VALIDATION`.
 
@@ -420,7 +420,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `FRIEND_REQUEST_SEND`
 
-**Quyền** — UserApp. Không tự mời và không gửi nếu hai bên đã là bạn hoặc bị chặn. Trong cùng giao dịch, nếu có PENDING ngược chiều thì chấp nhận luôn và trả lời mời ACCEPTED. Lời mời cùng chiều đã PENDING trả CONFLICT.
+**Quyền** — UserApp. Người nhận phải là tài khoản `USER` đang hoạt động và chưa bị xóa. Nếu không tìm thấy người nhận đủ điều kiện, trả `NOT_FOUND`. Không tự mời và không gửi nếu hai bên đã là bạn hoặc bị chặn. Trong cùng giao dịch, nếu có PENDING ngược chiều thì chấp nhận luôn và trả lời mời ACCEPTED. Lời mời cùng chiều đã PENDING trả CONFLICT.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `BLOCKED`.
 
@@ -468,7 +468,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `FRIEND_REQUEST_RESPOND`
 
-**Quyền** — UserApp. Người nhận chọn ACCEPT hoặc REJECT. Người gửi chọn CANCEL để hủy lời mời của mình. Chỉ chuyển từ PENDING. Gửi lại cùng kết quả đã ghi trả kết quả đó. Trạng thái không tương thích trả CONFLICT. Lời mời ngoài quyền trả NOT_FOUND.
+**Quyền** — UserApp. Người nhận chọn ACCEPT hoặc REJECT. Người gửi chọn CANCEL để hủy lời mời của mình. Chỉ chuyển từ PENDING. Gửi lại cùng kết quả đã ghi trả kết quả đó. Trạng thái không tương thích hoặc ACCEPT lời mời PENDING từ tài khoản đã khóa hay xóa mềm trả CONFLICT. Lời mời ngoài quyền trả NOT_FOUND.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
 
@@ -517,7 +517,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `GET_FRIEND_REQUESTS`
 
-**Quyền** — UserApp. direction bắt buộc: INCOMING hoặc OUTGOING. Chỉ PENDING của người gọi. q tùy chọn, tìm bên còn lại theo quy tắc GET_FRIENDS. Sắp requestedAt rồi requestId giảm. Bỏ q nếu đọc tổng để hiện badge.
+**Quyền** — UserApp. direction bắt buộc: INCOMING hoặc OUTGOING. Chỉ PENDING của người gọi có bên còn lại đang hoạt động và chưa xóa mềm. Lọc trước khi đếm và phân trang. Lời mời vẫn lưu và hiện lại nếu bên còn lại được mở khóa khi lời mời vẫn PENDING. q tùy chọn, tìm bên còn lại theo quy tắc GET_FRIENDS. Sắp requestedAt rồi requestId giảm. Bỏ q nếu đọc tổng để hiện badge.
 
 **Lỗi** — `VALIDATION`.
 
@@ -664,7 +664,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `GET_BLOCKED`
 
-**Quyền** — UserApp. Chỉ danh sách người mà chính người gọi đã chặn. q tùy chọn, lọc như GET_FRIENDS. Sắp blockedAt rồi userId giảm.
+**Quyền** — UserApp. Chỉ danh sách người mà chính người gọi đã chặn. q tùy chọn, lọc như GET_FRIENDS. Sắp blockedAt rồi userId giảm. Nếu cạnh chặn tới tài khoản đã xóa mềm vẫn còn, trả `userId` gốc, `username: null` và `fullName: "Người dùng đã bị xóa"`. Người gọi có thể bỏ chặn bằng `userId` đó.
 
 **Lỗi** — `VALIDATION`.
 
@@ -2080,15 +2080,15 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 | 1 | `LOGOUT` | ✅ |
 | 1 | `UPDATE_PROFILE` | ⬜ |
 | 1 | `CHANGE_PASSWORD` | ⬜ |
-| 1 | `GET_FRIENDS` | ⬜ |
-| 1 | `SEARCH_USERS` | ⬜ |
-| 1 | `FRIEND_REQUEST_SEND` | ⬜ |
-| 1 | `FRIEND_REQUEST_RESPOND` | ⬜ |
-| 1 | `GET_FRIEND_REQUESTS` | ⬜ |
-| 1 | `FRIEND_REMOVE` | ⬜ |
-| 1 | `BLOCK_USER` | ⬜ |
-| 1 | `UNBLOCK_USER` | ⬜ |
-| 1 | `GET_BLOCKED` | ⬜ |
+| 1 | `GET_FRIENDS` | ✅ |
+| 1 | `SEARCH_USERS` | ✅ |
+| 1 | `FRIEND_REQUEST_SEND` | ✅ |
+| 1 | `FRIEND_REQUEST_RESPOND` | ✅ |
+| 1 | `GET_FRIEND_REQUESTS` | ✅ |
+| 1 | `FRIEND_REMOVE` | ✅ |
+| 1 | `BLOCK_USER` | ✅ |
+| 1 | `UNBLOCK_USER` | ✅ |
+| 1 | `GET_BLOCKED` | ✅ |
 | 1 | `GET_CONVERSATIONS` | ⬜ |
 | 1 | `OPEN_CONVERSATION` | ⬜ |
 | 1 | `SEND_MESSAGE · PRIVATE` | ⬜ |

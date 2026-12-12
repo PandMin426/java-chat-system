@@ -138,8 +138,15 @@ public final class ClientSession implements AutoCloseable {
         notifyAll();
     }
 
-    void afterResponse(Runnable action) {
-        this.afterResponse = action;
+    public void afterResponse(Runnable action) {
+        Runnable previous = afterResponse;
+        afterResponse = previous == null ? action : () -> {
+            try {
+                previous.run();
+            } finally {
+                action.run();
+            }
+        };
     }
 
     public void closeAfterResponse() {

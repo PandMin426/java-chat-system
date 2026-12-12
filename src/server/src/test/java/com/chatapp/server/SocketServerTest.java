@@ -177,7 +177,7 @@ class SocketServerTest {
 
     @Test
     void pushArrivesWhileTheRecipientsHandlerIsStillRunning() throws Exception {
-        SessionRegistry sessions = new SessionRegistry();
+        SessionRegistry sessions = new SessionRegistry(event -> { });
         CountDownLatch slowStarted = new CountDownLatch(1);
         CountDownLatch releaseSlow = new CountDownLatch(1);
         CommandHandler handler = new CommandHandler() {
@@ -232,7 +232,7 @@ class SocketServerTest {
 
     @Test
     void replacementPushFollowsTheInitialLoginReply() throws Exception {
-        SessionRegistry sessions = new SessionRegistry();
+        SessionRegistry sessions = new SessionRegistry(event -> { });
         AtomicBoolean firstLogin = new AtomicBoolean(true);
         CountDownLatch firstBound = new CountDownLatch(1);
         CountDownLatch releaseFirstReply = new CountDownLatch(1);
