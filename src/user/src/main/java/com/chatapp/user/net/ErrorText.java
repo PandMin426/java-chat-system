@@ -21,6 +21,7 @@ public final class ErrorText {
         }
         return switch (e.code()) {
             case "LOCKED" -> "Tài khoản đã bị khóa. Liên hệ quản trị viên.";
+            case "FORBIDDEN" -> "Tài khoản quản trị chỉ dùng AdminApp.";
             case "RATE_LIMITED" -> "Bạn thao tác quá nhanh. Thử lại sau ít phút.";
             case "UNAVAILABLE" -> "Không kết nối được máy chủ. Thử lại.";
             default -> "Có lỗi xảy ra. Thử lại.";
