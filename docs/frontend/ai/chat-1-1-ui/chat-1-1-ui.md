@@ -4,7 +4,7 @@
 |---|---|
 | Feature name | `chat-1-1-ui` |
 | Created | 30/11/2026 |
-| Last updated | 30/11/2026 |
+| Last updated | 12/12/2026 (iteration 2, real server) |
 | Owner(s) | Trang (TM2) |
 | Related plan | [plan.md](./plan.md) |
 
@@ -13,6 +13,8 @@
 ## 1. DESCRIPTION
 
 S04 Trò chuyện 1-1 of UserApp now works on data from the server: the conversation list with unread counts, the online friends strip, opening a chat from the list / S06 / S07 / the strip, the last 50 messages with "scroll up for 50 older", sending with Enter, marking read, receiving `MESSAGE_NEW`, and blocking / unblocking / unfriending from inside the chat. Until Minh's `chat-1-1-server` and the official protocol exist, the commands are answered by `MockChat` on the mock connection.
+
+Iteration 2 (12/12): `ChatApi` follows `protocol.md` on Minh's `feature/chat-1-1-server` and S04 runs against the real server (check K3). A message without answer is shown as unconfirmed (no Thử lại) and the screen reads the missed messages with `LOAD_HISTORY afterMessageId`. GROUP rows are left out until the group feature (the server sends none before M8).
 
 ---
 
@@ -28,20 +30,20 @@ S04 Trò chuyện 1-1 of UserApp now works on data from the server: the conversa
 
 | Action | File path | Role |
 |---|---|---|
-| CREATED | `src/user/src/main/java/com/chatapp/user/api/ChatApi.java` | `conversations`, `open`, `history`, `send`, `markRead`; records `PublicUser`, `Conversation`, `ChatMessage`, `PageRequest`, `ConversationPage`, `OpenRequest`, `Opened`, `HistoryRequest`, `History`, `SendRequest`, `Sent`, `MarkRead`, `ReadState`, `MessageNew` named after Minh's draft protocol (PR #10) |
+| CREATED | `src/user/src/main/java/com/chatapp/user/api/ChatApi.java` | `conversations` (every page), `open`, `history` (newest / older), `historyAfter` (newer, oldest first), `send` (10 s time limit), `markRead`; records shaped like Minh's `ChatDto` (PR #24, not on `main`): `PublicUser`, `Conversation` (with `peerIsFriend`, `peerOnline`), `ChatMessage`, `PageRequest`, `ConversationPage`, `OpenRequest`, `Opened`, `HistoryRequest` (`beforeMessageId` or `afterMessageId`), `History` (with `nextAfterMessageId`), `SendRequest`, `Sent`, `MarkRead`, `ReadState`, `MessageNew` |
 | CREATED | `src/user/src/main/java/com/chatapp/user/api/ChatRules.java` | `textError` (blank → "", over 2000 → warning), `local`, `dayLabel`, `listTime`, `time` |
-| CREATED | `src/user/src/main/java/com/chatapp/user/net/MockChat.java` | Mock handlers for the 5 chat commands from the V1 sample conversations (+ Nguyễn Văn Hùng, who blocked me); mock-only `MOCK_RECEIVE {peerUserId, text}` stores a message from the other person and pushes `MESSAGE_NEW` |
-| MODIFIED | `src/user/src/main/java/com/chatapp/user/net/MockFriends.java` | State moved to fields; `install` returns the instance; `user`, `idOf`, `findable`, `blockedByMe`, `blockedMe` for `MockChat`. Friend behaviour unchanged |
+| CREATED | `src/user/src/main/java/com/chatapp/user/net/MockChat.java` | Mock handlers for the 5 chat commands from the V1 sample 1-1 conversations (+ Nguyễn Văn Hùng, who blocked me), in the shapes of `protocol.md` (paged list, `peerIsFriend`/`peerOnline`, `afterMessageId` oldest first, both marks refused); no sample groups since iteration 2; mock-only `MOCK_RECEIVE {peerUserId, text}` stores a message from the other person and pushes `MESSAGE_NEW` |
+| MODIFIED | `src/user/src/main/java/com/chatapp/user/net/MockFriends.java` | State moved to fields; `install` returns the instance; `user`, `idOf`, `findable`, `blockedByMe`, `blockedMe`, `friend` (iteration 2) for `MockChat`. Friend behaviour unchanged |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Installs `MockChat` with the `MockFriends` state |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/Navigator.java` | `showChat(peerUserId)` |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/MainController.java` | `showChat(peerUserId)`: loads ChatView, calls `ChatController.openPeer` |
-| MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/ChatController.java` | Real S04: list, strip, header, history + scroll-up, day separators, composer (Enter / Shift+Enter, 2000 check), send / failed + Thử lại / blocked message, mark read, `MESSAGE_NEW` and `FRIEND_STATUS` listeners removed when the view leaves the window, block / unblock / unfriend; select mode uses the real messages |
+| MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/ChatController.java` | Real S04: list, strip, header, history + scroll-up, day separators, composer (Enter / Shift+Enter, 2000 check), send / failed + Thử lại / blocked message, mark read, `MESSAGE_NEW` and `FRIEND_STATUS` listeners removed when the view leaves the window, block / unblock / unfriend; select mode uses the real messages; iteration 2: PRIVATE rows only, a send without answer is unconfirmed (no Thử lại) and triggers the `afterMessageId` catch-up |
 | MODIFIED | `src/user/src/main/resources/com/chatapp/user/view/ChatView.fxml` | `fx:id`s for strip label, header, menu, scroll pane, composer, Gửi; red error line; "Bạn đã chặn người này. Bỏ chặn" bar; `defaultButton` removed; sample header text removed |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/FriendsController.java` | "Nhắn tin" → `Navigator.showChat(userId)` |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/SearchUsersController.java` | "Nhắn tin" → `Navigator.showChat(userId)` |
 | CREATED | `src/user/src/test/java/com/chatapp/user/api/ChatRulesTest.java` | 4 rule tests |
-| CREATED | `src/user/src/test/java/com/chatapp/user/ChatApiTest.java` | 8 tests: API and mock against UC-15, UC-16, BR-06, BR-07 |
-| CREATED | `src/user/src/test/java/com/chatapp/user/ChatScreenTest.java` | 16 tests on the real S04 (and S06/S07 "Nhắn tin"), fresh mock data per test |
+| CREATED | `src/user/src/test/java/com/chatapp/user/ChatApiTest.java` | 10 tests: API and mock against UC-15, UC-16, BR-06, BR-07; iteration 2 adds every page loaded and `afterMessageId` |
+| CREATED | `src/user/src/test/java/com/chatapp/user/ChatScreenTest.java` | 17 tests on the real S04 (and S06/S07 "Nhắn tin"), fresh mock data per test; iteration 2 adds the unconfirmed send with catch-up |
 | MODIFIED | `src/user/src/test/java/com/chatapp/user/NavigationTest.java` | `enterMain()` waits for the newest chat before using the chat menu |
 | MODIFIED | `src/user/src/test/java/com/chatapp/user/AuthApiTest.java` | Placeholder screen `ProfileView` instead of `ChatView` (S04 now needs an open session) |
 
@@ -53,16 +55,16 @@ S04 Trò chuyện 1-1 of UserApp now works on data from the server: the conversa
 N/A - UserApp never touches the database.
 
 ### Socket messages
-Sent through `ServerConnection` (mock for now). Names and fields follow Minh's draft `docs/backend/protocol.md` on `feature/create-protocol` (PR #10, not merged, 14 review points open); they will be checked again against the official version.
+Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` and `ChatDto` on Minh's `feature/chat-1-1-server` (PR #24).
 
 | Message / command | Direction | Payload format | Response |
 |---|---|---|---|
-| `GET_CONVERSATIONS` | Client -> Server | `{page: 1, pageSize: 50}` | `{items: [Conversation], page, pageSize, totalItems}`, newest first; PRIVATE rows `{conversationId, peer {userId, username, fullName}, lastMessageId, lastMessageAt, privatePreviewText, unreadCount, canSend, blockedByMe, canReportSpam}`, GROUP rows `{groupName, memberCount, ...}` |
+| `GET_CONVERSATIONS` | Client -> Server | `{page, pageSize: 50}`, page 1, 2, … until `totalItems` | `{items: [Conversation], page, pageSize, totalItems}`, newest first; PRIVATE rows `{conversationId, conversationType, peer {userId, username, fullName}, createdAt, lastMessageId, lastMessageAt, privatePreviewText, unreadCount, peerIsFriend, peerOnline (null unless friend), blockedByMe, canReportSpam}`; GROUP rows (not sent before M8) are left out |
 | `OPEN_CONVERSATION` | Client -> Server | `{peerUserId}` | `{conversation, created}`; error `BLOCKED` for a new pair with a block, `NOT_FOUND` |
-| `LOAD_HISTORY` | Client -> Server | `{conversationId, beforeMessageId?, limit: 50}` | `{items: [ChatMessage] newest first, nextBeforeMessageId, unreadCount}` |
-| `SEND_MESSAGE` | Client -> Server | `{conversationId, conversationType: "PRIVATE", text}` (1–2000 characters after strip) | `{message: {messageId, conversationId, conversationType, sender, sentAt, text}}`; errors `BLOCKED` (either side, BR-06), `VALIDATION` |
+| `LOAD_HISTORY` | Client -> Server | `{conversationId, beforeMessageId?, afterMessageId?, limit: 50}` (at most one mark) | `{items, nextBeforeMessageId, nextAfterMessageId, unreadCount}`; no mark / `before` → newest first, `after` → oldest first; both marks → `VALIDATION` |
+| `SEND_MESSAGE` | Client -> Server | `{conversationId, conversationType: "PRIVATE", text}` (1–2000 characters after strip) | `{message: {messageId, conversationId, conversationType, sender, sentAt, text}}`; errors `BLOCKED` (either side, BR-06), `VALIDATION`, `NOT_FOUND`, `FORBIDDEN` (not saved → Thử lại); no answer in 10 s or a lost connection → unconfirmed, never re-sent by itself |
 | `MARK_READ` | Client -> Server | `{conversationId, messageId}` | `{lastReadMessageId, unreadCount}` |
-| `MESSAGE_NEW` | Server -> Client (push) | `{message}` | Appended once (by `messageId`) if its chat is open and marked read; otherwise the list reloads |
+| `MESSAGE_NEW` | Server -> Client (push) | `{message}`, read as `ChatApi.MessageNew` (`AppSession.PUSH_TYPES`) | Appended once (by `messageId`) if its chat is open and marked read; otherwise the list reloads |
 | `FRIEND_STATUS` | Server -> Client (push) | `{userId, online}` | Strip, header and list dots update |
 | `MOCK_RECEIVE` | Client -> mock only | `{peerUserId, text}` | Not a real command: lets tests play the other person |
 
@@ -73,6 +75,7 @@ Sent through `ServerConnection` (mock for now). Names and fields follow Minh's d
 ### Prerequisites
 - `config.properties` with `chat.mock=true` at the repo root (or `-Dchat.config=<file>`).
 - Log in as `an_nguyen` / `matkhau123` (the mock chat data is the same for every account).
+- Real server: Minh's server from `feature/chat-1-1-server` on a PostgreSQL 17 database loaded with `script/schema.sql` and `script/demo_data.sql`; config with `db.*`, `chat.host`, `chat.port`, `chat.mock=false`; accounts `demo_an`, `demo_binh`, `demo_chi`.
 
 ### How to run
 ```bash
@@ -91,7 +94,8 @@ Sent through `ServerConnection` (mock for now). Names and fields follow Minh's d
 | 5 | `FriendApiTest`, `FriendScreensTest` after the `MockFriends` change | 8/8 and 8/8 | PASS |
 | 6 | `./mvnw -q -o verify` | exit 0; also `AuthApiTest` 10, `FxmlLoadTest` 21, `NavigationTest` 8, `MockServerConnectionTest` 6, common and admin tests | PASS |
 | 7 | Temporary probe (deleted, not committed) saved screenshots: Bích, after scroll-up, Kevin, Hùng after sending, Dũng with a failed message and 2001 characters | Layout as in plan section 2; after scroll-up the message that was on top stays in view | PASS |
-| 8 | Two real UserApps chat in real time (K1–K3) | Needs Minh's server and `TcpServerConnection` | NOT RUN |
+| 8 | (Iteration 2, K3) Real server `feature/chat-1-1-server` (`f81e443`), DB `chatdb_k1`, port 19999. A temporary driver (outside the repo) logs `demo_an` in through S01 and drives the real S04; `demo_binh` and `demo_chi` are extra `TcpServerConnection`s. (a) S04 opens the chat with Bình; (b) An's message shows and reaches Bình as `MESSAGE_NEW`; (c) Bình's reply shows without reload; (d) An logs out, Bình writes twice, Chi writes once (so S04 opens Chi first), An logs in: Bình's row has 2 unread; (e) opening it shows both missed messages; (f) `MARK_READ` brings the row to 0; (g) Bình blocks An: An's send shows "Không thể gửi tin nhắn tới người này", the text stays, Bình gets nothing | 10/10 checks, twice; no error in the server log | PASS |
+| 9 | (Iteration 2) `./mvnw -q -o -B verify` | exit 0, 152 tests; `ChatApiTest` 10, `ChatScreenTest` 17 | PASS |
 
 ---
 
@@ -108,17 +112,20 @@ Sent through `ServerConnection` (mock for now). Names and fields follow Minh's d
 - Networking: no socket opened here; everything goes through `ServerConnection`. No WebSocket.
 
 ### Changes from the original plan
+Iteration 2 (12/12): `ChatApi` and `MockChat` follow `protocol.md` (`peerIsFriend`/`peerOnline` instead of `canSend`, no `groupName`/`memberCount`, `afterMessageId` / `nextAfterMessageId`, paged list loaded in full, 10 s send limit); GROUP rows left out of S04 and the mock's sample groups removed; unconfirmed sends without Thử lại plus the `afterMessageId` catch-up.
 Iteration 1 (30/11): `AuthApiTest` uses `ProfileView` as its placeholder because S04 now needs an open session; the scroll position after loading older messages is checked on probe screenshots, because unshown test windows have no ScrollPane size. The mock gives Trần Thị Bích the 6 V1 messages + 54 older ones.
 
 ---
 
 ## 7. KNOWN ISSUES / LIMITATIONS
 
-- Runs only on the mock until `TcpServerConnection`, Minh's `chat-1-1-server` and the official protocol exist. Points 3, 4, 5, 6, 9, 10 and 11 of the PR #10 review (updated 30/11 against the agreed analysis & sequence-diagram doc) touch this screen: null fields, `afterMessageId`, retry rule, response shape (`RESPONSE` + `data` in the agreed doc vs same `type` + `payload` in the draft), friend / online fields, deleted users, `canSend`.
+- `ChatApi` records are client copies: PR #24 (`ChatDto`) is not merged into `main` yet. When it is, replace them with `ChatDto` (same shape).
+- A dropped connection ends the session (S01); the S04 built after the next login reads the newest page, so missed messages come from there. The `afterMessageId` catch-up runs while S04 stays open, after a send without answer. Its unconfirmed line stays until the chat is opened again; the user decides whether to send again.
+- S04 shows PRIVATE conversations only; group conversations belong to the group feature (M8). `GroupChatView` still shows its own sample list.
+- The time-out path was checked on the mock only (the real server always answered).
+- K3 drove `demo_an` through the real S04; `demo_binh` and `demo_chi` were extra `TcpServerConnection`s, not more UserApp windows.
+
 - "Đã gửi / Đã nhận" (UC-15 step 5) is not shown: the agreed design (SD6, D24) only has unread counts; UC-15 step 5 in the repo is outdated.
-- With the real connection, push payloads will arrive as decoded JSON, not as `MessageNew` objects; the casts in `ChatController` must follow how `TcpServerConnection` decodes pushes (same as S06).
-- Only the first 50 conversations and the friend list from `GET_FRIENDS` are used; no paging.
-- Group rows open the sample S05; `GroupChatView` still shows its own sample conversation list.
 - Find in chat, delete selected, clear history, AI panel and spam report are still V1 samples (round 2). The sample find bar ("giao diện · 2/3 kết quả") is still visible on S04.
 - The mock never sends `MESSAGE_NEW` by itself; realtime receiving is only exercised by tests through `MOCK_RECEIVE`.
 - The red "3" on the friends rail icon is still the V1 sample (NOTE, not in scope).
