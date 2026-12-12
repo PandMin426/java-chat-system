@@ -814,6 +814,19 @@ Trang
 [12/12/2026 09:04] | SESSION_END | socket-client | PR #17 now has main merged and a working TcpServerConnection; next: merge socket-client down the UI stack and do T2.
 ```
 
+```
+[12/12/2026 21:18] | SESSION_START | socket-client | Started iteration 2 of socket-client on feature/socket-client: Minh's PR #17 review (failing onClosed listener leaves requests waiting).
+[12/12/2026 21:18] | PLAN_APPROVED | socket-client | User asked on 12/12/2026 to fix PR #17 as Minh's review suggests, then hand it back to Minh.
+[12/12/2026 21:18] | PLAN_UPDATED | socket-client | Added [ITERATION 2 - 12/12] and criterion 11 to docs/frontend/ai/socket-client/plan.md. Iteration 2.
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java - shutdown runs each onClosed listener in its own try, logs a RuntimeException with System.Logger, and fails and clears pending futures in finally; listeners still run first.
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java - added failingClosedListenerDoesNotLeavePendingRequests (first listener throws; second runs once; pending future fails with IOException; second close() adds nothing).
+[12/12/2026 21:18] | VERIFIED | socket-client | Criterion 11: the new test fails on the old shutdown (IllegalStateException escapes close) and passes on the fix. Offline Maven verify passed 86 tests with zero failures, errors or skips (TcpServerConnectionTest 9/9); AuthFlowTest and FriendFlowTest ran 0 cases without a database.
+[12/12/2026 21:18] | NOTE | socket-client | A throwing push listener still ends the connection through read(); not part of the review, left unchanged (Rule 11).
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | Updated docs/frontend/ai/socket-client/socket-client.md (test 6, technical notes, known issues) and closed plan.md iteration 2.
+[12/12/2026 21:18] | COMMIT_REMINDER | socket-client | Separate commit: fix(socket-client): keep closing when an onClosed listener fails.
+[12/12/2026 21:18] | SESSION_END | socket-client | PR #17 review fix verified; next: request Minh's re-review and merge socket-client down the UI stack.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---

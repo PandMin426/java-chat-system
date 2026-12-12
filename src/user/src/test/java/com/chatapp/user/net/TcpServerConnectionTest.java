@@ -19,6 +19,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -193,5 +194,25 @@ class TcpServerConnectionTest {
         connection.close();
 
         assertEquals("null", closed.poll(2, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void failingClosedListenerDoesNotLeavePendingRequests() throws Exception {
+        AtomicInteger second = new AtomicInteger();
+        connection.onClosed(cause -> {
+            throw new IllegalStateException("listener bug");
+        });
+        connection.onClosed(cause -> second.incrementAndGet());
+        CompletableFuture<Void> pending = connection.send("GET_FRIENDS", null, Void.class);
+        firstFrame();
+
+        connection.close();
+
+        assertEquals(1, second.get());
+        Throwable error = failure(pending);
+        assertInstanceOf(IOException.class, error);
+        assertFalse(error instanceof ServerException);
+        connection.close();
+        assertEquals(1, second.get(), "a second close reports nothing more");
     }
 }

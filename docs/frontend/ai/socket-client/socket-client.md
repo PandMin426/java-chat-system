@@ -81,7 +81,7 @@ java --module-path <javafx jars> --add-modules javafx.controls,javafx.fxml -Dcha
 | 3 | `MockServerConnectionTest` | 5/5 pass | PASS |
 | 4 | `./mvnw -q -o dependency:tree -pl src/common` | `javafx-controls` and its transitive jars marked `(optional)` | PASS |
 | 5 | Launch UserApp with `chat.mock=true` | App keeps running 12 s with no exception (window open) | PASS |
-| 6 | `TcpServerConnectionTest` | 8/8 pass: frames and rising `reqId`, `{}` for `null`, out-of-order answers, unknown fields ignored, `error.field`, typed and raw pushes, server close, refused connect, `close()` | PASS |
+| 6 | `TcpServerConnectionTest` | 9/9 pass: frames and rising `reqId`, `{}` for `null`, out-of-order answers, unknown fields ignored, `error.field`, typed and raw pushes, server close, refused connect, `close()`, a throwing `onClosed` listener | PASS |
 | 7 | `AppSessionTest` | 3/3 pass | PASS |
 | 8 | Run Minh's `server.jar` (`feature/profile-server`) on a disposable PostgreSQL database loaded with `schema.sql` + `demo_data.sql`; drive `AppSession` from a small client: LOGIN `demo_an`, UPDATE_PROFILE with a bad email, LOGOUT with `null` payload, LOGIN `demo_admin`, LOGIN `demo_an` again | Typed profile; `VALIDATION` with `field=email`; LOGOUT ok and a new connection afterwards; `FORBIDDEN`; second login ok (7/7 checks, 12/12/2026) | PASS |
 
@@ -95,11 +95,11 @@ java --module-path <javafx jars> --add-modules javafx.controls,javafx.fxml -Dcha
 - When running from classes (IDE, tests), the "next to the jar" lookup is skipped because there is no jar.
 - Networking: `TcpServerConnection` uses `java.net.Socket` only; no WebSocket library is used.
 - `TcpServerConnection` connects on the first `send` (5 s timeout) from its writer thread, so the FX thread never blocks. Answers and pushes are delivered on the reader thread. A closed connection stays closed; `AppSession.connection()` then builds a new one, which is how the user logs in again after `LOGOUT`, `CHANGE_PASSWORD` or `FORCE_LOGOUT` (the server closes the socket after each).
-- On close, `onClosed` listeners run before pending futures fail, so code reacting to a failed request already gets a fresh connection from `AppSession`.
+- On close, `onClosed` listeners run before pending futures fail, so code reacting to a failed request already gets a fresh connection from `AppSession`. A listener that throws is logged (`System.Logger`, WARNING) and skipped; the other listeners still run and the pending futures still fail (iteration 2).
 - A lost connection fails futures with `IOException`, not `ServerException`, so `ErrorText.of` shows the connection message.
 
 ### Changes from the original plan
-Round 1: none - implemented as planned. The missing explicit-file check in `AppConfig` is a detail inside the planned file. Iteration 1 (12/12, see plan.md): `TcpServerConnection` added; `chat.mock=false` no longer stops UserApp at startup.
+Round 1: none - implemented as planned. The missing explicit-file check in `AppConfig` is a detail inside the planned file. Iteration 1 (12/12, see plan.md): `TcpServerConnection` added; `chat.mock=false` no longer stops UserApp at startup. Iteration 2 (12/12): `shutdown` survives a throwing `onClosed` listener (PR #17 review).
 
 ---
 
@@ -108,4 +108,5 @@ Round 1: none - implemented as planned. The missing explicit-file check in `AppC
 - `AppSession.PUSH_TYPES` is empty on this branch: pushes arrive as `JsonNode` until `friend-ui` / `chat-1-1-ui` register their `FRIEND_STATUS` and `MESSAGE_NEW` records.
 - `offPush` is not part of `ServerConnection` on this branch (added by `friend-ui`); `TcpServerConnection` needs it when merged there.
 - The `api/` classes and mocks on the UI branches still use draft records and read the error field from `getMessage()`; they must switch to the real DTOs and `ServerException.field()` (task T2).
+- A push listener that throws still ends the connection (the reader thread treats it like a bad frame); not covered by the PR #17 review, left as is.
 - Command type and error code are `String`; they switch to Minh's `MessageType` / `ErrorCode` when those exist.
