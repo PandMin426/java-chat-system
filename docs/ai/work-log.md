@@ -655,6 +655,145 @@ Trang
 [02/12/2026 04:34] | SESSION_START | global | Started creating two separate commits for the completed socket and authentication work.
 [02/12/2026 04:36] | VERIFIED | socket-server | The isolated staged M1 snapshot passed offline Maven verify with 57 tests and no skips.
 [02/12/2026 04:36] | FILE_MODIFIED | socket-server | Recorded the independently verified M1 snapshot for the TCP foundation commit.
+[02/12/2026 04:36] | DECISION | auth-server | Created feature/auth-server from the M1 commit so both features can be reviewed separately.
+[02/12/2026 04:36] | FILE_MODIFIED | auth-server | Updated the work log and tracker for the M2 authentication commit.
+[02/12/2026 04:36] | SESSION_END | global | Prepared separate commits for socket-server and auth-server. The existing Seminar tracking edits remain in the working tree.
+```
+
+```
+[02/12/2026 04:47] | SESSION_START | global | Started updating Minh's task status and schedule for Final and Seminar.
+[02/12/2026 04:50] | VERIFIED | global | Confirmed open Final PRs 14 and 15, open Seminar PRs 5 to 7, and the daily timeline from 02/12 through 12/12.
+[02/12/2026 04:50] | FILE_MODIFIED | global | Updated docs/tracking.md with remaining tasks, PR state, dependencies, and proposed Vietnam-time work blocks.
+[02/12/2026 04:50] | SESSION_END | global | Completed the tracking and timeline update.
+```
+
+```
+[02/12/2026 04:58] | SESSION_START | global | Started the M3 friend-server planning and description requested by Minh.
+[02/12/2026 05:01] | DECISION | friend-server | Created feature/friend-server from M2 commit c01b728 because M3 consumes the authenticated TCP session registry.
+[02/12/2026 05:01] | PLAN_CREATED | friend-server | Created docs/backend/ai/friend-server/plan.md covering nine commands, three pushes, ordered pair locks, and PostgreSQL-backed flow tests.
+[02/12/2026 05:01] | DOC_CREATED | friend-server | Created docs/backend/ai/friend-server/friend-server.md as an implementation-pending description.
+[02/12/2026 05:01] | QUESTION | friend-server | Recorded the open UI question for retained connections and block-list entries after a peer is locked or soft-deleted.
+[02/12/2026 05:01] | VERIFIED | friend-server | Verified template sections, relative links, and the nine-command and three-push table against the existing protocol. No runtime tests were run.
+[02/12/2026 05:01] | SESSION_END | friend-server | Delivered the planning documents and updated the global progress tracker. Implementation awaits plan approval.
+```
+
+```
+[02/12/2026 05:06] | SESSION_START | friend-server | Started recording Minh's approved S06 display rules.
+[02/12/2026 05:07] | DECISION | friend-server | Minh approved showing locked friends as offline, omitting soft-deleted friends from live lists, and retaining eligible blocked entries with the D11 display identity.
+[02/12/2026 05:07] | FILE_MODIFIED | friend-server | Updated the M3 plan and draft description with the resolved decision and corresponding FriendFlowTest criteria.
+[02/12/2026 05:07] | VERIFIED | friend-server | Checked the two documents for consistent S06 behavior and retention of the pending plan and runtime test states.
+[02/12/2026 05:07] | SESSION_END | friend-server | Recorded the approved UI behavior in the M3 planning documents.
+```
+
+```
+[02/12/2026 05:12] | SESSION_START | friend-server | Started M3 implementation from the approved plan.
+[02/12/2026 05:12] | PLAN_APPROVED | friend-server | Minh authorized implementation of the existing plan and the resolved S06 rules.
+[02/12/2026 05:12] | CODE_START | friend-server | Started socket commands, PostgreSQL relationship logic, and presence delivery.
+[02/12/2026 05:22] | FILE_CREATED | friend-server | Added FriendDto, FriendHandler, FriendService, PushService, FriendRepository, BlockRepository, and FriendFlowTest.
+[02/12/2026 05:22] | FILE_MODIFIED | friend-server | Extended MessageType, AuthHandler, UserRepository, ClientSession, and SessionRegistry for M3 commands and current-socket presence.
+[02/12/2026 05:22] | DECISION | friend-server | Used ordered user-row locks and emitted change pushes after the transaction and outside the initiating socket write monitor.
+[02/12/2026 05:22] | CODE_DONE | friend-server | Implemented nine commands and three pushes with the approved S06 visibility rules.
+[02/12/2026 05:22] | VERIFIED | friend-server | PostgreSQL 17.11 configured Maven verify passed all 74 tests without skips, including nine FriendFlowTest cases and the 64-bit page boundary.
+[02/12/2026 05:22] | VERIFIED | friend-server | Confirmed the packaged server contains FriendHandler and no JavaFX, WebSocket, or web-server runtime libraries; stopped and removed the disposable PostgreSQL cluster.
+[02/12/2026 05:22] | FILE_MODIFIED | friend-server | Updated the plan, feature description, protocol verification table, and work-log tracker with actual results.
+[02/12/2026 05:22] | NOTE | friend-server | K2 with two UserApps awaits Trang's real TCP adapter and friend UI integration.
+[02/12/2026 05:22] | COMMIT_REMINDER | friend-server | Reminded to use separate commit feat(friend-server): implement friends, blocking, and presence.
+[02/12/2026 05:22] | SESSION_END | friend-server | Delivered the complete M3 backend and verified real TCP/PostgreSQL flows. K2 GUI verification remains pending.
+```
+
+```
+[02/12/2026 05:23] | SESSION_START | friend-server | Started preparing the requested M3 commit and pull request.
+[02/12/2026 05:24] | VERIFIED | friend-server | Confirmed all 74 tests passed and M3 source files predate the passing FriendFlowTest report.
+[02/12/2026 05:24] | FILE_MODIFIED | friend-server | Recorded the separate M3 commit in the tracker for the user-authorized commit.
+[02/12/2026 05:24] | SESSION_END | friend-server | Prepared the verified M3 changes for commit, push, and review after M1 and M2.
+```
+
+### [08/12/2026]
+
+```
+[08/12/2026 09:25] | SESSION_START | global | Started the requested planning-only review of stacked backend PRs #14, #15, and #16.
+[08/12/2026 09:26] | DECISION | socket-server | Proposed a 1 MiB inbound UTF-8 frame limit excluding LF, throwable logging in Dispatcher, and documented config lookup with an explicit shared config path.
+[08/12/2026 09:26] | DECISION | auth-server | Proposed a copyable Maven command and PostgreSQL setup for AuthFlowTest, including how to confirm six cases executed with no skips.
+[08/12/2026 09:26] | DECISION | friend-server | Proposed USER-only search and invitation recipients, with regression checks for NOT_FOUND, unchanged invitation state, and normal USER behavior.
+[08/12/2026 09:26] | NOTE | global | Two-UserApp K1 and K2 depend on the real TCP adapter tracked in PR #17. Backend checks will run with TCP and PostgreSQL first.
+[08/12/2026 09:26] | SESSION_END | global | Recorded the plan on the checked-out auth-server branch. Awaiting user approval before feature edits and branch-by-branch implementation.
+```
+
+```
+[08/12/2026 10:59] | SESSION_START | auth-server | Started approved review follow-up on feature/auth-server.
+[08/12/2026 10:59] | PLAN_APPROVED | auth-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | auth-server | Added review follow-up iteration 2 to docs/backend/ai/auth-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | FILE_MODIFIED | auth-server | Documented the disposable PostgreSQL setup, optional demo data, explicit config path, and Surefire report in README.md and the auth-server guide.
+[08/12/2026 11:05] | BUG_FOUND | auth-server | The initial test config used chat.port=0, which ChatProperties rejects. Corrected the guide and reran with unused ports in the supported range.
+[08/12/2026 11:05] | VERIFIED | auth-server | Maven verify on PostgreSQL 17.11 passed all 65 tests, including all six AuthFlowTest cases with zero skips.
+[08/12/2026 11:05] | COMMIT_REMINDER | auth-server | Keep this follow-up separate as feat(auth-server): document PostgreSQL auth flow verification.
+[08/12/2026 11:05] | SESSION_END | auth-server | PR #15 test instructions and backend verification are ready. K1 through two UserApps awaits TcpServerConnection.
+```
+
+```
+[08/12/2026 10:59] | SESSION_START | friend-server | Started approved review follow-up on feature/friend-server.
+[08/12/2026 10:59] | PLAN_APPROVED | friend-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | friend-server | Added review follow-up iteration 1 to docs/backend/ai/friend-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | BUG_FIXED | friend-server | Restricted people search and invitation recipients to USER. An ADMIN target returns NOT_FOUND without a stored invitation.
+[08/12/2026 11:05] | VERIFIED | friend-server | Combined Maven verify with the M1 and M3 runtime patches passed 77 tests against PostgreSQL 17.11, including 10 FriendFlowTest and 6 AuthFlowTest cases.
+[08/12/2026 11:05] | COMMIT_REMINDER | friend-server | Keep this follow-up separate as feat(friend-server): restrict friend operations to user accounts.
+[08/12/2026 11:05] | SESSION_END | friend-server | PR #16 review fix verified with the stacked backend. K2 through two UserApps awaits TcpServerConnection.
+```
+
+### [12/12/2026]
+
+```
+[12/12/2026 19:59] | SESSION_START | auth-server | Started the follow-up for Trang's PR review.
+[12/12/2026 19:59] | PLAN_APPROVED | auth-server | Minh approved the review fixes before implementation.
+[12/12/2026 19:59] | PLAN_UPDATED | auth-server | Recorded iteration 3 and its verification in the feature plan.
+```
+
+```
+[12/12/2026 20:03] | CODE_DONE | auth-server | Shortened socket write locking, preserved login reply ordering and session ownership, rejected future birth dates, and made the demo seed repeatable.
+[12/12/2026 20:03] | VERIFIED | auth-server | Maven verify passed 67 tests on disposable PostgreSQL 17.11, including 6 auth flow cases and 4 socket cases. Both new socket ordering checks passed. Running demo_data.sql twice preserved all four users and a changed password hash.
+[12/12/2026 20:03] | COMMIT_REMINDER | auth-server | Prepare a separate fix(auth-server): address session and validation review commit for PR #15.
+```
+
+```
+[12/12/2026 20:05] | BUG_FOUND | auth-server | The combined test showed that forcing logout could close a replaced socket before its accepted request received UNAUTHENTICATED.
+[12/12/2026 20:05] | BUG_FIXED | auth-server | Defer FORCE_LOGOUT until the in-flight reply. Ordinary pushes still proceed while the handler is running.
+```
+
+```
+[12/12/2026 20:07] | VERIFIED | auth-server | Final Maven verify passed 67 tests on PostgreSQL 17.11. The combined M1-M3 run passed 80 tests including the in-flight replacement regression and M1 frame-limit tests, with zero failures, errors or skips.
+[12/12/2026 20:07] | SESSION_END | auth-server | PR #15 review fixes are verified in the local auth-server checkout.
+```
+
+```
+[12/12/2026 19:59] | SESSION_START | friend-server | Started the follow-up for Trang's PR review.
+[12/12/2026 19:59] | PLAN_APPROVED | friend-server | Minh approved the review fixes before implementation.
+[12/12/2026 19:59] | PLAN_UPDATED | friend-server | Recorded iteration 2 and its verification in the feature plan.
+```
+
+```
+[12/12/2026 20:03] | CODE_DONE | friend-server | Moved push database checks outside socket locking and filtered pending invitations with locked or deleted peers before paging.
+```
+
+```
+[12/12/2026 20:05] | BUG_FIXED | friend-server | Shortened invitation test usernames to fit the database constraint. The combined run also exposed the in-flight replacement reply ordering fixed on M2.
+```
+
+```
+[12/12/2026 20:07] | VERIFIED | friend-server | Maven verify passed 76 tests on the M3 checkout and 80 on the combined M1-M3 snapshot, with zero failures, errors or skips. All 11 FriendFlowTest cases passed, including invitation visibility and session replacement.
+[12/12/2026 20:07] | COMMIT_REMINDER | friend-server | Prepare a separate fix(friend-server): address push and invitation review commit for PR #16.
+[12/12/2026 20:07] | SESSION_END | friend-server | PR #16 review fixes are verified in the local friend-server checkout.
 ```
 
 ### [08/12/2026]
@@ -744,12 +883,13 @@ Trang
 | ui-user-screens | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ui-admin-screens | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | socket-server | ✅ | ✅ | ✅ | ✅ | ✅ |
-| auth-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| auth-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | socket-client | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth (→ tách thành auth-server / auth-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | admin-user-mgmt | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
