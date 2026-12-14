@@ -1,0 +1,20 @@
+package com.chatapp.common.protocol;
+
+public enum MessageType {
+    REGISTER,
+    LOGIN,
+    LOGOUT,
+    FORCE_LOGOUT,
+    GET_FRIENDS,
+    SEARCH_USERS,
+    FRIEND_REQUEST_SEND,
+    FRIEND_REQUEST_RESPOND,
+    GET_FRIEND_REQUESTS,
+    FRIEND_REMOVE,
+    BLOCK_USER,
+    UNBLOCK_USER,
+    GET_BLOCKED,
+    FRIEND_STATUS,
+    FRIEND_REQUEST_NEW,
+    FRIEND_LIST_CHANGED
+}

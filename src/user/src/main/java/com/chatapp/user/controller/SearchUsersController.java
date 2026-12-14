@@ -34,13 +34,17 @@ public class SearchUsersController {
     private Label messageLabel;
     @FXML
     private VBox resultBox;
+    /** Bumped on the FX thread by every search, so a late answer to an older query can tell it is stale. */
+    private long searchId;
 
     @FXML
     private void initialize() {
         queryField.setOnAction(e -> search());
     }
 
+    /** Every Enter, valid or not, starts a new search; only the answer to the latest one is drawn. */
     private void search() {
+        long id = ++searchId;
         String query = queryField.getText().trim();
         resultBox.getChildren().clear();
         countLabel.setText("");
@@ -51,13 +55,16 @@ public class SearchUsersController {
         }
         messageLabel.setText("");
         FriendApi.search(query).whenComplete((results, failure) -> Platform.runLater(() -> {
+            if (id != searchId) {
+                return;
+            }
             if (failure != null) {
                 messageLabel.setText(ErrorText.of(failure));
                 return;
             }
             countLabel.setText(results.size() + " kết quả");
             messageLabel.setText(results.isEmpty() ? "Không tìm thấy người dùng phù hợp." : "");
-            results.forEach(r -> resultBox.getChildren().add(row(r)));
+            resultBox.getChildren().setAll(results.stream().map(this::row).toList());
         }));
     }
 

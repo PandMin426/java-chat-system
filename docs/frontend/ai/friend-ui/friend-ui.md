@@ -38,13 +38,13 @@ The friend screens of UserApp now work: S06 Bạn bè loads its 4 tabs (Tất c�
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/ConfirmController.java` | `setOnConfirm`; `onConfirm()` closes the dialog then runs the action |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/ChatViews.java` | `confirmUnfriend` / `confirmBlock` overloads with an action; `initials(fullName)` |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/FriendsController.java` | Real S06: loads 3 lists, online first, filter, counts, empty states, row actions, error line, push listeners removed when the screen leaves the window; request rows show the sender and answer by `requestId` |
-| MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/SearchUsersController.java` | Real S07: search on Enter, 2-character check, count, "no result" message, buttons per relation, "Đã chặn" and no buttons when `blockedByMe`, a row redraws itself from the answer of its action (new `requestId`, or FRIEND when the server accepted at once) |
+| MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/SearchUsersController.java` | Real S07: search on Enter, 2-character check, count, "no result" message, buttons per relation, "Đã chặn" and no buttons when `blockedByMe`, a row redraws itself from the answer of its action (new `requestId`, or FRIEND when the server accepted at once); only the answer to the latest search is drawn (`searchId`) |
 | MODIFIED | `src/user/src/main/resources/com/chatapp/user/view/FriendsView.fxml` | `fx:id`s for summary, filter, tabs; error label; hard-coded counts removed |
 | MODIFIED | `src/user/src/main/resources/com/chatapp/user/view/SearchUsersView.fxml` | Empty search box with "nhấn Enter" prompt; `queryField`, `countLabel`, `messageLabel` |
 | MODIFIED | `src/user/src/main/resources/com/chatapp/user/view/ConfirmDialog.fxml` | Confirm button calls `#onConfirm` |
 | CREATED | `src/user/src/test/java/com/chatapp/user/api/FriendRulesTest.java` | 4 rule tests |
 | CREATED | `src/user/src/test/java/com/chatapp/user/FriendApiTest.java` | 11 tests: API and mock against UC-08..12 and BR-06; iteration 2 adds every page loaded, accept at once, `blockedByMe` |
-| CREATED | `src/user/src/test/java/com/chatapp/user/FriendScreensTest.java` | 8 tests on the real S06/S07/D05 screens, fresh mock data per test |
+| CREATED | `src/user/src/test/java/com/chatapp/user/FriendScreensTest.java` | 10 tests on the real S06/S07/D05 screens, fresh mock data per test; iteration 3 adds two searches in a row and a late answer after a 1-character query |
 | MODIFIED | `src/user/src/test/java/com/chatapp/user/net/MockServerConnectionTest.java` | `removedListenerGetsNoMorePushes` |
 | MODIFIED | `src/user/src/test/java/com/chatapp/user/FxmlLoadTest.java` | Opens a mock session; `FxTestSupport.openMockSession()` and `waitFor()` |
 | MODIFIED | `src/user/src/test/java/com/chatapp/user/NavigationTest.java` | `spamReportNeedsReason` waits for the S06 rows before checking the menu |
@@ -102,6 +102,8 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` on Minh
 | 7 | Mutation check: comment out the 3 `offPush` calls in `FriendsController`, run `FriendScreensTest` | Leak test fails ("expected 1 but was 4"); code restored afterwards | PASS |
 | 8 | (Iteration 2) `./mvnw -q -o -B verify` | exit 0, 121 tests; `FriendApiTest` 11, `FriendScreensTest` 8 | PASS |
 | 9 | (Iteration 2, K2) Real server `feature/chat-1-1-server` (`f81e443`), DB `chatdb_k1`, port 19999. A temporary driver (outside the repo) logs `demo_an` in through S01 and drives the real S06/S07/D05; `demo_binh` is a second `TcpServerConnection`. (a) search "demo_b" → Kết bạn; (b) Kết bạn → "Đã gửi lời mời · Hủy" and Bình sees the request; (c) Hủy → Kết bạn, Bình has none; (d) Bình invites An → Lời mời shows it without reload; Chấp nhận → Bình in Tất cả, "Đang online"; (e) Bình logs out → "Offline", logs in → "Đang online", both without reload; (f) Chặn through D05 → gone from Tất cả, in Đã chặn; Bình's invite gets `BLOCKED`; S07 row "Đã chặn" with no buttons; (g) Bỏ chặn → not a friend again; (h) An invites, Bình accepts → S06 shows the friend without reload; Hủy kết bạn through D05 → gone on both sides | 16/16 checks; no error in the server log | PASS |
+| 10 | (Iteration 3) `FriendScreensTest`: in one FX turn search `nguyễn` then `kevin`; and `nguyễn` then `n` | Only Kevin and "1 kết quả"; no rows and "Nhập ít nhất 2 ký tự." | PASS (both fail on the old code: 5 rows, message overwritten) |
+| 11 | (Iteration 3) `./mvnw -o -B verify` after merging `feature/auth-ui` | exit 0, 132 tests; `FriendScreensTest` 10 | PASS |
 
 ---
 
@@ -113,10 +115,12 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` on Minh
 - Online first, then by full name with the Vietnamese collator.
 - Time sent is shown as `dd/MM/yyyy HH:mm` in the machine's time zone (BR-15).
 - The confirm dialog closes first, then the action runs; its result is shown on S06.
+- S07 numbers every Enter (`searchId`, FX thread only), also when the query is too short; an answer whose number is not the latest is dropped, error or not, and the latest one replaces the whole list.
 - Avatars use the first letters of the first and last word of the full name, so "Lê Cẩm Ly" now shows "LL" (V1 sample said "CL").
 - Networking: no socket opened here; everything goes through `ServerConnection`. No WebSocket.
 
 ### Changes from the original plan
+Iteration 3 (PR #19 review, 14/12): S07 draws only the answer to the latest search, with `setAll`.
 Iteration 2 (12/12): `FriendApi` and `MockFriends` follow `protocol.md` (pages loaded in full, `q`, `direction`, `recipientUserId`, `{requestId, action}`, CANCEL through RESPOND, `blockedByMe` instead of `Relation.BLOCKED`, `friendsSince`, `blockedAt`).
 Iteration 1 (30/11): added `Relation.BLOCKED` for people I blocked (badge "Đã chặn", no buttons); S07 searches on Enter only; S06/S07 screen checks moved to a new `FriendScreensTest` with fresh data per test; `FxmlLoadTest` and `ScreenshotTool` open a mock session; `ChatViews.initials`; `SampleData` left unchanged.
 

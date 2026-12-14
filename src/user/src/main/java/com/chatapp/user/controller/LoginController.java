@@ -52,18 +52,26 @@ public class LoginController {
         }
         showError(null);
         loginButton.setDisable(true);
-        AuthApi.login(username, password).whenComplete((result, error) -> Platform.runLater(() -> {
-            loginButton.setDisable(false);
-            if (error != null) {
-                ServerException e = ErrorText.server(error);
-                // UC-02 2a: never say which of the two was wrong
-                showError(e != null && "UNAUTHENTICATED".equals(e.code())
-                        ? "Tên đăng nhập hoặc mật khẩu không đúng." : ErrorText.of(error));
-                return;
+        long ticket = AppSession.beginLogin();
+        AuthApi.login(username, password).whenComplete((result, error) -> {
+            if (error == null) {
+                AppSession.completeLogin(ticket, result.profile());
             }
-            AppSession.setCurrentUser(result.profile());
-            Navigator.showMain("ChatView");
-        }));
+            Platform.runLater(() -> {
+                loginButton.setDisable(false);
+                if (error != null) {
+                    ServerException e = ErrorText.server(error);
+                    // UC-02 2a: never say which of the two was wrong
+                    showError(e != null && "UNAUTHENTICATED".equals(e.code())
+                            ? "Tên đăng nhập hoặc mật khẩu không đúng." : ErrorText.of(error));
+                    return;
+                }
+                // FORCE_LOGOUT or a lost connection may have ended the session while this waited in the FX queue.
+                if (AppSession.isCurrent(ticket)) {
+                    Navigator.showMain("ChatView");
+                }
+            });
+        });
     }
 
     @FXML
