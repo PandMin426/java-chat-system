@@ -950,6 +950,10 @@ Trang
 [14/12/2026 13:26] | SESSION_END | chat-history-server | Server ready for Trang to integrate with T8. The two-UserApp acceptance check remains pending.
 ```
 
+```
+[14/12/2026 16:40] | PLAN_UPDATED | e2ee-client | ITERATION 2 for PR #22 (Q8 from PR #26, Minh's review): AAD removed, wrapGroupKey refuses a key that is not 32-byte AES, main merged; CryptoUtilTest 12/12, mutation check on the wrap guard, ./mvnw -o clean verify passed (no PostgreSQL: server FlowTests ran 0 cases)
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---

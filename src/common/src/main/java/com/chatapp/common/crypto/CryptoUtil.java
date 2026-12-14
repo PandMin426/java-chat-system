@@ -20,9 +20,9 @@ import java.security.spec.X509EncodedKeySpec;
 import java.util.Arrays;
 
 /**
- * Group end-to-end encryption helpers (U12.f–g, SD11), JDK only. Each device has an RSA-OAEP 2048 key pair; each
- * group key epoch has an AES-256 key, wrapped for every member device; group messages use AES-256-GCM.
- * The byte formats below are what the server stores; it never decrypts them.
+ * Group message encryption helpers (U12.6–12.7, Q8), JDK only. Each device has an RSA-OAEP 2048 key pair; for each
+ * group key epoch the server makes an AES-256 key and wraps it for every member device; members unwrap it and
+ * encrypt / decrypt group messages with AES-256-GCM. The server stores only the wrapped keys and ciphertexts.
  */
 public final class CryptoUtil {
 
@@ -79,8 +79,16 @@ public final class CryptoUtil {
         }
     }
 
-    /** Bytes sent as {@code wrappedKey} for one member device ({@link #ENVELOPE_VERSION}). */
+    /**
+     * Bytes sent as {@code wrappedKey} for one member device ({@link #ENVELOPE_VERSION}).
+     *
+     * @throws IllegalArgumentException if {@code groupKey} is not a 32-byte AES key
+     */
     public static byte[] wrapGroupKey(SecretKey groupKey, PublicKey devicePublicKey) {
+        byte[] encoded = groupKey.getEncoded();
+        if (!"AES".equalsIgnoreCase(groupKey.getAlgorithm()) || encoded == null || encoded.length != AES_BYTES) {
+            throw new IllegalArgumentException("Group key must be an AES key of " + AES_BYTES + " bytes");
+        }
         try {
             Cipher cipher = Cipher.getInstance(RSA_OAEP);
             cipher.init(Cipher.WRAP_MODE, devicePublicKey, OAEP_SHA256, RANDOM);
@@ -102,19 +110,13 @@ public final class CryptoUtil {
         return key;
     }
 
-    /** Binds a message to its group and key epoch, so a ciphertext moved elsewhere does not decrypt. */
-    public static byte[] messageAad(long conversationId, long epochId) {
-        return (conversationId + ":" + epochId).getBytes(StandardCharsets.UTF_8);
-    }
-
     /** Bytes sent as {@code ciphertext} ({@link #PAYLOAD_VERSION}); a new random IV every call. */
-    public static byte[] encrypt(String text, SecretKey groupKey, byte[] aad) {
+    public static byte[] encrypt(String text, SecretKey groupKey) {
         byte[] iv = new byte[IV_BYTES];
         RANDOM.nextBytes(iv);
         try {
             Cipher cipher = Cipher.getInstance(AES_GCM);
             cipher.init(Cipher.ENCRYPT_MODE, groupKey, new GCMParameterSpec(TAG_BITS, iv));
-            cipher.updateAAD(aad);
             byte[] sealed = cipher.doFinal(text.getBytes(StandardCharsets.UTF_8));
             byte[] payload = Arrays.copyOf(iv, IV_BYTES + sealed.length);
             System.arraycopy(sealed, 0, payload, IV_BYTES, sealed.length);
@@ -124,14 +126,13 @@ public final class CryptoUtil {
         }
     }
 
-    /** Reads a {@code ciphertext}; fails on a wrong key, a wrong group or epoch, or any changed byte. */
-    public static String decrypt(byte[] payload, SecretKey groupKey, byte[] aad) throws GeneralSecurityException {
+    /** Reads a {@code ciphertext}; fails on a wrong key or any changed byte. */
+    public static String decrypt(byte[] payload, SecretKey groupKey) throws GeneralSecurityException {
         if (payload.length < IV_BYTES + TAG_BITS / 8) {
             throw new GeneralSecurityException("Ciphertext too short");
         }
         Cipher cipher = Cipher.getInstance(AES_GCM);
         cipher.init(Cipher.DECRYPT_MODE, groupKey, new GCMParameterSpec(TAG_BITS, payload, 0, IV_BYTES));
-        cipher.updateAAD(aad);
         byte[] text = cipher.doFinal(payload, IV_BYTES, payload.length - IV_BYTES);
         return new String(text, StandardCharsets.UTF_8);
     }

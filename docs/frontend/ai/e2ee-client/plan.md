@@ -53,7 +53,7 @@ Round 1 of `e2ee-client` (roadmap 02/12, done early on 30/11): `common/crypto/Cr
 | 2 | ASSUMPTION | `payloadVersion = 1`: `ciphertext` = 12 random bytes (IV) followed by the AES-GCM output (encrypted text + 16-byte tag). The draft protocol has a single `ciphertext` field, so the IV travels inside it. Plaintext = the message text in UTF-8. | CONFIRMED |
 | 3 | ASSUMPTION | `keyFormatVersion = 1`: `publicKey` = RSA 2048 public key in X.509 (SubjectPublicKeyInfo) DER, what Java's `getEncoded()` gives. | CONFIRMED |
 | 4 | ASSUMPTION | `envelopeVersion = 1`: `wrappedKey` = the 32 AES key bytes encrypted with RSA-OAEP, SHA-256 and MGF1-SHA-256, set explicitly with `OAEPParameterSpec` (Java's default MGF1 hash is SHA-1). | CONFIRMED |
-| 5 | ASSUMPTION | Each message is bound to its group and key epoch: AAD = UTF-8 of `"<conversationId>:<epochId>"`. A ciphertext copied into another group or epoch does not decrypt. | CONFIRMED |
+| 5 | ASSUMPTION | Each message is bound to its group and key epoch: AAD = UTF-8 of `"<conversationId>:<epochId>"`. A ciphertext copied into another group or epoch does not decrypt. | REPLACED (iteration 2: no AAD) |
 | 6 | ASSUMPTION | `decrypt` and `unwrapGroupKey` throw `GeneralSecurityException` when the data is wrong or was changed, so the screen can show "cannot decrypt" later. Errors that cannot happen on a standard JDK (missing algorithm) become `IllegalStateException`. | CONFIRMED |
 | 7 | ASSUMPTION | Branch `feature/e2ee-client` is created from `main` (not from the UI branches), so the PR does not wait for them. `src/common/pom.xml` gets the same `junit-jupiter` lines as `feature/socket-client`; a small merge conflict there is expected and kept trivial. | CONFIRMED |
 | 8 | QUESTION | Assumptions 2–5 fix byte formats Minh's server stores and his `TestClient` will use (04/12). Tell Minh on PR #10 (round 3 is his file)? User 30/11: Trang tells Minh directly, nothing more is posted on PR #10. | RESOLVED |
@@ -129,7 +129,7 @@ The feature is DONE only when every criterion below has Result `PASS`. Run each 
 | # | Criterion (observable behavior) | How to verify | Result |
 |---|---|---|---|
 | 1 | Keys, wrap/unwrap and encrypt/decrypt behave as in 2 (cases a–k) | `CryptoUtilTest` passes | PASS (12/12) |
-| 2 | Wrong key, wrong group/epoch, changed byte and too-short data are refused | `CryptoUtilTest` cases g–j | PASS (mutation check: without AAD the group/epoch test fails) |
+| 2 | Wrong key, changed byte and too-short data are refused; wrap refuses a group key that is not 32 bytes | `CryptoUtilTest` cases g, i, j and the wrap check | PASS (iteration 2; mutation check: without the wrap check the 16-byte case fails) |
 | 3 | Whole project builds, old tests pass | `./mvnw -q -o verify` exits 0 | PASS (`clean verify`) |
 
 Allowed Result values: `NOT RUN` / `PASS` / `FAIL`. Update the Result as soon as a check is done.
@@ -143,6 +143,12 @@ Allowed Result values: `NOT RUN` / `PASS` / `FAIL`. Update the Result as soon as
 **Old approach:** only `decrypt` and `unwrapGroupKey` throw `GeneralSecurityException` (assumption 6).
 **New approach:** `decodePublicKey` throws it too; one more test (non-RSA bytes are refused), 12 tests instead of 11.
 **Impact:** no new file; criteria unchanged.
+
+## [ITERATION 2 - 14/12]
+**Reason for change:** Q8 agreed in PR #26: the server makes the group key and wraps it for each member device (M9); clients only unwrap and encrypt / decrypt (T14). Tracking T3 drops AAD. Minh's review on PR #22: wrap accepted a 16-byte key that unwrap then refused.
+**Old approach:** AAD `"<conversationId>:<epochId>"` (assumption 5); only `unwrapGroupKey` checked the key length.
+**New approach:** `messageAad` removed, `encrypt(text, key)` / `decrypt(payload, key)`; `wrapGroupKey` throws `IllegalArgumentException` unless the key is a 32-byte AES key. Tests: the group/epoch test removed; new test wraps 16 / 24 bytes (refused) and 32 bytes (round trip); the A → B test now has the server wrap the epoch key for both devices. Still 12 tests.
+**Impact:** same files; criterion 2 reworded. `main` merged in (work-log conflict only; `junit-jupiter` in `src/common/pom.xml` already came from #17).
 
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
