@@ -85,8 +85,11 @@ public class FriendRepository {
     }
 
     public List<FriendDto.Invitation> findPendingFor(long actorId, FriendDto.Direction direction) {
-        String ownerColumn = direction == FriendDto.Direction.INCOMING ? "r.recipient_id" : "r.sender_id";
+        boolean incoming = direction == FriendDto.Direction.INCOMING;
+        String ownerColumn = incoming ? "r.recipient_id" : "r.sender_id";
+        String peer = incoming ? "s" : "t";
         return jdbc.query(INVITATIONS + " WHERE r.status = 'PENDING' AND " + ownerColumn + " = ?"
+                + " AND " + peer + ".account_status = 'ACTIVE' AND " + peer + ".deleted_at IS NULL"
                 + " ORDER BY r.requested_at DESC, r.request_id DESC", INVITATION, actorId);
     }
 

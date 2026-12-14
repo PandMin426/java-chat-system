@@ -4,7 +4,7 @@
 |---|---|
 | Feature name | `socket-server` |
 | Created | 02/12/2026 |
-| Last updated | 02/12/2026 |
+| Last updated | 08/12/2026 |
 | Owner(s) | Minh |
 | Related plan | [plan.md](./plan.md) |
 
@@ -79,16 +79,18 @@ The last two commands are alternative launch forms. Once the server logs its lis
 | 2 | Run `JsonCodecTest` and `SocketServerTest`. | UTF-8, JSON envelope shapes, invalid frames, another connection's continued use, and shutdown work over TCP. | PASS |
 | 3 | Launch the packaged JAR with valid and invalid PostgreSQL configs. | The valid instance returned a correlated `VALIDATION` frame. The invalid instance exited with status 1 and left the port available. | PASS |
 | 4 | Run `git check-ignore config.properties` and inspect the JAR entries. | Git ignores the local config. The JAR uses a headless runtime and plain Java TCP. | PASS |
+| 5 | Run Maven after the PR #14 changes and start the JAR from a separate directory. | 59 tests passed. The socket tests accepted the byte limit, closed only the over-limit socket, and returned a generic error on handler failure. Both config modes started successfully. | PASS |
 
 ## 6. TECHNICAL NOTES
 
 - The listener uses `java.net.ServerSocket` and assigns a virtual-thread worker to each `java.net.Socket`.
 - Each socket synchronizes writes so response and push frames stay intact. A malformed frame with usable correlation fields gets `VALIDATION`. EOF before LF discards the incomplete frame.
+- ChatServer accepts up to 1 MiB per inbound UTF-8 request frame, excluding LF. An oversized frame closes that socket. Unexpected handler exceptions include a stack trace in server logs. The client receives a generic `INTERNAL` response.
 - The Maven JAR check found zero JavaFX, web-server, or WebSocket runtime dependencies.
 
 ### Changes from the original plan
 
-None. The Maven layout, wire framing, and PostgreSQL startup path follow the approved plan.
+The PR #14 follow-up adds the inbound size limit, server-side exception details, and shared configuration guidance.
 
 ## 7. KNOWN ISSUES / LIMITATIONS
 

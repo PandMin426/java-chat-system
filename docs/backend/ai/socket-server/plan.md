@@ -133,10 +133,19 @@ Tracking M1 establishes the Java TCP server and shared JSON protocol that M2 and
 | 2 | Request, response, error, and push framing matches PR #10. | All cases in `JsonCodecTest` and the real-socket `SocketServerTest` passed. | PASS |
 | 3 | The packaged server starts only with a valid DB connection and the requested port is usable. | The JAR returned the expected response for the Step 4 TCP frame. With an invalid database name, the JAR exited with status 1 and the TCP port remained available. | PASS |
 | 4 | Real configuration stays outside Git and the server uses headless Java TCP. | Git confirmed the ignore rule. Server imports and the packaged dependency list confirmed the headless TCP setup. | PASS |
+| 5 | PR #14 review fixes preserve the TCP contract and startup paths. | Maven passed 59 tests, including four socket tests. The JAR worked with the default working-directory config and an explicit path. Server logs contained the test exception stack trace. | PASS |
 
 ## 10. ITERATION LOG
 
-No iterations recorded.
+## [ITERATION 1 - 08/12]
+
+**Reason for change:** PR #14 review identified unbounded frame buffering, inconsistent config discovery, and incomplete exception logging.
+
+**Old approach:** The original transport buffered entire lines and logged only the exception class.
+
+**New approach:** Cap inbound frames at 1 MiB excluding LF, log the throwable, and document default and explicit config paths.
+
+**Impact:** Adjust ClientSession, Dispatcher, SocketServerTest, protocol.md, README.md, and the feature notes. Verify boundary handling, isolation of connections, and error response behavior.
 
 ## 11. FINAL RESULT (fill in only when the feature is DONE)
 

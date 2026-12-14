@@ -116,3 +116,9 @@ None. The implementation follows the approved TCP, JdbcTemplate, and session-lif
 
 - The K2 UI test awaits Trang's real UserApp TCP adapter and friend UI integration. Backend commands and pushes were verified with `TestClient`.
 - M4 owns private chat send authorization. M3 supplies the directional block state and preserves existing chat data.
+
+## PR #16 follow-up
+
+- Push recipients and friendship eligibility are checked with PostgreSQL before taking the socket write monitor. Session ownership and the current presence state are checked again before writing.
+- Incoming and outgoing invitation pages exclude locked or soft-deleted peers from items and counts. The stored PENDING row remains available after unlocking. ACCEPT for a stale invitation from an inactive account returns CONFLICT.
+- Maven verify passed 76 tests on this branch and 80 in the combined M1–M3 test snapshot. All 11 FriendFlowTest cases passed.
