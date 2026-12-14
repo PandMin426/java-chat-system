@@ -943,6 +943,16 @@ Trang
 [14/12/2026 09:13] | FILE_MODIFIED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md (files, tests 7-10, technical notes, known issues) and closed plan.md iteration 6.
 [14/12/2026 09:13] | COMMIT_REMINDER | auth-ui | Separate commit: fix(auth-ui): keep a late LOGIN answer from restoring an ended session.
 [14/12/2026 09:13] | SESSION_END | auth-ui | PR #18 review fixed and verified; next: push, ask Minh to re-review, then merge feature/auth-ui into feature/friend-ui.
+[14/12/2026 10:20] | SESSION_START | friend-ui | Iteration 3 of friend-ui on feature/friend-ui: Minh's PR #19 review (two searches in a row mix their results in S07).
+[14/12/2026 10:20] | PLAN_APPROVED | friend-ui | User asked on 14/12/2026 to keep fixing PR #19 as the review says.
+[14/12/2026 10:20] | FILE_MODIFIED | friend-ui | Merged origin/feature/auth-ui (0659f40, PR #18 review fix, with PRs #15/#16 from main) into feature/friend-ui; one conflict, the imports of TcpServerConnectionTest (kept both).
+[14/12/2026 10:20] | BUG_FIXED | friend-ui | SearchUsersController.search() cleared the list at the start and each answer added rows, so nguyễn then kevin in one FX turn showed 5 rows; a late answer could also overwrite "Nhập ít nhất 2 ký tự.". Now searchId drops stale answers before the error branch and the latest answer uses setAll.
+[14/12/2026 10:20] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/controller/SearchUsersController.java - searchId, stale answers dropped, setAll.
+[14/12/2026 10:20] | FILE_MODIFIED | friend-ui | src/user/src/test/java/com/chatapp/user/FriendScreensTest.java - twoSearchesInARowShowOnlyTheLatestResults, lateAnswerDoesNotHideTheMinimumLengthMessage; enterQuery and settleSearches helpers.
+[14/12/2026 10:20] | VERIFIED | friend-ui | Criteria 8, 9: both new tests fail on the old controller (5 rows; message overwritten) and pass on the fix. Criterion 10: offline Maven verify passed 132 tests, 0 failures, 0 errors.
+[14/12/2026 10:20] | FILE_MODIFIED | friend-ui | Updated docs/frontend/ai/friend-ui/friend-ui.md (files, tests 10-11, technical notes) and added plan.md iteration 3.
+[14/12/2026 10:20] | COMMIT_REMINDER | friend-ui | Separate commit: fix(friend-ui): show only the latest user search.
+[14/12/2026 10:20] | SESSION_END | friend-ui | PR #19 review fixed and verified; next: push, ask Minh to re-review, then merge feature/friend-ui into feature/chat-1-1-ui.
 ```
 
 <!-- APPEND NEW ENTRIES -->

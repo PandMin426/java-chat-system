@@ -5,8 +5,8 @@
 | Feature name | `friend-ui` |
 | Created | 29/11/2026 |
 | Owner(s) | Trang (TM2) |
-| Status | `DONE` (iteration 2, real server, 12/12) |
-| Plan approved by user | YES (30/11/2026); iteration 2 YES (12/12/2026) |
+| Status | `DONE` (iteration 3, PR #19 review, 14/12) |
+| Plan approved by user | YES (30/11/2026); iteration 2 YES (12/12/2026); iteration 3 YES (14/12/2026) |
 
 ---
 
@@ -214,6 +214,18 @@ Makes the friend screens work for real (roadmap 28/11): S06 Bạn bè with its 4
 | 6 | Mock + API in the new shapes; all pages are loaded; whole build green | `./mvnw -q -o -B verify` exits 0 (`FriendApiTest`, `FriendScreensTest`) | PASS (121 tests) |
 | 7 | K2 with two UserApp sessions (`demo_an`, `demo_binh`) on the real server: search finds the other one; send a request and cancel it; send again and the other side accepts; online/offline of the other appears without reload; block hides the friend and the search row shows "Đã chặn"; unblock does not restore the friendship; send/accept again and remove the friend | Real S06/S07/D05 screens driven by a temporary driver for `demo_an`, a second `TcpServerConnection` for `demo_binh` | PASS (16/16 checks) |
 
+## [ITERATION 3 - 14/12]
+**Reason for change:** Minh's PR #19 review: two searches sent in the same FX turn (`nguyễn`, then `kevin`) end with 5 rows, the 4 from the first query plus Kevin. `search()` cleared the list when it started and each answer added its rows, so both clears ran before either answer, even with answers in order. A late answer could also overwrite "Nhập ít nhất 2 ký tự." after a 1-character query.
+**Old approach:** clear the list when the search starts; every answer adds its rows and sets the count and message.
+**New approach:** `SearchUsersController` bumps `searchId` on every Enter, also when the query is invalid; the answer callback, on the FX thread, drops itself when its id is no longer the latest, before the error branch; the latest answer replaces the whole list with `setAll` and sets the count and message. Before this, `feature/auth-ui` (PR #18 review fix, which also brings PRs #15/#16 from `main`) was merged in; the only conflict was the imports of `TcpServerConnectionTest`.
+**Impact:** files: `SearchUsersController.java`, `FriendScreensTest.java` (2 tests), this plan, `friend-ui.md`, `docs/ai/work-log.md`. No new dependency; no WebSocket (Rule 8). Merge down to `chat-1-1-ui` and `auth-ui-2` afterwards.
+
+| # | Criterion (iteration 3) | How to verify | Result |
+|---|---|---|---|
+| 8 | Two searches in one FX turn show only the latest results and count | `FriendScreensTest.twoSearchesInARowShowOnlyTheLatestResults`: `nguyễn` then `kevin` → only Kevin, "1 kết quả" | PASS (fails on the old code: 5 rows) |
+| 9 | A late answer does not overwrite the 2-character message | `FriendScreensTest.lateAnswerDoesNotHideTheMinimumLengthMessage`: `nguyễn` then `n` → no rows, "Nhập ít nhất 2 ký tự." | PASS (fails on the old code) |
+| 10 | Whole build green after the merge | `./mvnw -o -B verify` exits 0 | PASS (132 tests) |
+
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
 ---
@@ -224,7 +236,7 @@ Makes the friend screens work for real (roadmap 28/11): S06 Bạn bè with its 4
 |---|---|
 | Completion date | 30/11/2026 |
 | Commit message to use | `feat(friend-ui): wire friends, user search and block confirmation to FriendApi on the mock server` |
-| Notes | Done on the mock: S06 (4 tabs, filter, counts, accept/reject, unfriend, block, unblock, live online status), S07, D05. Not done: Nhắn tin / block inside chat (`chat-1-1-ui`), Tạo nhóm (group feature), real server. Iteration 2 (12/12): protocol shapes; K2 passed on the real server (`feature/chat-1-1-server`); commit `feat(friend-ui): follow the real friend protocol (pages, request ids, blockedByMe)`. |
+| Notes | Done on the mock: S06 (4 tabs, filter, counts, accept/reject, unfriend, block, unblock, live online status), S07, D05. Not done: Nhắn tin / block inside chat (`chat-1-1-ui`), Tạo nhóm (group feature), real server. Iteration 2 (12/12): protocol shapes; K2 passed on the real server (`feature/chat-1-1-server`); commit `feat(friend-ui): follow the real friend protocol (pages, request ids, blockedByMe)`. Iteration 3 (14/12): PR #19 review, only the latest S07 search is drawn; commit `fix(friend-ui): show only the latest user search`. |
 
 Do NOT write a commit hash here. This file is part of the commit itself, so the hash does not exist yet when the file is written.
 
