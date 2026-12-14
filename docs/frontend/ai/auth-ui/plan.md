@@ -204,6 +204,17 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 | 9 | Existing behaviour and the whole build stay green | `./mvnw -o verify` exits 0 | PASS (14/12, 105 tests, 0 failures) |
 | 10 | Server down: `LOGIN` on S01 shows "Không kết nối được máy chủ. Thử lại.", keeps the username and shows no "Mất kết nối" screen | `SessionRaceTest` | PASS (14/12) |
 
+## [ITERATION 8 - 14/12]
+**Reason for change:** Minh's second review of PR #18 (14/12). (1) Reproduced with JavaFX and a local `ServerSocket`: while the first `LOGIN` waits, S01 only disables the login button, so "Tạo tài khoản → Quay lại đăng nhập" and a second login send two `LOGIN` on the same socket; the server answers the second with `FORBIDDEN` (`requireGuest`), the first ticket is stale and S01 shows "Tài khoản quản trị chỉ dùng AdminApp.". (2) `SessionRaceTest` sometimes failed at the last check of `sessionEndsBeforeTheMainWindow`: `logIn().close()` sends EOF before `assertNotNull`, so the reader may clear the user first. Iteration 7 lives on `feature/auth-ui-2`; this number follows it so the logs merge.
+**Old approach:** `onLogin()` disables only `loginButton`; the test closes the new socket and then checks `currentUser`.
+**New approach:** `LoginController.setBusy` disables the login button and both links ("Quên mật khẩu?", "Tạo tài khoản", new `fx:id`s in `LoginView.fxml`) while `LOGIN` waits and enables them when the answer has been handled, so S01 cannot be left mid-login. The test checks `currentUser` inside `try (Peer fresh = logIn())`, before the socket closes.
+**Impact:** `LoginController.java`, `LoginView.fxml`, `SessionRaceTest.java` (new case and `Peer.fail`), `auth-ui.md`, `docs/ai/work-log.md`. No new dependency; no WebSocket (Rule 8). New criteria 11–12 below.
+
+| # | Criterion (iteration 8) | How to verify | Result |
+|---|---|---|---|
+| 11 | While `LOGIN` has no answer, the login button, "Quên mật khẩu?" and "Tạo tài khoản" are disabled; after a failed `LOGIN` all three are enabled again | `SessionRaceTest.s01CannotBeLeftWhileLoginWaits` | PASS (14/12; fails on the old code: `[true, false, false]`) |
+| 12 | `SessionRaceTest` is stable and the whole build stays green after merging `main` | 5 runs of `SessionRaceTest`, then `./mvnw verify` on a disposable PostgreSQL | PASS (14/12, 5/5 runs; 142 tests, 0 failures or skips) |
+
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
 ---

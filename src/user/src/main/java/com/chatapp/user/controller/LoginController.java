@@ -8,6 +8,7 @@ import com.chatapp.user.net.ServerException;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -28,6 +29,10 @@ public class LoginController {
     private Label noticeLabel;
     @FXML
     private Button loginButton;
+    @FXML
+    private Hyperlink forgotPasswordLink;
+    @FXML
+    private Hyperlink registerLink;
 
     /** Fills the username (after registering) and shows a note (after registering or being logged out). */
     public void prefill(String username, String notice) {
@@ -51,14 +56,14 @@ public class LoginController {
             return;
         }
         showError(null);
-        loginButton.setDisable(true);
+        setBusy(true);
         long ticket = AppSession.beginLogin();
         AuthApi.login(username, password).whenComplete((result, error) -> {
             if (error == null) {
                 AppSession.completeLogin(ticket, result.profile());
             }
             Platform.runLater(() -> {
-                loginButton.setDisable(false);
+                setBusy(false);
                 if (error != null) {
                     ServerException e = ErrorText.server(error);
                     // UC-02 2a: never say which of the two was wrong
@@ -82,6 +87,13 @@ public class LoginController {
     @FXML
     private void onForgotPassword() {
         Navigator.showAuth("ForgotPasswordView");
+    }
+
+    /** While LOGIN waits, S01 cannot be left: coming back would send a second LOGIN on the same socket (PR #18 review). */
+    private void setBusy(boolean busy) {
+        loginButton.setDisable(busy);
+        forgotPasswordLink.setDisable(busy);
+        registerLink.setDisable(busy);
     }
 
     private void showError(String text) {

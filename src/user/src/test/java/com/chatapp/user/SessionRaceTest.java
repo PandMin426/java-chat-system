@@ -24,6 +24,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -122,6 +123,19 @@ class SessionRaceTest {
     }
 
     @Test
+    void s01CannotBeLeftWhileLoginWaits() throws Exception {
+        clickLogin();
+        try (Peer peer = accept()) {
+            long login = peer.read("LOGIN"); // the server is slow: no answer yet
+            assertEquals(List.of(true, true, true), FxTestSupport.onFx(SessionRaceTest::s01Disabled));
+
+            peer.fail(login, "UNAUTHENTICATED");
+            waitFor(() -> shows("Tên đăng nhập hoặc mật khẩu không đúng."));
+            assertEquals(List.of(false, false, false), FxTestSupport.onFx(SessionRaceTest::s01Disabled));
+        }
+    }
+
+    @Test
     void serverDownKeepsS01AndItsError() throws Exception {
         server.close();
 
@@ -168,8 +182,10 @@ class SessionRaceTest {
 
         // The server closes the socket after FORCE_LOGOUT too; the next login opens a new one.
         assertTrue(closed.await(5, TimeUnit.SECONDS));
-        logIn().close();
-        assertNotNull(AppSession.currentUser());
+        try (Peer fresh = logIn()) {
+            // Checked while the socket is open: closing it first lets the reader clear the user (PR #18 review).
+            assertNotNull(AppSession.currentUser());
+        }
     }
 
     /** Logs in from S01 and waits for the main window; returns the server side of the socket. */
@@ -193,6 +209,13 @@ class SessionRaceTest {
 
     private Peer accept() throws IOException {
         return new Peer(server.accept());
+    }
+
+    /** Disabled state of the login button, "Quên mật khẩu?" and "Tạo tài khoản". */
+    private static List<Boolean> s01Disabled() {
+        Node root = stage.getScene().getRoot();
+        return List.of(root.lookup("#loginButton").isDisabled(), root.lookup("#forgotPasswordLink").isDisabled(),
+                root.lookup("#registerLink").isDisabled());
     }
 
     private static boolean onMain() {
@@ -261,6 +284,10 @@ class SessionRaceTest {
 
         void answer(long reqId, String payload) {
             send("{\"reqId\":" + reqId + ",\"ok\":true,\"payload\":" + payload + "}");
+        }
+
+        void fail(long reqId, String code) {
+            send("{\"reqId\":" + reqId + ",\"ok\":false,\"error\":{\"code\":\"" + code + "\",\"message\":\"x\"}}");
         }
 
         void push(String type) {
