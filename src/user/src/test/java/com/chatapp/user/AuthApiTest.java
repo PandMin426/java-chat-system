@@ -126,9 +126,18 @@ class AuthApiTest {
         assertEquals("email", email.field());
     }
 
+    /** Logs in the way S01 does: ticket first, then the user from the answer. */
+    private static void logIn() throws Exception {
+        long ticket = AppSession.beginLogin();
+        assertTrue(AppSession.completeLogin(ticket, get(AuthApi.login("an_nguyen", "matkhau123")).profile()));
+    }
+
     @Test
     void logoutSucceeds() throws Exception {
+        logIn();
+
         assertNull(get(AuthApi.logout()));
+        assertNull(AppSession.currentUser());
     }
 
     @Test
@@ -141,7 +150,7 @@ class AuthApiTest {
 
     @Test
     void forceLogoutClearsTheUserAndExplainsWhy() throws Exception {
-        AppSession.setCurrentUser(get(AuthApi.login("an_nguyen", "matkhau123")).profile());
+        logIn();
 
         ((MockServerConnection) AppSession.connection()).push("FORCE_LOGOUT", null);
 
@@ -151,7 +160,7 @@ class AuthApiTest {
 
     @Test
     void lostConnectionSendsTheUserBackToLogin() throws Exception {
-        AppSession.setCurrentUser(get(AuthApi.login("an_nguyen", "matkhau123")).profile());
+        logIn();
 
         AppSession.connection().close();
 

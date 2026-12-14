@@ -5,8 +5,8 @@
 | Feature name | `auth-ui` |
 | Created | 29/11/2026 |
 | Owner(s) | Trang (TM2) |
-| Status | `DONE` (iteration 4, real server, 12/12) |
-| Plan approved by user | YES (29/11/2026); iteration 4 YES (12/12/2026) |
+| Status | `DONE` (iteration 6, PR #18 review, 14/12) |
+| Plan approved by user | YES (29/11/2026); iteration 4 YES (12/12/2026); iteration 6 YES (12/12/2026) |
 
 ---
 
@@ -116,6 +116,11 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 | MODIFY | `src/user/src/test/java/com/chatapp/user/NavigationTest.java` | Enter main window without the login click |
 | CREATE | `docs/frontend/ai/auth-ui/auth-ui.md` | Feature description document (Rule 2) |
 | MODIFY | `docs/ai/work-log.md` | Log entries and progress tracker (Rule 3) |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Iteration 6: login ticket bound to its connection; logout detaches the TCP connection |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/api/AuthApi.java` | Iteration 6: `logout` sends on the connection `AppSession.logout()` hands back |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/controller/LoginController.java` | Iteration 6: take a ticket before `LOGIN`, set the user only while it is valid |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/controller/MainController.java` | Iteration 6: logout goes through `AuthApi.logout()` only |
+| CREATE | `src/user/src/test/java/com/chatapp/user/SessionRaceTest.java` | Iteration 6: S01 against a local `ServerSocket` with the FX thread held |
 
 ---
 
@@ -179,6 +184,25 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 |---|---|---|---|
 | 5 | Mock and API: `LOGIN` gives `ProfileResult`, `CONFLICT` carries `field` `username`/`email`, `FORBIDDEN` has its own text; whole build green | `./mvnw -q -o -B verify` exits 0 (`AuthApiTest`) | PASS (96 tests) |
 | 6 | K1 on the real server (`feature/profile-server`, DB `chatdb_k1`): register on S02 → log in on S01 → a 2nd UserApp logs in to the same account and app 1 returns to S01 with "đăng nhập ở máy khác" → log out (no "Mất kết nối") → log in again; duplicate username/email shown under its field; `demo_admin` gets the FORBIDDEN text | Real S01/S02/main screens driven by a temporary driver with `chat.mock=false`; the second app is a second `TcpServerConnection` | PASS (12/12 checks) |
+
+## [ITERATION 6 - 12/12]
+**Reason for change:** Minh's review of PR #18 (12/12, CHANGES_REQUESTED) reproduced with JavaFX + mock: `LOGIN` succeeds and its callback waits in `Platform.runLater`; `FORCE_LOGOUT` arrives first, `endSession` sees no user and returns; then the callback sets the user and opens ChatView. The user is back in a session the server just revoked. Minh also flagged (not reproduced on TCP) that `onLogout` opens S01 while the old socket is still waiting for the `LOGOUT` answer, so a quick second `LOGIN` can go out on the socket the server is about to close. Iteration 5 lives on `feature/auth-ui-2`; this number follows it so the logs merge.
+**Old approach:** `AppSession` keeps only `currentUser`; `endSession` acts only when it is set and does not look at which connection the event came from; `LoginController` calls `setCurrentUser` in its callback; `MainController.onLogout` calls `clearUser()` then `AuthApi.logout()` on the current connection.
+**New approach:**
+1. `AppSession` keeps, under its lock, the connection of the session (`sessionConnection`: the one the user logged in or is logging in on) and a counter `loginId`. `beginLogin()` bumps the counter, binds the current connection and returns the counter as a ticket. `completeLogin(ticket, user)` sets the user and returns `true` only if no newer login, logout or session end has happened since. `LoginController` calls it on the thread that got the answer (before `Platform.runLater`), so a `FORCE_LOGOUT` or EOF right behind the answer already finds the user; the FX part opens ChatView only if `isCurrent(ticket)` still holds.
+2. `FORCE_LOGOUT` and `onClosed` pass their connection to `endSession`. If it is not the session's connection (already logged out, or an older connection), the event is ignored. Otherwise the ticket is invalidated and the user cleared; S01 with the reason is shown only if the user was set. Before that, S01 is still on screen and a `LOGIN` that was waiting fails and shows its own error (changed 14/12, see below).
+3. `AppSession.logout()` ends the session the same way (no notice) and returns the session's connection, or `null` when there is none. A TCP connection is also forgotten at once, so the next `connection()` opens a new socket; the mock stays. `AuthApi.logout()` sends `LOGOUT` on that connection (completes at once with `null` when there is none). `MainController.onLogout` keeps "go to S01 right away" and only calls `AuthApi.logout()`.
+4. `clearUser()` and `setCurrentUser()` become unused here and are removed (Rule 11). `feature/auth-ui-2` still uses them in `ProfileController`; that is PR #21's review and is fixed when this branch is merged into it.
+**Assumption:** a failed `LOGIN` (wrong password) keeps its connection as the session's; if that connection later drops, the ticket is invalidated silently (the user is already on S01).
+**Change 14/12 (before commit):** the first draft of step 2 showed S01 with "Mất kết nối" even when no user was set. With the server down, the TCP connect fails, the connection closes and that new S01 replaced the one showing "Không kết nối được máy chủ. Thử lại." and the typed username (the code before iteration 6 did not do this). Fixed by setting the user on the answer thread (step 1) and navigating only when a user was set (step 2); criterion 10 covers it.
+**Impact:** files marked "Iteration 6" in section 6; no new dependency; no WebSocket (Rule 8). New criteria 7–10 below.
+
+| # | Criterion (iteration 6) | How to verify | Result |
+|---|---|---|---|
+| 7 | `LOGIN` answered, then `FORCE_LOGOUT` (or EOF) before the FX thread runs the callback: after FX catches up the user is `null`, S01 shows "Tài khoản của bạn vừa đăng nhập ở máy khác." (or "Mất kết nối máy chủ. Hãy đăng nhập lại."); a normal login afterwards opens ChatView | `SessionRaceTest` (FX thread held with a latch, local `ServerSocket` as server) | PASS (14/12; both cases fail on the old code) |
+| 8 | Logout with a slow `LOGOUT` answer: the next `LOGIN` goes out on a new socket; the late answer and close of the old socket do not end the new session | `SessionRaceTest` | PASS (14/12; fails on the old code: the second `LOGIN` never reached a new socket) |
+| 9 | Existing behaviour and the whole build stay green | `./mvnw -o verify` exits 0 | PASS (14/12, 105 tests, 0 failures) |
+| 10 | Server down: `LOGIN` on S01 shows "Không kết nối được máy chủ. Thử lại.", keeps the username and shows no "Mất kết nối" screen | `SessionRaceTest` | PASS (14/12) |
 
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 

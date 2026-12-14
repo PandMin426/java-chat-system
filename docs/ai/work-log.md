@@ -874,6 +874,24 @@ Trang
 [12/12/2026 21:18] | SESSION_END | socket-client | PR #17 review fix verified; next: request Minh's re-review and merge socket-client down the UI stack.
 ```
 
+### [14/12/2026]
+
+```
+[14/12/2026 09:13] | SESSION_START | auth-ui | Iteration 6 of auth-ui on feature/auth-ui: Minh's PR #18 review (a LOGIN answer can restore a session FORCE_LOGOUT just ended; quick login after logout may use the closing socket).
+[14/12/2026 09:13] | PLAN_APPROVED | auth-ui | User asked on 14/12/2026 to fix PR #18 as the review says, within the tracking.md scope (Excel user 1 and 5); iteration 6 of plan.md was approved on 12/12.
+[14/12/2026 09:13] | FILE_MODIFIED | auth-ui | Merged origin/feature/socket-client (e8893e8, PR #17 review fix) into feature/auth-ui; no conflict.
+[14/12/2026 09:13] | BUG_FOUND | auth-ui | The 12/12 draft of iteration 6 showed S01 with "Mất kết nối" whenever the session's connection closed, even with no user set: with the server down the failed connect replaced S01, its "Không kết nối được máy chủ" error and the typed username.
+[14/12/2026 09:13] | BUG_FIXED | auth-ui | LoginController sets the user on the answer thread (completeLogin) and opens ChatView on FX only if AppSession.isCurrent(ticket); endSession invalidates the ticket but navigates only when a user was set.
+[14/12/2026 09:13] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - sessionConnection + loginId ticket (beginLogin, completeLogin, isCurrent), logout() drops a TCP connection at once, endSession ignores other connections; setCurrentUser/clearUser removed.
+[14/12/2026 09:13] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/api/AuthApi.java, controller/LoginController.java, controller/MainController.java - logout through AppSession.logout(); login ticket.
+[14/12/2026 09:13] | FILE_CREATED | auth-ui | src/user/src/test/java/com/chatapp/user/SessionRaceTest.java - 4 tests against a local ServerSocket with the FX thread held; AuthApiTest logs in through the ticket.
+[14/12/2026 09:13] | VERIFIED | auth-ui | Criteria 7, 8: SessionRaceTest race and slow-LOGOUT cases fail on the old main code (3 of 4) and pass on the fix. Criterion 10: server-down case passes. Criterion 9: offline Maven verify passed 105 tests, 0 failures, 0 errors.
+[14/12/2026 09:13] | NOTE | auth-ui | feature/auth-ui-2 ProfileController still calls setCurrentUser/clearUser; it must switch to the new AppSession methods when this branch is merged into it (PR #21 review), left unchanged here (Rule 11).
+[14/12/2026 09:13] | FILE_MODIFIED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md (files, tests 7-10, technical notes, known issues) and closed plan.md iteration 6.
+[14/12/2026 09:13] | COMMIT_REMINDER | auth-ui | Separate commit: fix(auth-ui): keep a late LOGIN answer from restoring an ended session.
+[14/12/2026 09:13] | SESSION_END | auth-ui | PR #18 review fixed and verified; next: push, ask Minh to re-review, then merge feature/auth-ui into feature/friend-ui.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
