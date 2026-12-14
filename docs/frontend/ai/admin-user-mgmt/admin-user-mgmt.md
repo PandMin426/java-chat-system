@@ -67,7 +67,7 @@ No schema change. AdminApp reads and writes these existing tables:
 Accounts added in AdminApp get `registration_source = 'INTERNAL'` and `must_change_password = true`.
 
 ### Socket messages
-N/A - this feature opens no socket. `ADMIN_KICK` and `ADMIN_ONLINE_USERS` come with `admin-spam` (T11).
+N/A - this feature opens no socket. `ADMIN_KICK` after a lock comes with `admin-spam` (T11); `ADMIN_ONLINE_USERS` was cut on 12/12 (tracking §1.5, rule 2).
 
 ---
 
@@ -117,6 +117,6 @@ N/A - this feature opens no socket. `ADMIN_KICK` and `ADMIN_ONLINE_USERS` come w
 ## 7. KNOWN ISSUES / LIMITATIONS
 
 - No Online column, "Kết nối" filter or online count: `ADMIN_ONLINE_USERS` was cut on 12/12 (tracking §1.5, rule 2).
-- Lock and delete do not kick an online user yet (`ADMIN_KICK`, T11); the server rejects that user's next protected command.
+- Locking does not kick an online user yet (`ADMIN_KICK` comes with T11). A soft delete never kicks: T11 cut that on 12/12 (tracking §1.2). In both cases the server rejects that user's next protected command.
 - Deleting the last admin of an open group is refused with the group name; transfer / closure (D33) and M10 were cut on 12/12 (tracking §1.5, rule 2), so the refusal stays.
 - The S11 detail tabs and the S12 double-click are checked at DAO level only; no UI test drives them.
