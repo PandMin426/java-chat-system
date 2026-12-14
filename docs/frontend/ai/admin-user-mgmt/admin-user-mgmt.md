@@ -116,7 +116,7 @@ N/A - this feature opens no socket. `ADMIN_KICK` and `ADMIN_ONLINE_USERS` come w
 
 ## 7. KNOWN ISSUES / LIMITATIONS
 
-- No Online column, "Kết nối" filter or online count yet: they need `ADMIN_ONLINE_USERS` (T11).
+- No Online column, "Kết nối" filter or online count: `ADMIN_ONLINE_USERS` was cut on 12/12 (tracking §1.5, rule 2).
 - Lock and delete do not kick an online user yet (`ADMIN_KICK`, T11); the server rejects that user's next protected command.
-- Deleting the last admin of an open group is refused with the group name; transfer / closure (D33) comes with T14 and Minh's SQL (M10).
+- Deleting the last admin of an open group is refused with the group name; transfer / closure (D33) and M10 were cut on 12/12 (tracking §1.5, rule 2), so the refusal stays.
 - The S11 detail tabs and the S12 double-click are checked at DAO level only; no UI test drives them.
