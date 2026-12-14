@@ -90,7 +90,7 @@ N/A - this feature opens no socket. `ADMIN_KICK` and `ADMIN_ONLINE_USERS` come w
 
 | # | Test steps | Expected result | Result |
 |---|---|---|---|
-| 1 | `AdminDaoTest` on local PostgreSQL 17.12 | 10/10: admin login rules + audit; paging, filter, sort; create / update validation and duplicate fields; reset hash + flag; lock resolves reports, unlock; soft delete and last-admin refusal; friends and recent logins; login log date range; group members, admins and closed status | PASS |
+| 1 | `AdminDaoTest` on local PostgreSQL 17.12 | 13/13: admin login rules + audit; paging, filter, sort; create / update validation and duplicate fields; birth date not after today (create and update, nothing written); reset hash + flag; lock resolves reports, unlock; soft delete and last-admin refusal, also when the other admin is already deleted or both are deleted at once; friends and recent logins; login log date range; group members, admins and closed status | PASS |
 | 2 | `AdminScreensTest` on the same database | 4/4: only an admin gets in (3 messages); S11 search + add with duplicate username; S12 date range and count; S13 filter, counts and members tab | PASS |
 | 3 | `FxmlLoadTest`, `NavigationTest` | 20/20, 4/4 | PASS |
 | 4 | `./mvnw -q -o clean verify` (all modules, no database) | exit 0, 71 tests | PASS |
@@ -102,6 +102,7 @@ N/A - this feature opens no socket. `ADMIN_KICK` and `ADMIN_ONLINE_USERS` come w
 - Every DAO call runs off the FX thread (`Async`); a failure shows one red line and keeps the old rows. Connection failures show "Không kết nối được CSDL. Kiểm tra db.* trong config.properties.".
 - Each write is one `Db.inTransaction` that also appends its audit row, so the audit log never misses a change.
 - Duplicate username / email are caught from SQLState `23505` by index name (`users_username_ci_uidx`, `users_email_ci_uidx`), case-insensitive and including deleted accounts.
+- Soft delete locks the target user, then the open groups where they are admin (`FOR NO KEY UPDATE`, by id), before checking for another admin who is not deleted. Two admins of one group deleted at the same time are therefore checked one after the other.
 - Search in S11 / S12 / S13 is case-insensitive and accent-sensitive (`strpos(lower(...))`, as in Q08).
 - Fixture inserts that go through `SELECT … UNION ALL` cast their timestamps (`timestamptz '…'`, `NULL::timestamptz`): a plain string literal in a UNION becomes `text` and PostgreSQL refuses it for a `timestamptz` column.
 - Networking: none. No WebSocket library or API is used.
@@ -109,6 +110,7 @@ N/A - this feature opens no socket. `ADMIN_KICK` and `ADMIN_ONLINE_USERS` come w
 ### Changes from the original plan
 - Iteration 1 (03/12): `AdminUser`, `DaoException` and `AdminScreensTest` added; `NavigationTest` opens the main window without login.
 - Iteration 2 (06/12): tests run on a local PostgreSQL instead of Supabase (user's choice); fixture timestamp casts; `AdminScreensTest` searches the never-shown main stage as well as the open dialogs.
+- Iteration 3 (14/12, PR #23 review): the last-admin check ignores deleted admins and locks the groups first; create / update refuse a birth date after today (Vietnam time), shown on the date picker.
 
 ---
 

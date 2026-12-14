@@ -129,6 +129,7 @@ public class UserFormController {
                 case "email" -> emailField;
                 case "password" -> passwordField;
                 case "gender" -> genderBox;
+                case "birthDate" -> birthDatePicker;
                 default -> null;
             };
             if (field != null) {
@@ -141,7 +142,8 @@ public class UserFormController {
     private void clearErrors() {
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
-        for (Control field : new Control[]{usernameField, fullNameField, emailField, passwordField, genderBox}) {
+        for (Control field : new Control[]{usernameField, fullNameField, emailField, passwordField, genderBox,
+                birthDatePicker}) {
             field.getStyleClass().remove("error");
         }
     }

@@ -142,20 +142,29 @@ public final class UserDao {
 
     /**
      * UC-34 / D11: sets {@code deleted_at}, keeps every history row. Refused while the user is the last admin of an
-     * open group, because transfer / closure (D33) is not built yet.
+     * open group, because transfer / closure (D33) is not built yet. Soft-deleted admins do not count, and the
+     * user's open groups are locked first (by id) so two admins of one group deleted at once cannot both pass.
      */
     public void softDelete(AdminUser actor, long userId) throws SQLException {
         db.inTransaction(c -> {
             lockUser(c, userId);
+            Db.query(c, """
+                    SELECT c.conversation_id
+                    FROM membership_periods p JOIN conversations c USING (conversation_id)
+                    WHERE p.user_id = ? AND p.left_at IS NULL AND p.group_role = 'ADMIN'
+                      AND c.conversation_type = 'GROUP' AND c.closed_at IS NULL
+                    ORDER BY c.conversation_id
+                    FOR NO KEY UPDATE OF c
+                    """, row -> row.getLong(1), userId);
             List<String> groups = Db.query(c, """
                     SELECT c.group_name
                     FROM membership_periods p JOIN conversations c USING (conversation_id)
                     WHERE p.user_id = ? AND p.left_at IS NULL AND p.group_role = 'ADMIN'
                       AND c.conversation_type = 'GROUP' AND c.closed_at IS NULL
                       AND NOT EXISTS (
-                          SELECT 1 FROM membership_periods o
+                          SELECT 1 FROM membership_periods o JOIN users u ON u.user_id = o.user_id
                           WHERE o.conversation_id = p.conversation_id AND o.left_at IS NULL
-                            AND o.group_role = 'ADMIN' AND o.user_id <> p.user_id)
+                            AND o.group_role = 'ADMIN' AND o.user_id <> p.user_id AND u.deleted_at IS NULL)
                     ORDER BY c.group_name
                     """, row -> row.getString(1), userId);
             if (!groups.isEmpty()) {
@@ -238,6 +247,11 @@ public final class UserDao {
         }
         if (user.gender() != null && !GenderFields.VALUES.contains(user.gender())) {
             throw new DaoException("Giới tính không hợp lệ.", "gender");
+        }
+        // Same rule as REGISTER / UPDATE_PROFILE: not after today in Vietnam time.
+        if (user.birthDate() != null && (user.birthDate().getYear() <= 0
+                || user.birthDate().isAfter(LocalDate.now(Db.ZONE)))) {
+            throw new DaoException("Ngày sinh không hợp lệ.", "birthDate");
         }
     }
 

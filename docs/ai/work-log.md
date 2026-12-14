@@ -823,6 +823,11 @@ Trang
 [08/12/2026 11:05] | SESSION_END | socket-server | PR #14 review updates are ready for a separate commit on feature/socket-server.
 ```
 
+```
+[14/12/2026 16:30] | FILE_MODIFIED | admin-user-mgmt | PR #23 review: UserDao.softDelete ignores soft-deleted admins and locks the user's open groups (FOR NO KEY UPDATE, by id) before the last-admin check; validateProfile refuses a birth date after today in Vietnam time (field birthDate, same rule as REGISTER); UserFormController highlights the date picker
+[14/12/2026 16:30] | VERIFIED | admin-user-mgmt | Admin module verify on a disposable PostgreSQL 17.12 database: AdminDaoTest 13/13 (three new), AdminScreensTest 4/4, FxmlLoadTest 20/20, NavigationTest 4/4, three runs in a row. With the old UserDao the three new tests fail; without the group lock only the concurrent delete test fails
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
