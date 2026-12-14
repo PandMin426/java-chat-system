@@ -45,7 +45,7 @@ Iteration 5 (12/12): S09 runs against the real server. Field errors follow `erro
 | MODIFIED | `src/user/src/main/resources/com/chatapp/user/view/RegisterView.fxml` | V1 sample values turned into prompts; new `fullNameError`, `passwordError`, `formError`; `registerButton` id |
 | CREATED | `src/user/src/test/java/com/chatapp/user/api/AuthRulesTest.java` | 5 rule tests |
 | CREATED | `src/user/src/test/java/com/chatapp/user/AuthApiTest.java` | 10 tests: API on the mock, `CONFLICT` field, error text (incl. `FORBIDDEN`), `FORCE_LOGOUT` and lost connection |
-| CREATED | `src/user/src/test/java/com/chatapp/user/SessionRaceTest.java` | 4 tests on a local `ServerSocket` with the FX thread held: `FORCE_LOGOUT`/EOF right after the `LOGIN` answer, quick login after a slow `LOGOUT`, server down |
+| CREATED | `src/user/src/test/java/com/chatapp/user/SessionRaceTest.java` | 5 tests on a local `ServerSocket` with the FX thread held: `FORCE_LOGOUT`/EOF right after the `LOGIN` answer, quick login after a slow `LOGOUT`, S01 locked while `LOGIN` waits, server down |
 | MODIFIED | `src/user/src/test/java/com/chatapp/user/NavigationTest.java` | Opens a mock session; enters the main window with `enterMain()`; auth test now checks the empty-field message |
 | MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/api/AuthApi.java` | Records `Profile`, `ProfileResult` (replaces `LoginResult`), `UpdateProfileRequest`, `ChangePasswordRequest`; `updateProfile`, `changePassword` |
 | MODIFIED (round 2) | `src/user/src/main/java/com/chatapp/user/api/AuthRules.java` | `samePasswordError` (new password must differ) |
@@ -121,6 +121,7 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` on Minh
 | 20 | (Iteration 7) `ProfileScreenTest.aSaveAnsweredAfterAnotherLoginKeepsTheNewUser`: same, but `reset_demo` logs in before FX runs the answer | User stays `reset_demo` | PASS (fails on the old code: overwritten by `an_nguyen`) |
 | 21 | (Iteration 7) Birth date after today: `ProfileScreenTest.aBirthDateAfterTodayIsRefusedAndNothingIsSent`, `AuthApiTest.updateProfileRefusesABirthDateAfterTodayAndKeepsTheProfile` | S09: "Ngày sinh không được sau hôm nay." under the field, nothing saved; mock: `VALIDATION` / `birthDate`, profile unchanged, today accepted | PASS |
 | 22 | (Iteration 7) `./mvnw -q -o verify` after merging `feature/chat-1-1-ui` (`46ebdea`) | exit 0, 189 tests; `ProfileScreenTest` 15, `AuthApiTest` 16, `SessionRaceTest` 4 | PASS |
+| 23 | (Iteration 8) `SessionRaceTest`: the server holds the `LOGIN` answer, then fails it | Login button, "Quên mật khẩu?" and "Tạo tài khoản" disabled while waiting, enabled again with the wrong-password message | PASS (fails on the old code) |
 
 ---
 
@@ -142,6 +143,7 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` on Minh
 - The client email check uses ASCII `\s`, the server Unicode `\s`, so an email with a no-break space passes the client and comes back as `VALIDATION` `email`; that path was used to check the server error under the email field.
 
 ### Changes from the original plan
+Iteration 8 (PR #18 second review, 14/12): S01 disables both links while `LOGIN` waits; `SessionRaceTest` checks the user before closing the new socket.
 Iteration 7 (PR #21 review, 14/12): S09 saves with the session ticket of iteration 6 (`AppSession.ticket()` / `updateUser`), so a late answer after logout or another login is dropped; a password change ends the session with `AppSession.logout()`; birth date after today refused in S09 (`AuthRules.birthDateError`, Việt Nam time) and in the mock (`UPDATE_PROFILE`, `REGISTER`).
 
 Iteration 6 (PR #18 review, 14/12): login ticket bound to the session's connection; logout drops the TCP connection at once; `setCurrentUser`/`clearUser` removed (`feature/auth-ui-2` must switch `ProfileController` when this is merged into it).

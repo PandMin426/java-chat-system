@@ -844,6 +844,27 @@ Trang
 ```
 
 ```
+[08/12/2026 14:47] | SESSION_START | profile-server | Prepared the approved M5 plan on feature/profile-server from the M2 branch.
+[08/12/2026 14:47] | PLAN_CREATED | profile-server | Recorded S09 profile PATCH, password change, field errors and TCP/PostgreSQL verification.
+[08/12/2026 14:47] | PLAN_APPROVED | profile-server | Minh approved M5 and confirmed that a successful password change must revoke the session after the response.
+[08/12/2026 14:47] | SESSION_END | profile-server | Delivered the approved plan. Implementation and execution of tests are pending.
+```
+
+```
+[08/12/2026 14:59] | SESSION_START | profile-server | Started approved M5 implementation on feature/profile-server.
+[08/12/2026 14:59] | PLAN_UPDATED | profile-server | Documented credential and session publication ordering in AuthService.
+[08/12/2026 14:59] | CODE_WRITTEN | profile-server | Implemented profile PATCH and password change with ACK before socket close.
+[08/12/2026 14:59] | VERIFIED | profile-server | Maven verify passed all 71 tests on PostgreSQL 17.11, including six ProfileFlowTest and six AuthFlowTest cases.
+[08/12/2026 14:59] | DOC_UPDATED | profile-server | Recorded the confirmed password-change protocol and the remaining real TCP S09 check.
+```
+
+```
+[08/12/2026 15:01] | VERIFIED | profile-server | A separate checkout with M1 transport fixes and M2 through M5 passed all 88 tests against PostgreSQL 17.11 with zero failures, errors or skips.
+[08/12/2026 15:01] | COMMIT_REMINDER | profile-server | Keep M5 separate as feat(profile-server): implement profile and password updates.
+[08/12/2026 15:01] | SESSION_END | profile-server | Delivered and verified M5 backend. S09 acceptance awaits UserApp TCP transport.
+```
+
+```
 [08/12/2026 10:59] | SESSION_START | friend-server | Started approved review follow-up on feature/friend-server.
 [08/12/2026 10:59] | PLAN_APPROVED | friend-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
 ```
@@ -859,7 +880,63 @@ Trang
 [08/12/2026 11:05] | SESSION_END | friend-server | PR #16 review fix verified with the stacked backend. K2 through two UserApps awaits TcpServerConnection.
 ```
 
+```
+[08/12/2026 13:22] | SESSION_START | chat-1-1-server | Reviewed the M4 roadmap, socket contract, SQL and M3 TCP delivery pattern.
+[08/12/2026 13:22] | PLAN_CREATED | chat-1-1-server | Prepared the private chat server plan and two-UserApp K3 acceptance scenario.
+[08/12/2026 13:22] | SESSION_END | chat-1-1-server | Submitted the plan for approval. Implementation and K3 verification are pending.
+```
+
+```
+[08/12/2026 13:28] | SESSION_START | chat-1-1-server | Implementing M4 on feature/chat-1-1-server.
+[08/12/2026 13:28] | PLAN_APPROVED | chat-1-1-server | Minh requested implementation of the M4 plan.
+[08/12/2026 13:28] | PLAN_UPDATED | chat-1-1-server | Added the existing message enum and push service to the implementation file list.
+```
+
+```
+[08/12/2026 13:37] | CODE_WRITTEN | chat-1-1-server | Implemented private conversation opening, send and push, sidebar, history, and read state.
+[08/12/2026 13:37] | VERIFIED | chat-1-1-server | Maven verify passed 80 tests on PostgreSQL 17.11 with zero skips, including five ChatFlowTest cases. Two TCP test clients passed the online/offline K3 flow.
+[08/12/2026 13:37] | DOC_UPDATED | chat-1-1-server | Recorded verified private commands and the two-UserApp K3 steps. Current UserApp branches use mock transport.
+[08/12/2026 13:37] | COMMIT_REMINDER | chat-1-1-server | Keep M4 separate as feat(chat-1-1-server): implement private TCP chat.
+```
+
+```
+[08/12/2026 13:37] | VERIFIED | chat-1-1-server | Separate checkout with the M1 transport review patch and M3 base passed 82 tests, with 0 failures, errors, or skips.
+[08/12/2026 13:37] | SESSION_END | chat-1-1-server | M4 backend delivered on feature/chat-1-1-server. GUI K3 awaits UserApp TCP integration.
+```
+
+```
+[08/12/2026 15:56] | SESSION_START | chat-history-server | Reviewed the M6 protocol and M4 message visibility.
+[08/12/2026 15:56] | PLAN_CREATED | chat-history-server | Prepared the private history plan for hide, clear, search and jump with PostgreSQL and TCP verification.
+[08/12/2026 15:56] | SESSION_END | chat-history-server | Delivered the M6 plan for approval. Implementation is pending.
+```
+
+```
+[08/12/2026 16:20] | SESSION_START | chat-history-server | Started M6 implementation from cb129b1.
+[08/12/2026 16:20] | PLAN_APPROVED | chat-history-server | Minh approved implementation of the committed M6 plan.
+```
+
+```
+[08/12/2026 16:26] | PLAN_UPDATED | chat-history-server | Documented Unicode search collation and deterministic send/clear tests.
+[08/12/2026 16:26] | CODE_WRITTEN | chat-history-server | Implemented private message hiding, history clearing, visible search and loading around an anchor.
+[08/12/2026 16:26] | VERIFIED | chat-history-server | Targeted PostgreSQL verification passed all six ChatHistoryFlowTest cases and five ChatFlowTest cases.
+```
+
+```
+[08/12/2026 16:28] | VERIFIED | chat-history-server | Maven verify passed all 86 tests on PostgreSQL 17.11 with zero failures, errors or skips. The K4 history and search scenario passed with two TCP clients.
+[08/12/2026 16:28] | DOC_UPDATED | chat-history-server | Recorded M6 private command coverage and the remaining UserApp acceptance in the feature documentation.
+[08/12/2026 16:28] | COMMIT_REMINDER | chat-history-server | Keep M6 implementation separate as feat(chat-history-server): implement private chat history operations.
+[08/12/2026 16:28] | SESSION_END | chat-history-server | Delivered verified M6 backend. UserApp K4 acceptance awaits the TCP transport.
+```
+
 ### [12/12/2026]
+
+```
+[12/12/2026 19:21] | SESSION_START | chat-history-server | Reviewed M6 backend changes and commit readiness.
+[12/12/2026 19:24] | NOTE | chat-history-server | The container rejects the JDBC startup timezone Asia/Saigon. Reran Maven with -Duser.timezone=Asia/Ho_Chi_Minh.
+[12/12/2026 19:25] | VERIFIED | chat-history-server | Maven verify on a fresh PostgreSQL 17.11 schema passed all 86 tests with zero failures, errors or skips, including six M6 and five M4 flow cases.
+[12/12/2026 19:25] | COMMIT_REMINDER | chat-history-server | Keep the M6 code, flow test and feature documentation in the feature commit. The existing tracking.md changes cover a separate progress update.
+[12/12/2026 19:25] | SESSION_END | chat-history-server | M6 backend is ready for its feature commit. The real UserApp K4 check remains pending.
+```
 
 ```
 [12/12/2026 19:59] | SESSION_START | auth-server | Started the follow-up for Trang's PR review.
@@ -1089,6 +1166,32 @@ Trang
 ```
 
 ```
+[14/12/2026 13:08] | SESSION_START | chat-1-1-server | Checked out PR #24 to integrate main and verify delivery during an in-flight request.
+[14/12/2026 13:09] | FILE_MODIFIED | chat-1-1-server | Merged main at 87e2f07 and kept the work-log entries from both parents.
+[14/12/2026 13:09] | PLAN_UPDATED | chat-1-1-server | Added a TCP and PostgreSQL regression check for MESSAGE_NEW during LOAD_HISTORY.
+[14/12/2026 13:12] | FILE_MODIFIED | chat-1-1-server | Split sending from reading in TestClient and added a blocked-history delivery case to ChatFlowTest. Updated the plan and feature verification results.
+[14/12/2026 13:12] | VERIFIED | chat-1-1-server | Maven verify on PostgreSQL 17.11 passed 86 tests with zero skips. All six ChatFlowTest cases passed, including MESSAGE_NEW arriving before the recipient's LOAD_HISTORY lock was released.
+[14/12/2026 13:12] | SESSION_END | chat-1-1-server | PR #24 backend checks passed after integrating main. Two-UserApp K3 remains a separate integration check.
+```
+
+```
+[14/12/2026 13:16] | SESSION_START | profile-server | Checked out PR #25 for the approved validation fix and integration with main at 831217b.
+[14/12/2026 13:16] | PLAN_UPDATED | profile-server | Added iteration 2 for the shared date rule, atomic profile rejection and PostgreSQL regression checks.
+[14/12/2026 13:18] | FILE_MODIFIED | profile-server | Integrated main in f66ca2a. Preserved both work logs, protocol coverage, M3 and M4 message types and both M5 command handlers.
+[14/12/2026 13:18] | BUG_FIXED | profile-server | UPDATE_PROFILE uses the REGISTER birthDate check in Asia/Ho_Chi_Minh. Added the boundary case in ProfileFlowTest and updated protocol.md and the M5 documentation.
+[14/12/2026 13:18] | VERIFIED | profile-server | Maven clean verify passed 93 tests with zero skips on PostgreSQL 17.11. Profile 7, auth 6, friend 11 and private chat 6 all passed. Rejected edits left both stored fields unchanged.
+[14/12/2026 13:18] | SESSION_END | profile-server | PR #25 backend checks passed on top of M4. S09 verification in UserApp remains separate.
+```
+
+```
+[14/12/2026 13:23] | SESSION_START | chat-history-server | Preparing the M6 branch for handoff to Trang for integration with T8.
+[14/12/2026 13:24] | FILE_MODIFIED | chat-history-server | Integrated main at 7cffe39 after PRs #24 and #25 and retained the work logs of both branches.
+[14/12/2026 13:26] | VERIFIED | chat-history-server | Maven clean verify passed 99 tests on PostgreSQL 17.11 with no skips, including six ChatHistoryFlowTest and six ChatFlowTest cases.
+[14/12/2026 13:26] | FILE_MODIFIED | chat-history-server | Updated the feature verification and recorded the M6 and T8 handoff under PR #26.
+[14/12/2026 13:26] | SESSION_END | chat-history-server | Server ready for Trang to integrate with T8. The two-UserApp acceptance check remains pending.
+```
+
+```
 [14/12/2026 16:04] | SESSION_START | auth-ui | Iteration 7 of auth-ui on feature/auth-ui-2: Minh's PR #21 review (a save answered after logout brings the user back; birth date after today accepted).
 [14/12/2026 16:04] | PLAN_APPROVED | auth-ui | User asked on 14/12/2026 to fix PR #21, keeping to the tracking.md scope (Excel user 2 and 4); S02 left as it is.
 [14/12/2026 16:04] | FILE_MODIFIED | auth-ui | Merged origin/feature/chat-1-1-ui (46ebdea, PR #20 review fix, with the PR #18 and #19 fixes) into feature/auth-ui-2; conflicts in AppSession.java and AuthApiTest.java (took the iteration 6 ticket code with Profile as the user) and in auth-ui.md / plan.md (kept iterations 5 and 6, iteration 6 criteria renumbered 9-12).
@@ -1101,6 +1204,16 @@ Trang
 [14/12/2026 16:04] | FILE_MODIFIED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md (tests 19-22, technical notes, changes) and added plan.md iteration 7.
 [14/12/2026 16:04] | COMMIT_REMINDER | auth-ui | Separate commit: fix(auth-ui): drop a profile save answered after the session ended and refuse future birth dates.
 [14/12/2026 16:04] | SESSION_END | auth-ui | PR #21 review fixed and verified; next: push, ask Minh to re-review.
+```
+
+```
+[14/12/2026 17:10] | SESSION_START | auth-ui | Iteration 8 of auth-ui on feature/auth-ui: PR #18 second review (two LOGIN on one socket, flaky SessionRaceTest check) and the conflict with main after PR #18 moved its base to main.
+[14/12/2026 17:10] | FILE_MODIFIED | auth-ui | Merged origin/main (after #17, #23 base and #24-#27) in 85d01a8; only docs/ai/work-log.md conflicted, kept the entries and tracker rows of both sides.
+[14/12/2026 17:10] | BUG_FIXED | auth-ui | LoginController.setBusy disables the login button and the "Quên mật khẩu?" and "Tạo tài khoản" links (new fx:ids in LoginView.fxml) while LOGIN waits, so S01 cannot be left and a second LOGIN cannot go out on the same socket.
+[14/12/2026 17:10] | BUG_FIXED | auth-ui | SessionRaceTest checks currentUser inside try (Peer fresh = logIn()), before the socket closes.
+[14/12/2026 17:10] | VERIFIED | auth-ui | Criterion 11: s01CannotBeLeftWhileLoginWaits fails on the old LoginController ([true, false, false]) and passes on the fix. Criterion 12: SessionRaceTest 5/5 in five runs; Maven verify on a disposable PostgreSQL 17.12 database passed 142 tests with zero failures or skips.
+[14/12/2026 17:10] | NOTE | auth-ui | friend-ui, chat-1-1-ui and auth-ui-2 still have the old LoginController; they get the fix when feature/auth-ui is merged down the stack.
+[14/12/2026 17:10] | SESSION_END | auth-ui | PR #18 second review fixed; next: Minh re-reviews.
 ```
 
 <!-- APPEND NEW ENTRIES -->
@@ -1126,12 +1239,15 @@ Trang
 | ui-admin-screens | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | socket-server | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
+| profile-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | socket-client | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth (→ tách thành auth-server / auth-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | friend-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | chat-1-1-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | chat-1-1 (→ tách thành chat-1-1-server / chat-1-1-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| chat-history-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
