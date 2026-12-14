@@ -6,7 +6,7 @@
 | Created | 29/11/2026 |
 | Owner(s) | Trang (TM2) |
 | Status | `DONE` |
-| Plan approved by user | YES (29/11/2026); iteration 1 YES (12/12/2026) |
+| Plan approved by user | YES (29/11/2026); iteration 1 YES (12/12/2026); iteration 2 YES (12/12/2026) |
 
 ---
 
@@ -111,6 +111,8 @@ Gives UserApp a single connection object that every screen uses to talk to `serv
 | MODIFY | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Iteration 1: open TCP when `chat.mock=false`, reopen after the server closes |
 | CREATE | `src/user/src/test/java/com/chatapp/user/AppSessionTest.java` | Iteration 1: reopen after close |
 | MODIFY | `docs/frontend/ai/socket-client/plan.md` | Iteration 1 section and criteria 6–10 |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java` | Iteration 2: a failing `onClosed` listener no longer stops `shutdown` |
+| MODIFY | `src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java` | Iteration 2: regression test for a failing listener |
 | MODIFY | `docs/ai/work-log.md` | Log entries and progress tracker (Rule 3) |
 
 ---
@@ -155,6 +157,7 @@ Gives UserApp a single connection object that every screen uses to talk to `serv
 | 8 | (Iteration 1) A frame without `reqId` reaches the listeners of its `type`, as the record registered for that type (raw `JsonNode` otherwise) | `TcpServerConnectionTest` | PASS |
 | 9 | (Iteration 1) Server EOF or refused connect fails every pending future with a non-`ServerException` and calls `onClosed` with the cause; `close()` calls it with `null` | `TcpServerConnectionTest` | PASS |
 | 10 | (Iteration 1) With `chat.mock=false`, `AppSession.connection()` returns one connection until the server closes it, then a new one | `AppSessionTest`; manual run against Minh's server (`feature/auth-server`) with `TestClient`-style LOGIN/LOGOUT/LOGIN | PASS |
+| 11 | (Iteration 2) When the first `onClosed` listener throws, the next listener still runs exactly once, every pending future fails with a connection error, and a second `close()` reports nothing more | `TcpServerConnectionTest.failingClosedListenerDoesNotLeavePendingRequests` (fails on the old `shutdown`) | PASS |
 
 ---
 
@@ -169,6 +172,12 @@ Gives UserApp a single connection object that every screen uses to talk to `serv
 3. `AppSession.open` keeps the config. With `chat.mock=true` it still creates the mock; otherwise `connection()` creates a `TcpServerConnection` from `chat.host` / `chat.port` on demand and forgets it when it closes, so the next call (for example the next `LOGIN`) opens a new socket. The push-type map is empty on this branch; `friend-ui` and `chat-1-1-ui` add `FRIEND_STATUS` and `MESSAGE_NEW` when they are merged on top.
 **Impact:** files in section 6 marked "Iteration 1"; no new dependency (Jackson comes from `common` since PR #14); criteria 6–10 added to section 9; assumption 4 no longer holds. Out of scope still: changing `api/` classes, controllers and mocks for the real DTOs and `error.field` (task T2, branches `auth-ui` … `auth-ui-2`).
 
+## [ITERATION 2 - 12/12]
+**Reason for change:** Minh's review of PR #17 (12/12) reproduced with a local socket test: if an `onClosed` listener throws, `shutdown` stops before failing the pending futures, so a request waiting for an answer never completes. `close()` cannot clean up afterwards because `closed` is already set.
+**Old approach:** `shutdown` calls every `onClosed` listener with `forEach`, then fails the pending futures and clears them.
+**New approach:** Keep the order (listeners first, so `AppSession` forgets the old connection before callers see their request fail). Each listener runs in its own `try`; a `RuntimeException` is logged with `System.Logger` (the user module has no logging library) and the next listener still runs. Failing and clearing the pending futures moves into `finally`.
+**Impact:** only `TcpServerConnection.shutdown` and one new test in `TcpServerConnectionTest`; no new dependency; criterion 11 added to section 9. Push listeners that throw still end the connection through `read`; Minh's review did not cover them, so they stay unchanged.
+
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
 ---
@@ -177,9 +186,9 @@ Gives UserApp a single connection object that every screen uses to talk to `serv
 
 | Field | Value |
 |---|---|
-| Completion date | 29/11/2026; iteration 1 on 12/12/2026 |
-| Commit message to use | `feat(socket-client): add AppConfig, ServerConnection and mock server for UserApp`; iteration 1: `feat(socket-client): add TcpServerConnection and reconnect after server close` |
-| Notes | Done: AppConfig, JavaFX optional in common, ServerConnection, ServerException, MockServerConnection, AppSession, UserApp wiring, 11 new tests. Not done: TcpServerConnection (waits for Minh's protocol envelope). Iteration 1 (12/12): TcpServerConnection, ServerException.field, AppSession opens TCP when chat.mock=false and reopens after the server closes; 11 new tests (8 TcpServerConnectionTest, 3 AppSessionTest), 81/81 build-wide; 7/7 manual checks against Minh's server from feature/profile-server on a disposable PostgreSQL 17 database. `offPush` is not on this branch's interface (added by friend-ui), so TcpServerConnection must implement it when merged into friend-ui. Not done: api/ classes, controllers and mocks for the real DTOs and error.field (T2). |
+| Completion date | 29/11/2026; iteration 1 and 2 on 12/12/2026 |
+| Commit message to use | `feat(socket-client): add AppConfig, ServerConnection and mock server for UserApp`; iteration 1: `feat(socket-client): add TcpServerConnection and reconnect after server close`; iteration 2: `fix(socket-client): keep closing when an onClosed listener fails` |
+| Notes | Done: AppConfig, JavaFX optional in common, ServerConnection, ServerException, MockServerConnection, AppSession, UserApp wiring, 11 new tests. Not done: TcpServerConnection (waits for Minh's protocol envelope). Iteration 1 (12/12): TcpServerConnection, ServerException.field, AppSession opens TCP when chat.mock=false and reopens after the server closes; 11 new tests (8 TcpServerConnectionTest, 3 AppSessionTest), 81/81 build-wide; 7/7 manual checks against Minh's server from feature/profile-server on a disposable PostgreSQL 17 database. `offPush` is not on this branch's interface (added by friend-ui), so TcpServerConnection must implement it when merged into friend-ui. Not done: api/ classes, controllers and mocks for the real DTOs and error.field (T2). Iteration 2 (12/12, PR #17 review): a throwing onClosed listener is logged and skipped, pending futures fail in finally; 1 new test, 86/86 build-wide offline. |
 
 Do NOT write a commit hash here. This file is part of the commit itself, so the hash does not exist yet when the file is written.
 

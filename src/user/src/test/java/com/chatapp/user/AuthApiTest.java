@@ -6,6 +6,7 @@ import com.chatapp.user.api.AuthApi.ChangePasswordRequest;
 import com.chatapp.user.api.AuthApi.Profile;
 import com.chatapp.user.api.AuthApi.RegisterRequest;
 import com.chatapp.user.api.AuthApi.UpdateProfileRequest;
+import com.chatapp.user.api.AuthRules;
 import com.chatapp.user.net.ErrorText;
 import com.chatapp.user.net.MockServerConnection;
 import com.chatapp.user.net.ServerException;
@@ -138,6 +139,12 @@ class AuthApiTest {
         assertEquals("email", email.field());
     }
 
+    /** Logs in the way S01 does: ticket first, then the user from the answer. */
+    private static void logIn() throws Exception {
+        long ticket = AppSession.beginLogin();
+        assertTrue(AppSession.completeLogin(ticket, get(AuthApi.login("an_nguyen", "matkhau123")).profile()));
+    }
+
     @Test
     void updateProfileReturnsTheSavedProfile() throws Exception {
         login("an_nguyen", "matkhau123");
@@ -164,6 +171,21 @@ class AuthApiTest {
 
         assertEquals("CONFLICT", e.code());
         assertEquals("email", e.field());
+    }
+
+    @Test
+    void updateProfileRefusesABirthDateAfterTodayAndKeepsTheProfile() throws Exception {
+        login("an_nguyen", "matkhau123");
+        LocalDate today = LocalDate.now(AuthRules.BIRTH_DATE_ZONE);
+
+        ServerException e = failure(AuthApi.updateProfile(
+                new UpdateProfileRequest("Nguyễn Văn An", "an.nguyen@gmail.com", null, today.plusDays(1), "Nam")));
+
+        assertEquals("VALIDATION", e.code());
+        assertEquals("birthDate", e.field());
+        assertEquals(LocalDate.of(2004, 5, 12), login("an_nguyen", "matkhau123").birthDate());
+        assertEquals(today, get(AuthApi.updateProfile(
+                new UpdateProfileRequest("Nguyễn Văn An", "an.nguyen@gmail.com", null, today, "Nam"))).profile().birthDate());
     }
 
     @Test
@@ -200,7 +222,10 @@ class AuthApiTest {
 
     @Test
     void logoutSucceeds() throws Exception {
+        logIn();
+
         assertNull(get(AuthApi.logout()));
+        assertNull(AppSession.currentUser());
     }
 
     @Test
@@ -213,7 +238,7 @@ class AuthApiTest {
 
     @Test
     void forceLogoutClearsTheUserAndExplainsWhy() throws Exception {
-        AppSession.setCurrentUser(login("an_nguyen", "matkhau123"));
+        logIn();
 
         ((MockServerConnection) AppSession.connection()).push("FORCE_LOGOUT", null);
 
@@ -223,7 +248,7 @@ class AuthApiTest {
 
     @Test
     void lostConnectionSendsTheUserBackToLogin() throws Exception {
-        AppSession.setCurrentUser(login("an_nguyen", "matkhau123"));
+        logIn();
 
         AppSession.connection().close();
 

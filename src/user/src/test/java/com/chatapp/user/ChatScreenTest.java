@@ -41,6 +41,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -256,6 +257,74 @@ class ChatScreenTest {
 
         assertTrue(FxTestSupport.waitFor(() -> retryLink() == null && "Gửi lại nhé".equals(last(bubbles()))));
         assertEquals(2, calls.get());
+    }
+
+    @Test
+    void anAnswerKeepsWhatWasTypedWhileTheMessageWasOnItsWay() throws Exception {
+        showChats();
+        CountDownLatch answer = new CountDownLatch(1);
+        AtomicLong nextId = new AtomicLong(9990);
+        mock().handle("SEND_MESSAGE", payload -> {
+            try {
+                answer.await(2, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            SendRequest request = (SendRequest) payload;
+            return new Sent(new ChatMessage(nextId.incrementAndGet(), request.conversationId(), ChatApi.PRIVATE,
+                    new PublicUser(0, "an_nguyen", "Nguyễn Văn An"), Instant.now(), request.text()));
+        });
+
+        FxTestSupport.onFx(() -> {
+            composer().setText("first");
+            sendButton().fire();
+            composer().setText("second");
+            return null;
+        });
+        answer.countDown();
+
+        assertTrue(FxTestSupport.waitFor(() -> "first".equals(last(bubbles()))));
+        FxTestSupport.onFx(() -> {
+            assertEquals(1, bubbles().stream().filter("first"::equals).count());
+            assertEquals("second", composer().getText());
+            sendButton().fire();
+            return null;
+        });
+        // Nothing typed while this one was on its way, so the composer empties as usual.
+        assertTrue(FxTestSupport.waitFor(() -> "second".equals(last(bubbles())) && composer().getText().isEmpty()));
+    }
+
+    @Test
+    void aMessagePushedBeforeTheLatestPageStaysWhenThePageMissesIt() throws Exception {
+        assertPushedBeforeLatestPageShowsOnce(false);
+    }
+
+    @Test
+    void aMessagePushedBeforeTheLatestPageShowsOnceWhenThePageHasIt() throws Exception {
+        assertPushedBeforeLatestPageShowsOnce(true);
+    }
+
+    /** The server reads the page, pushes a new message, then answers with the page; the message shows exactly once. */
+    private void assertPushedBeforeLatestPageShowsOnce(boolean pageHasIt) throws Exception {
+        showChats();
+        Conversation ly = row("Lê Cẩm Ly");
+        ChatMessage inPage = new ChatMessage(9980, ly.conversationId(), ChatApi.PRIVATE, ly.peer(),
+                Instant.now().minusSeconds(60), "Tin trong trang");
+        ChatMessage pushed = new ChatMessage(9981, ly.conversationId(), ChatApi.PRIVATE, ly.peer(),
+                Instant.now(), "Tin đến giữa chừng");
+        mock().handle("LOAD_HISTORY", payload -> {
+            mock().push("MESSAGE_NEW", new MessageNew(pushed));
+            return new History(pageHasIt ? List.of(pushed, inPage) : List.of(inPage), null, null, 0);
+        });
+
+        clickRow("Lê Cẩm Ly");
+
+        assertTrue(FxTestSupport.waitFor(() -> "Lê Cẩm Ly".equals(text("#peerNameLabel"))
+                && bubbles().contains("Tin trong trang")));
+        FxTestSupport.onFx(() -> {
+            assertEquals(List.of("Tin trong trang", "Tin đến giữa chừng"), bubbles());
+            return null;
+        });
     }
 
     @Test

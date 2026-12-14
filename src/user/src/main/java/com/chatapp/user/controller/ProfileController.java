@@ -106,11 +106,11 @@ public class ProfileController {
         String email = emailField.getText().trim();
         show(infoNotice, false);
         show(infoError, null);
-        show(birthDateError, null);
         show(genderError, null);
-        // & instead of && so both fields show their error at once
+        // & instead of && so every field shows its error at once
         boolean valid = show(fullNameError, AuthRules.fullNameError(fullName))
-                & show(emailError, AuthRules.emailError(email));
+                & show(emailError, AuthRules.emailError(email))
+                & show(birthDateError, AuthRules.birthDateError(birthDatePicker.getValue()));
         if (!valid) {
             return;
         }
@@ -118,13 +118,17 @@ public class ProfileController {
         UpdateProfileRequest request = new UpdateProfileRequest(fullName, email, address.isEmpty() ? null : address,
                 birthDatePicker.getValue(), genderBox.getValue());
         saveButton.setDisable(true);
+        long ticket = AppSession.ticket();
         AuthApi.updateProfile(request).whenComplete((result, error) -> Platform.runLater(() -> {
             saveButton.setDisable(false);
             if (error != null) {
                 showSaveError(error);
                 return;
             }
-            AppSession.setCurrentUser(result.profile());
+            // Logged out (or into another session) while saving: the answer belongs to a session that is gone.
+            if (!AppSession.updateUser(ticket, result.profile())) {
+                return;
+            }
             fill(result.profile());
             show(infoNotice, true);
         }));
@@ -186,7 +190,7 @@ public class ProfileController {
         AuthApi.changePassword(new ChangePasswordRequest(current, next)).whenComplete((ignored, error) -> {
             if (error == null) {
                 // Before the socket close that follows, so AppSession does not report a lost connection.
-                AppSession.clearUser();
+                AppSession.logout();
             }
             Platform.runLater(() -> {
                 changePasswordButton.setDisable(false);

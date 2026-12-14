@@ -5,8 +5,8 @@
 | Feature name | `auth-ui` |
 | Created | 29/11/2026 |
 | Owner(s) | Trang (TM2) |
-| Status | `DONE` (iteration 5, S09 on the real server, 12/12; round 2 done 30/11, round 3 S03 on 02/12, iteration 4 done 12/12) |
-| Plan approved by user | Round 1: YES (29/11/2026) · Round 2: YES (30/11/2026) · Iterations 4–5: YES (12/12/2026) |
+| Status | `DONE` (iteration 7, PR #21 review, 14/12; iteration 6, PR #18 review, 14/12; iteration 5, S09 on the real server, 12/12; round 2 done 30/11, round 3 S03 on 02/12, iteration 4 done 12/12) |
+| Plan approved by user | Round 1: YES (29/11/2026) · Round 2: YES (30/11/2026) · Iterations 4–6: YES (12/12/2026) · Iteration 7: YES (14/12/2026) |
 
 ---
 
@@ -116,6 +116,11 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 | MODIFY | `src/user/src/test/java/com/chatapp/user/NavigationTest.java` | Enter main window without the login click |
 | CREATE | `docs/frontend/ai/auth-ui/auth-ui.md` | Feature description document (Rule 2) |
 | MODIFY | `docs/ai/work-log.md` | Log entries and progress tracker (Rule 3) |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Iteration 6: login ticket bound to its connection; logout detaches the TCP connection |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/api/AuthApi.java` | Iteration 6: `logout` sends on the connection `AppSession.logout()` hands back |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/controller/LoginController.java` | Iteration 6: take a ticket before `LOGIN`, set the user only while it is valid |
+| MODIFY | `src/user/src/main/java/com/chatapp/user/controller/MainController.java` | Iteration 6: logout goes through `AuthApi.logout()` only |
+| CREATE | `src/user/src/test/java/com/chatapp/user/SessionRaceTest.java` | Iteration 6: S01 against a local `ServerSocket` with the FX thread held |
 
 ---
 
@@ -286,6 +291,45 @@ Round 1 of `auth-ui` (roadmap 27/11): makes S01 Đăng nhập and S02 Đăng ký
 |---|---|---|---|
 | 7 | Mock + screens: errors by `field`, password change returns to S01 with the notice and no user; whole build green | `./mvnw -q -o -B verify` exits 0 (`AuthApiTest`, `ProfileScreenTest`) | PASS (164 tests) |
 | 8 | K1 S09 on the real server: S09 shows the logged-in profile; save works; an email of another account and an email the server rejects show under the email field; wrong current password under its field; password change → S01 with "Đã đổi mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới.", no "Mất kết nối"; the old password fails and the new one logs in | Real screens driven by a temporary driver with `chat.mock=false` against `feature/profile-server` | PASS (10/10 checks; K1 S01/S02 12/12 again on this branch) |
+
+## [ITERATION 6 - 12/12]
+**Reason for change:** Minh's review of PR #18 (12/12, CHANGES_REQUESTED) reproduced with JavaFX + mock: `LOGIN` succeeds and its callback waits in `Platform.runLater`; `FORCE_LOGOUT` arrives first, `endSession` sees no user and returns; then the callback sets the user and opens ChatView. The user is back in a session the server just revoked. Minh also flagged (not reproduced on TCP) that `onLogout` opens S01 while the old socket is still waiting for the `LOGOUT` answer, so a quick second `LOGIN` can go out on the socket the server is about to close. Iteration 5 lives on `feature/auth-ui-2`; this number follows it so the logs merge.
+**Old approach:** `AppSession` keeps only `currentUser`; `endSession` acts only when it is set and does not look at which connection the event came from; `LoginController` calls `setCurrentUser` in its callback; `MainController.onLogout` calls `clearUser()` then `AuthApi.logout()` on the current connection.
+**New approach:**
+1. `AppSession` keeps, under its lock, the connection of the session (`sessionConnection`: the one the user logged in or is logging in on) and a counter `loginId`. `beginLogin()` bumps the counter, binds the current connection and returns the counter as a ticket. `completeLogin(ticket, user)` sets the user and returns `true` only if no newer login, logout or session end has happened since. `LoginController` calls it on the thread that got the answer (before `Platform.runLater`), so a `FORCE_LOGOUT` or EOF right behind the answer already finds the user; the FX part opens ChatView only if `isCurrent(ticket)` still holds.
+2. `FORCE_LOGOUT` and `onClosed` pass their connection to `endSession`. If it is not the session's connection (already logged out, or an older connection), the event is ignored. Otherwise the ticket is invalidated and the user cleared; S01 with the reason is shown only if the user was set. Before that, S01 is still on screen and a `LOGIN` that was waiting fails and shows its own error (changed 14/12, see below).
+3. `AppSession.logout()` ends the session the same way (no notice) and returns the session's connection, or `null` when there is none. A TCP connection is also forgotten at once, so the next `connection()` opens a new socket; the mock stays. `AuthApi.logout()` sends `LOGOUT` on that connection (completes at once with `null` when there is none). `MainController.onLogout` keeps "go to S01 right away" and only calls `AuthApi.logout()`.
+4. `clearUser()` and `setCurrentUser()` become unused here and are removed (Rule 11). `feature/auth-ui-2` still uses them in `ProfileController`; that is PR #21's review and is fixed when this branch is merged into it.
+**Assumption:** a failed `LOGIN` (wrong password) keeps its connection as the session's; if that connection later drops, the ticket is invalidated silently (the user is already on S01).
+**Change 14/12 (before commit):** the first draft of step 2 showed S01 with "Mất kết nối" even when no user was set. With the server down, the TCP connect fails, the connection closes and that new S01 replaced the one showing "Không kết nối được máy chủ. Thử lại." and the typed username (the code before iteration 6 did not do this). Fixed by setting the user on the answer thread (step 1) and navigating only when a user was set (step 2); criterion 10 covers it.
+**Impact:** files marked "Iteration 6" in section 6; no new dependency; no WebSocket (Rule 8). New criteria 9–12 below (numbered 7–10 on `feature/auth-ui`, renumbered after iteration 5 when merged into `feature/auth-ui-2`).
+
+| # | Criterion (iteration 6) | How to verify | Result |
+|---|---|---|---|
+| 9 | `LOGIN` answered, then `FORCE_LOGOUT` (or EOF) before the FX thread runs the callback: after FX catches up the user is `null`, S01 shows "Tài khoản của bạn vừa đăng nhập ở máy khác." (or "Mất kết nối máy chủ. Hãy đăng nhập lại."); a normal login afterwards opens ChatView | `SessionRaceTest` (FX thread held with a latch, local `ServerSocket` as server) | PASS (14/12; both cases fail on the old code) |
+| 10 | Logout with a slow `LOGOUT` answer: the next `LOGIN` goes out on a new socket; the late answer and close of the old socket do not end the new session | `SessionRaceTest` | PASS (14/12; fails on the old code: the second `LOGIN` never reached a new socket) |
+| 11 | Existing behaviour and the whole build stay green | `./mvnw -o verify` exits 0 | PASS (14/12, 105 tests, 0 failures) |
+| 12 | Server down: `LOGIN` on S01 shows "Không kết nối được máy chủ. Thử lại.", keeps the username and shows no "Mất kết nối" screen | `SessionRaceTest` | PASS (14/12) |
+
+## [ITERATION 7 - 14/12]
+**Reason for change:** Minh's review of PR #21 (12/12, CHANGES_REQUESTED):
+1. (must fix, reproduced with JavaFX + mock) `ProfileController.onSave()` always sets the user from the `UPDATE_PROFILE` answer; if the user logs out before FX runs it, `currentUser` comes back;
+2. (read in code) a birth date after today is sent as is, and `MockAuth` saves it; the server already refuses it on `REGISTER` (M2) and will on `UPDATE_PROFILE` (#25).
+Merging `feature/chat-1-1-ui` (with iteration 6 from `feature/auth-ui`) also removed `setCurrentUser`/`clearUser`, which this branch still used.
+**Scope (tracking.md 1.5, Excel user 2 and 4):** only S09 save and password change. S02 keeps its current birth date handling (Excel user 1, PR #18); the mock refuses it on `REGISTER` like the server, nothing else changes there.
+**Old approach:** `AppSession.setCurrentUser(result.profile())` in the save callback; `AppSession.clearUser()` after a password change; no birth date check.
+**New approach:**
+1. `AppSession.ticket()` returns the session's ticket (iteration 6); `updateUser(ticket, profile)` sets the user only if the ticket is still current and someone is logged in. `onSave` takes the ticket before `UPDATE_PROFILE`; a stale answer is dropped and the form is not filled. Logout, kick and a new login (even into the same account) all change the ticket.
+2. After a password change, `AppSession.logout()` ends the session before the socket closes (replaces `clearUser()`).
+3. `AuthRules.birthDateError`: `null` and today allowed, tomorrow refused, today in `Asia/Ho_Chi_Minh` like the server. S09 shows it under the birth date field and sends nothing. `MockAuth` answers `VALIDATION` with `field = birthDate` ("Ngày sinh không hợp lệ.", the server's text) before saving, on `UPDATE_PROFILE` and `REGISTER`.
+4. Merge: `AppSession` and `AuthApiTest` take iteration 6 with `Profile` as the user; the docs keep iterations 5 and 6 (iteration 6's criteria renumbered 9–12); `MainController` gets back its `AppSession` import for the D9 bar.
+**Impact:** files: `AppSession.java`, `ProfileController.java`, `AuthRules.java`, `MockAuth.java`, `MainController.java`, `ProfileScreenTest.java` (3 tests, ticket login helper), `AuthApiTest.java` (1 test), this plan, `auth-ui.md`, `docs/ai/work-log.md`. No new dependency; no WebSocket (Rule 8).
+
+| # | Criterion (iteration 7) | How to verify | Result |
+|---|---|---|---|
+| 13 | A save answered after logout leaves no user; after logging in as another account that account is kept | `ProfileScreenTest.aSaveAnsweredAfterLogoutDoesNotBringTheUserBack`, `…AfterAnotherLoginKeepsTheNewUser` (FX thread held) | PASS (both fail on the old code) |
+| 14 | A birth date after today is refused under its field and nothing changes; the mock answers `VALIDATION` / `birthDate`; today is accepted | `ProfileScreenTest.aBirthDateAfterTodayIsRefusedAndNothingIsSent`, `AuthApiTest.updateProfileRefusesABirthDateAfterTodayAndKeepsTheProfile` | PASS |
+| 15 | Whole build green after the merge | `./mvnw -q -o verify` exits 0 | PASS (189 tests) |
 
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 

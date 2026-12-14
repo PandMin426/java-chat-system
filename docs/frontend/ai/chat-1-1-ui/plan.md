@@ -214,6 +214,24 @@ All rows of type QUESTION MUST have Status `RESOLVED` before coding starts.
 | 8 | Mock + API in the new shapes; unconfirmed send without Thử lại and catch-up by `afterMessageId`; whole build green | `./mvnw -q -o -B verify` exits 0 (`ChatApiTest`, `ChatScreenTest`) | PASS (152 tests) |
 | 9 | K3 on the real server with `demo_an` (real S04) and `demo_binh` (second connection): messages both ways in real time; `demo_an` offline while `demo_binh` sends, then logs in and sees the messages with the right unread count; opening the chat (`MARK_READ`) brings the badge to 0; after a block, sending gets `BLOCKED` ("Không thể gửi tin nhắn tới người này") | Real screens driven by a temporary driver, `chat.mock=false`, `feature/chat-1-1-server` | PASS (10/10 checks, run twice) |
 
+## [ITERATION 3 - 14/12]
+**Reason for change:** Minh's PR #20 review:
+1. (must fix, reproduced with JavaFX + mock) the answer to a message clears the composer even if the user typed the next message while it was on its way: `sending` turns Gửi off but not typing, and `send()` clears whenever the text came from the composer;
+2. (risk, not reproduced on TCP) `loadLatest()` empties `messages` before adding the page; if the server reads page H, pushes M, then answers H without M, the H callback removes M from the screen although `MARK_READ` may have been sent for it.
+**Old approach:** the answer clears the composer whenever the text came from it; the newest page replaces everything shown. On the mock, a push made inside a handler reached the listeners only after that handler's answer, so case 2 could not be tested.
+**New approach:**
+1. `ChatController`: `draftVersion` goes up on every composer change; `send()` keeps the version it started from and the answer clears the composer only if it is unchanged (still in the same chat, as before). No string compare, so typing the same text again also stays. `BLOCKED` keeps the text as before.
+2. `ChatController.loadLatest()`: keeps what is in `messages` when the page arrives (only messages of this opening: `show()` empties it), puts the page in, then adds back by `messageId` what the page lacks (`addMissing`, shared with `catchUp()`).
+3. `MockServerConnection.push()`: called from the mock's own thread (inside a handler) it delivers at once, before the handler's answer, the order the server writes to the socket; from elsewhere it is queued as before.
+4. Before this, `feature/friend-ui` (`d987758`, PR #19 review fix, with the PR #18 fix and PRs #15/#16) was merged in without conflict. Its `SessionRaceTest.quickLoginAfterLogoutUsesANewSocket` expected `LOGOUT` as the next request after login, but on this branch the main window is S04, which asks for friends and conversations first; the test now skips those (`readSkipping`).
+**Impact:** files: `ChatController.java`, `MockServerConnection.java`, `ChatScreenTest.java` (3 tests), `MockServerConnectionTest.java` (1 test), `SessionRaceTest.java`, this plan, `chat-1-1-ui.md`, `docs/ai/work-log.md`. No new dependency; no WebSocket (Rule 8). Merge down to `auth-ui-2` afterwards.
+
+| # | Criterion (iteration 3) | How to verify | Result |
+|---|---|---|---|
+| 10 | Text typed while a message is on its way stays; without typing the composer empties as before | `ChatScreenTest.anAnswerKeepsWhatWasTypedWhileTheMessageWasOnItsWay`: answer to `first` held, `second` typed, answer released → `first` once, composer `second`; sending `second` empties it | PASS (fails on the old code: composer empty) |
+| 11 | A message pushed before the newest page shows exactly once, whether the page has it or not | `ChatScreenTest.aMessagePushedBeforeTheLatestPageStaysWhenThePageMissesIt`, `…ShowsOnceWhenThePageHasIt` | PASS (the first fails on the old code: M gone) |
+| 12 | Mock order and whole build after the merge | `MockServerConnectionTest.aPushFromAHandlerArrivesBeforeItsAnswer`; `./mvnw -q -o verify` exits 0 | PASS (167 tests) |
+
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 
 ---

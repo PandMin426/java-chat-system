@@ -6,6 +6,7 @@ import com.chatapp.user.api.AuthApi.Profile;
 import com.chatapp.user.api.AuthApi.ProfileResult;
 import com.chatapp.user.api.AuthApi.RegisterRequest;
 import com.chatapp.user.api.AuthApi.UpdateProfileRequest;
+import com.chatapp.user.api.AuthRules;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -70,6 +71,7 @@ public final class MockAuth {
         if (emailTaken(request.email(), null)) {
             throw new ServerException("CONFLICT", "Email đã được sử dụng.", "email");
         }
+        checkBirthDate(request.birthDate());
         add(new Profile(accounts.size() + 1L, request.username(), request.fullName(), request.email(),
                 request.address(), request.birthDate(), request.gender(), Instant.now(), false),
                 request.password(), false);
@@ -81,11 +83,19 @@ public final class MockAuth {
         if (emailTaken(request.email(), loggedIn)) {
             throw new ServerException("CONFLICT", "Email đã được sử dụng.", "email");
         }
+        checkBirthDate(request.birthDate());
         Profile p = account.profile();
         Profile updated = new Profile(p.userId(), p.username(), request.fullName(), request.email(),
                 request.address(), request.birthDate(), request.gender(), p.createdAt(), p.mustChangePassword());
         accounts.put(loggedIn, new Account(updated, account.password(), account.locked()));
         return new ProfileResult(updated);
+    }
+
+    /** A birth date after today (Việt Nam time) is refused before anything is saved, as the server does. */
+    private static void checkBirthDate(LocalDate birthDate) {
+        if (AuthRules.birthDateError(birthDate) != null) {
+            throw new ServerException("VALIDATION", "Ngày sinh không hợp lệ.", "birthDate");
+        }
     }
 
     /** Wrong current password and a new password equal to it are named by field, as the server does. */

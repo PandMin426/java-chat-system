@@ -73,6 +73,20 @@ class MockServerConnectionTest {
     }
 
     @Test
+    void aPushFromAHandlerArrivesBeforeItsAnswer() throws Exception {
+        List<String> order = new CopyOnWriteArrayList<>();
+        mock.onPush("MESSAGE_NEW", p -> order.add("push"));
+        mock.handle("LOAD_HISTORY", payload -> {
+            mock.push("MESSAGE_NEW", "m");
+            return "page";
+        });
+
+        mock.send("LOAD_HISTORY", null, String.class).thenAccept(page -> order.add("answer")).get(2, TimeUnit.SECONDS);
+
+        assertEquals(List.of("push", "answer"), order);
+    }
+
+    @Test
     void removedListenerGetsNoMorePushes() throws Exception {
         List<String> received = new CopyOnWriteArrayList<>();
         Consumer<Object> removed = p -> received.add("removed:" + p);

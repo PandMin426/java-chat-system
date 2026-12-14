@@ -209,6 +209,44 @@ class FriendScreensTest {
         });
     }
 
+    @Test
+    void twoSearchesInARowShowOnlyTheLatestResults() throws Exception {
+        show("SearchUsersView");
+
+        // Both searches clear the list before either answer reaches the FX thread.
+        FxTestSupport.onFx(() -> {
+            enterQuery("nguyễn");
+            enterQuery("kevin");
+            return null;
+        });
+        settleSearches();
+
+        FxTestSupport.onFx(() -> {
+            assertEquals(List.of("Kevin Trần"), names(results()));
+            assertTrue(labelShown("1 kết quả"));
+            return null;
+        });
+    }
+
+    @Test
+    void lateAnswerDoesNotHideTheMinimumLengthMessage() throws Exception {
+        show("SearchUsersView");
+
+        FxTestSupport.onFx(() -> {
+            enterQuery("nguyễn");
+            enterQuery("n");
+            return null;
+        });
+        settleSearches();
+
+        FxTestSupport.onFx(() -> {
+            assertTrue(names(results()).isEmpty());
+            assertTrue(labelShown("Nhập ít nhất 2 ký tự."));
+            assertFalse(labelShown("4 kết quả"));
+            return null;
+        });
+    }
+
     // ---- helpers; the ones without onFx must run on the FX thread ----
 
     private static MockServerConnection mock() {
@@ -230,11 +268,23 @@ class FriendScreensTest {
 
     private void search(String query) throws Exception {
         FxTestSupport.onFx(() -> {
-            TextField field = field("Tên đăng nhập");
-            field.setText(query);
-            field.fireEvent(new ActionEvent());
+            enterQuery(query);
             return null;
         });
+    }
+
+    private void enterQuery(String query) {
+        TextField field = field("Tên đăng nhập");
+        field.setText(query);
+        field.fireEvent(new ActionEvent());
+    }
+
+    /**
+     * The mock answers in order on one worker thread, so once this extra search returns, the answers to the searches
+     * before it are already queued on the FX thread and the next onFx runs after them.
+     */
+    private static void settleSearches() throws Exception {
+        FriendApi.search("zz").get(2, TimeUnit.SECONDS);
     }
 
     private Parent root() {

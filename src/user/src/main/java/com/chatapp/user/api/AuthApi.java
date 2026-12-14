@@ -1,6 +1,7 @@
 package com.chatapp.user.api;
 
 import com.chatapp.user.AppSession;
+import com.chatapp.user.net.ServerConnection;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -49,8 +50,10 @@ public final class AuthApi {
         return AppSession.connection().send("REGISTER", request, Void.class);
     }
 
+    /** Ends the session at once; {@code LOGOUT} goes out on the session's connection, if there is one. */
     public static CompletableFuture<Void> logout() {
-        return AppSession.connection().send("LOGOUT", null, Void.class);
+        ServerConnection session = AppSession.logout();
+        return session == null ? CompletableFuture.completedFuture(null) : session.send("LOGOUT", null, Void.class);
     }
 
     public static CompletableFuture<ProfileResult> updateProfile(UpdateProfileRequest request) {

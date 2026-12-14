@@ -117,6 +117,8 @@ public class ChatController {
     private Long nextBefore;
     private boolean loadingOlder;
     private boolean sending;
+    /** Goes up on every composer change, so an answer only clears the draft it was sent from. */
+    private long draftVersion;
     private boolean selecting;
     private int selectedCount;
 
@@ -133,7 +135,10 @@ public class ChatController {
         });
         conversationList.setOnMouseClicked(event -> onConversationClicked());
         composerField.addEventFilter(KeyEvent.KEY_PRESSED, this::onComposerKey);
-        composerField.textProperty().addListener((obs, old, text) -> updateComposer());
+        composerField.textProperty().addListener((obs, old, text) -> {
+            draftVersion++;
+            updateComposer();
+        });
         // UC-16: reaching the top of the messages loads 50 older ones.
         messageScroll.vvalueProperty().addListener((obs, old, value) -> {
             if (value.doubleValue() == 0 && old.doubleValue() > 0) {
@@ -346,8 +351,11 @@ public class ChatController {
                 showError(ErrorText.of(error));
                 return;
             }
+            // A push (or my own sent message) may arrive before this page; the page may or may not hold it.
+            List<ChatMessage> arrived = List.copyOf(messages);
             messages.clear();
             messages.addAll(history.items().reversed());
+            addMissing(arrived);
             nextBefore = history.nextBeforeMessageId();
             render();
             scrollToBottom();
@@ -413,11 +421,7 @@ public class ChatController {
                     if (!isOpen(id) || error != null) {
                         return;
                     }
-                    for (ChatMessage m : history.items()) {
-                        if (messages.stream().noneMatch(old -> old.messageId() == m.messageId())) {
-                            messages.add(m);
-                        }
-                    }
+                    addMissing(history.items());
                     render();
                     scrollToBottom();
                     if (history.nextAfterMessageId() != null) {
@@ -426,6 +430,15 @@ public class ChatController {
                         markRead();
                     }
                 }));
+    }
+
+    /** Adds, at the end and in order, the messages not shown yet; the same message never shows twice. */
+    private void addMissing(List<ChatMessage> items) {
+        for (ChatMessage m : items) {
+            if (messages.stream().noneMatch(old -> old.messageId() == m.messageId())) {
+                messages.add(m);
+            }
+        }
     }
 
     /** Marks the newest message read; the list reloads so its unread badge disappears. */
@@ -539,6 +552,7 @@ public class ChatController {
 
     private void send(String text, boolean fromComposer) {
         long id = current.conversationId();
+        long draft = draftVersion;
         sending = true;
         updateComposer();
         ChatApi.send(id, text).whenComplete((message, error) -> Platform.runLater(() -> {
@@ -552,7 +566,8 @@ public class ChatController {
                         failed.add(text);
                     }
                 } else {
-                    if (fromComposer) {
+                    // Gửi is off while sending but typing is not: keep what was typed after this text left.
+                    if (fromComposer && draftVersion == draft) {
                         composerField.clear();
                     }
                     if (error == null) {

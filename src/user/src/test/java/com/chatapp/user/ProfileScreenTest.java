@@ -1,8 +1,11 @@
 package com.chatapp.user;
 
 import com.chatapp.user.api.AuthApi;
+import com.chatapp.user.api.AuthApi.Profile;
+import com.chatapp.user.api.AuthRules;
 import com.chatapp.user.net.MockServerConnection;
 import com.chatapp.user.net.ServerException;
+import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -271,6 +275,77 @@ class ProfileScreenTest {
     }
 
     @Test
+    void aSaveAnsweredAfterLogoutDoesNotBringTheUserBack() throws Exception {
+        saveAnsweredLate(() -> {
+        });
+
+        assertNull(AppSession.currentUser());
+    }
+
+    @Test
+    void aSaveAnsweredAfterAnotherLoginKeepsTheNewUser() throws Exception {
+        saveAnsweredLate(() -> logIn("reset_demo", "matkhau123"));
+
+        Profile user = AppSession.currentUser();
+        assertEquals("reset_demo", user.username());
+        assertFalse(user.fullName().equals("Trần Văn An"));
+    }
+
+    @Test
+    void aBirthDateAfterTodayIsRefusedAndNothingIsSent() throws Exception {
+        showProfile("an_nguyen");
+        LocalDate tomorrow = LocalDate.now(AuthRules.BIRTH_DATE_ZONE).plusDays(1);
+
+        FxTestSupport.onFx(() -> {
+            ((DatePicker) node(INFO, "#birthDatePicker")).setValue(tomorrow);
+            button(INFO, "Lưu thay đổi").fire();
+            assertEquals("Ngày sinh không được sau hôm nay.", shownText(INFO, "#birthDateError"));
+            return null;
+        });
+
+        Thread.sleep(300);
+        FxTestSupport.onFx(() -> {
+            assertFalse(node(INFO, "#infoNotice").isVisible());
+            assertEquals(LocalDate.of(2004, 5, 12), AppSession.currentUser().birthDate());
+            return null;
+        });
+        assertEquals(LocalDate.of(2004, 5, 12), AuthApi.login("an_nguyen", "matkhau123").get(2, TimeUnit.SECONDS)
+                .profile().birthDate());
+    }
+
+    /**
+     * PR #21 review: Lưu is answered, but before the FX thread handles the answer the user logs out (as Đăng xuất
+     * does), then {@code meanwhile} runs. The FX thread is held so the answer waits in its queue.
+     */
+    private void saveAnsweredLate(ThrowingRunnable meanwhile) throws Exception {
+        showProfile("an_nguyen");
+        CountDownLatch release = new CountDownLatch(1);
+        FxTestSupport.onFx(() -> {
+            // Queued before the save, so the answer's FX callback is queued behind it.
+            Platform.runLater(() -> {
+                try {
+                    release.await(5, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            field(INFO, "#fullNameField").setText("Trần Văn An");
+            button(INFO, "Lưu thay đổi").fire();
+            return null;
+        });
+
+        // The mock answers in order, so once LOGOUT is answered the save answer is waiting for the FX thread.
+        AuthApi.logout().get(2, TimeUnit.SECONDS);
+        meanwhile.run();
+        release.countDown();
+        FxTestSupport.onFx(() -> null);
+    }
+
+    private interface ThrowingRunnable {
+        void run() throws Exception;
+    }
+
+    @Test
     void reminderIsGoneAfterLoggingInWithTheNewPassword() throws Exception {
         showProfile("reset_demo");
 
@@ -282,7 +357,7 @@ class ProfileScreenTest {
         });
 
         assertTrue(FxTestSupport.waitFor(() -> stage.getScene().getRoot().lookup("#loginButton") != null));
-        AppSession.setCurrentUser(AuthApi.login("reset_demo", "matkhau456").get(2, TimeUnit.SECONDS).profile());
+        logIn("reset_demo", "matkhau456");
         FxTestSupport.onFx(() -> {
             Navigator.showMain("ProfileView");
             assertFalse(reminder().isVisible());
@@ -290,9 +365,15 @@ class ProfileScreenTest {
         });
     }
 
+    /** Logs in through the API the way S01 does: ticket first, then the user from the answer. */
+    private static void logIn(String username, String password) throws Exception {
+        long ticket = AppSession.beginLogin();
+        assertTrue(AppSession.completeLogin(ticket, AuthApi.login(username, password).get(2, TimeUnit.SECONDS).profile()));
+    }
+
     /** Logs in through the API (as S01 does) and opens S09 in the main window. */
     private void showProfile(String username) throws Exception {
-        AppSession.setCurrentUser(AuthApi.login(username, "matkhau123").get(2, TimeUnit.SECONDS).profile());
+        logIn(username, "matkhau123");
         FxTestSupport.onFx(() -> {
             Navigator.showMain("ProfileView");
             return null;

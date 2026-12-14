@@ -762,6 +762,145 @@ Trang
 [02/12/2026 04:34] | SESSION_START | global | Started creating two separate commits for the completed socket and authentication work.
 [02/12/2026 04:36] | VERIFIED | socket-server | The isolated staged M1 snapshot passed offline Maven verify with 57 tests and no skips.
 [02/12/2026 04:36] | FILE_MODIFIED | socket-server | Recorded the independently verified M1 snapshot for the TCP foundation commit.
+[02/12/2026 04:36] | DECISION | auth-server | Created feature/auth-server from the M1 commit so both features can be reviewed separately.
+[02/12/2026 04:36] | FILE_MODIFIED | auth-server | Updated the work log and tracker for the M2 authentication commit.
+[02/12/2026 04:36] | SESSION_END | global | Prepared separate commits for socket-server and auth-server. The existing Seminar tracking edits remain in the working tree.
+```
+
+```
+[02/12/2026 04:47] | SESSION_START | global | Started updating Minh's task status and schedule for Final and Seminar.
+[02/12/2026 04:50] | VERIFIED | global | Confirmed open Final PRs 14 and 15, open Seminar PRs 5 to 7, and the daily timeline from 02/12 through 12/12.
+[02/12/2026 04:50] | FILE_MODIFIED | global | Updated docs/tracking.md with remaining tasks, PR state, dependencies, and proposed Vietnam-time work blocks.
+[02/12/2026 04:50] | SESSION_END | global | Completed the tracking and timeline update.
+```
+
+```
+[02/12/2026 04:58] | SESSION_START | global | Started the M3 friend-server planning and description requested by Minh.
+[02/12/2026 05:01] | DECISION | friend-server | Created feature/friend-server from M2 commit c01b728 because M3 consumes the authenticated TCP session registry.
+[02/12/2026 05:01] | PLAN_CREATED | friend-server | Created docs/backend/ai/friend-server/plan.md covering nine commands, three pushes, ordered pair locks, and PostgreSQL-backed flow tests.
+[02/12/2026 05:01] | DOC_CREATED | friend-server | Created docs/backend/ai/friend-server/friend-server.md as an implementation-pending description.
+[02/12/2026 05:01] | QUESTION | friend-server | Recorded the open UI question for retained connections and block-list entries after a peer is locked or soft-deleted.
+[02/12/2026 05:01] | VERIFIED | friend-server | Verified template sections, relative links, and the nine-command and three-push table against the existing protocol. No runtime tests were run.
+[02/12/2026 05:01] | SESSION_END | friend-server | Delivered the planning documents and updated the global progress tracker. Implementation awaits plan approval.
+```
+
+```
+[02/12/2026 05:06] | SESSION_START | friend-server | Started recording Minh's approved S06 display rules.
+[02/12/2026 05:07] | DECISION | friend-server | Minh approved showing locked friends as offline, omitting soft-deleted friends from live lists, and retaining eligible blocked entries with the D11 display identity.
+[02/12/2026 05:07] | FILE_MODIFIED | friend-server | Updated the M3 plan and draft description with the resolved decision and corresponding FriendFlowTest criteria.
+[02/12/2026 05:07] | VERIFIED | friend-server | Checked the two documents for consistent S06 behavior and retention of the pending plan and runtime test states.
+[02/12/2026 05:07] | SESSION_END | friend-server | Recorded the approved UI behavior in the M3 planning documents.
+```
+
+```
+[02/12/2026 05:12] | SESSION_START | friend-server | Started M3 implementation from the approved plan.
+[02/12/2026 05:12] | PLAN_APPROVED | friend-server | Minh authorized implementation of the existing plan and the resolved S06 rules.
+[02/12/2026 05:12] | CODE_START | friend-server | Started socket commands, PostgreSQL relationship logic, and presence delivery.
+[02/12/2026 05:22] | FILE_CREATED | friend-server | Added FriendDto, FriendHandler, FriendService, PushService, FriendRepository, BlockRepository, and FriendFlowTest.
+[02/12/2026 05:22] | FILE_MODIFIED | friend-server | Extended MessageType, AuthHandler, UserRepository, ClientSession, and SessionRegistry for M3 commands and current-socket presence.
+[02/12/2026 05:22] | DECISION | friend-server | Used ordered user-row locks and emitted change pushes after the transaction and outside the initiating socket write monitor.
+[02/12/2026 05:22] | CODE_DONE | friend-server | Implemented nine commands and three pushes with the approved S06 visibility rules.
+[02/12/2026 05:22] | VERIFIED | friend-server | PostgreSQL 17.11 configured Maven verify passed all 74 tests without skips, including nine FriendFlowTest cases and the 64-bit page boundary.
+[02/12/2026 05:22] | VERIFIED | friend-server | Confirmed the packaged server contains FriendHandler and no JavaFX, WebSocket, or web-server runtime libraries; stopped and removed the disposable PostgreSQL cluster.
+[02/12/2026 05:22] | FILE_MODIFIED | friend-server | Updated the plan, feature description, protocol verification table, and work-log tracker with actual results.
+[02/12/2026 05:22] | NOTE | friend-server | K2 with two UserApps awaits Trang's real TCP adapter and friend UI integration.
+[02/12/2026 05:22] | COMMIT_REMINDER | friend-server | Reminded to use separate commit feat(friend-server): implement friends, blocking, and presence.
+[02/12/2026 05:22] | SESSION_END | friend-server | Delivered the complete M3 backend and verified real TCP/PostgreSQL flows. K2 GUI verification remains pending.
+```
+
+```
+[02/12/2026 05:23] | SESSION_START | friend-server | Started preparing the requested M3 commit and pull request.
+[02/12/2026 05:24] | VERIFIED | friend-server | Confirmed all 74 tests passed and M3 source files predate the passing FriendFlowTest report.
+[02/12/2026 05:24] | FILE_MODIFIED | friend-server | Recorded the separate M3 commit in the tracker for the user-authorized commit.
+[02/12/2026 05:24] | SESSION_END | friend-server | Prepared the verified M3 changes for commit, push, and review after M1 and M2.
+```
+
+### [08/12/2026]
+
+```
+[08/12/2026 09:25] | SESSION_START | global | Started the requested planning-only review of stacked backend PRs #14, #15, and #16.
+[08/12/2026 09:26] | DECISION | socket-server | Proposed a 1 MiB inbound UTF-8 frame limit excluding LF, throwable logging in Dispatcher, and documented config lookup with an explicit shared config path.
+[08/12/2026 09:26] | DECISION | auth-server | Proposed a copyable Maven command and PostgreSQL setup for AuthFlowTest, including how to confirm six cases executed with no skips.
+[08/12/2026 09:26] | DECISION | friend-server | Proposed USER-only search and invitation recipients, with regression checks for NOT_FOUND, unchanged invitation state, and normal USER behavior.
+[08/12/2026 09:26] | NOTE | global | Two-UserApp K1 and K2 depend on the real TCP adapter tracked in PR #17. Backend checks will run with TCP and PostgreSQL first.
+[08/12/2026 09:26] | SESSION_END | global | Recorded the plan on the checked-out auth-server branch. Awaiting user approval before feature edits and branch-by-branch implementation.
+```
+
+```
+[08/12/2026 10:59] | SESSION_START | auth-server | Started approved review follow-up on feature/auth-server.
+[08/12/2026 10:59] | PLAN_APPROVED | auth-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | auth-server | Added review follow-up iteration 2 to docs/backend/ai/auth-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | FILE_MODIFIED | auth-server | Documented the disposable PostgreSQL setup, optional demo data, explicit config path, and Surefire report in README.md and the auth-server guide.
+[08/12/2026 11:05] | BUG_FOUND | auth-server | The initial test config used chat.port=0, which ChatProperties rejects. Corrected the guide and reran with unused ports in the supported range.
+[08/12/2026 11:05] | VERIFIED | auth-server | Maven verify on PostgreSQL 17.11 passed all 65 tests, including all six AuthFlowTest cases with zero skips.
+[08/12/2026 11:05] | COMMIT_REMINDER | auth-server | Keep this follow-up separate as feat(auth-server): document PostgreSQL auth flow verification.
+[08/12/2026 11:05] | SESSION_END | auth-server | PR #15 test instructions and backend verification are ready. K1 through two UserApps awaits TcpServerConnection.
+```
+
+```
+[08/12/2026 10:59] | SESSION_START | friend-server | Started approved review follow-up on feature/friend-server.
+[08/12/2026 10:59] | PLAN_APPROVED | friend-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | friend-server | Added review follow-up iteration 1 to docs/backend/ai/friend-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | BUG_FIXED | friend-server | Restricted people search and invitation recipients to USER. An ADMIN target returns NOT_FOUND without a stored invitation.
+[08/12/2026 11:05] | VERIFIED | friend-server | Combined Maven verify with the M1 and M3 runtime patches passed 77 tests against PostgreSQL 17.11, including 10 FriendFlowTest and 6 AuthFlowTest cases.
+[08/12/2026 11:05] | COMMIT_REMINDER | friend-server | Keep this follow-up separate as feat(friend-server): restrict friend operations to user accounts.
+[08/12/2026 11:05] | SESSION_END | friend-server | PR #16 review fix verified with the stacked backend. K2 through two UserApps awaits TcpServerConnection.
+```
+
+### [12/12/2026]
+
+```
+[12/12/2026 19:59] | SESSION_START | auth-server | Started the follow-up for Trang's PR review.
+[12/12/2026 19:59] | PLAN_APPROVED | auth-server | Minh approved the review fixes before implementation.
+[12/12/2026 19:59] | PLAN_UPDATED | auth-server | Recorded iteration 3 and its verification in the feature plan.
+```
+
+```
+[12/12/2026 20:03] | CODE_DONE | auth-server | Shortened socket write locking, preserved login reply ordering and session ownership, rejected future birth dates, and made the demo seed repeatable.
+[12/12/2026 20:03] | VERIFIED | auth-server | Maven verify passed 67 tests on disposable PostgreSQL 17.11, including 6 auth flow cases and 4 socket cases. Both new socket ordering checks passed. Running demo_data.sql twice preserved all four users and a changed password hash.
+[12/12/2026 20:03] | COMMIT_REMINDER | auth-server | Prepare a separate fix(auth-server): address session and validation review commit for PR #15.
+```
+
+```
+[12/12/2026 20:05] | BUG_FOUND | auth-server | The combined test showed that forcing logout could close a replaced socket before its accepted request received UNAUTHENTICATED.
+[12/12/2026 20:05] | BUG_FIXED | auth-server | Defer FORCE_LOGOUT until the in-flight reply. Ordinary pushes still proceed while the handler is running.
+```
+
+```
+[12/12/2026 20:07] | VERIFIED | auth-server | Final Maven verify passed 67 tests on PostgreSQL 17.11. The combined M1-M3 run passed 80 tests including the in-flight replacement regression and M1 frame-limit tests, with zero failures, errors or skips.
+[12/12/2026 20:07] | SESSION_END | auth-server | PR #15 review fixes are verified in the local auth-server checkout.
+```
+
+```
+[12/12/2026 19:59] | SESSION_START | friend-server | Started the follow-up for Trang's PR review.
+[12/12/2026 19:59] | PLAN_APPROVED | friend-server | Minh approved the review fixes before implementation.
+[12/12/2026 19:59] | PLAN_UPDATED | friend-server | Recorded iteration 2 and its verification in the feature plan.
+```
+
+```
+[12/12/2026 20:03] | CODE_DONE | friend-server | Moved push database checks outside socket locking and filtered pending invitations with locked or deleted peers before paging.
+```
+
+```
+[12/12/2026 20:05] | BUG_FIXED | friend-server | Shortened invitation test usernames to fit the database constraint. The combined run also exposed the in-flight replacement reply ordering fixed on M2.
+```
+
+```
+[12/12/2026 20:07] | VERIFIED | friend-server | Maven verify passed 76 tests on the M3 checkout and 80 on the combined M1-M3 snapshot, with zero failures, errors or skips. All 11 FriendFlowTest cases passed, including invitation visibility and session replacement.
+[12/12/2026 20:07] | COMMIT_REMINDER | friend-server | Prepare a separate fix(friend-server): address push and invitation review commit for PR #16.
+[12/12/2026 20:07] | SESSION_END | friend-server | PR #16 review fixes are verified in the local friend-server checkout.
 ```
 
 ### [08/12/2026]
@@ -895,6 +1034,75 @@ Trang
 [12/12/2026 14:39] | SESSION_END | chat-1-1-ui | Steps 1-4 of the 12/12 session done: #17 merged down the stack, K1 (auth + S09) 12/12 and 10/10, K2 (friends) 16/16, K3 (1-1 chat) 10/10 against Minh's server branches; all five UserApp branches pushed. Test server stopped; DB chatdb_k1 kept until the user decides.
 ```
 
+```
+[12/12/2026 21:18] | SESSION_START | socket-client | Started iteration 2 of socket-client on feature/socket-client: Minh's PR #17 review (failing onClosed listener leaves requests waiting).
+[12/12/2026 21:18] | PLAN_APPROVED | socket-client | User asked on 12/12/2026 to fix PR #17 as Minh's review suggests, then hand it back to Minh.
+[12/12/2026 21:18] | PLAN_UPDATED | socket-client | Added [ITERATION 2 - 12/12] and criterion 11 to docs/frontend/ai/socket-client/plan.md. Iteration 2.
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java - shutdown runs each onClosed listener in its own try, logs a RuntimeException with System.Logger, and fails and clears pending futures in finally; listeners still run first.
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java - added failingClosedListenerDoesNotLeavePendingRequests (first listener throws; second runs once; pending future fails with IOException; second close() adds nothing).
+[12/12/2026 21:18] | VERIFIED | socket-client | Criterion 11: the new test fails on the old shutdown (IllegalStateException escapes close) and passes on the fix. Offline Maven verify passed 86 tests with zero failures, errors or skips (TcpServerConnectionTest 9/9); AuthFlowTest and FriendFlowTest ran 0 cases without a database.
+[12/12/2026 21:18] | NOTE | socket-client | A throwing push listener still ends the connection through read(); not part of the review, left unchanged (Rule 11).
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | Updated docs/frontend/ai/socket-client/socket-client.md (test 6, technical notes, known issues) and closed plan.md iteration 2.
+[12/12/2026 21:18] | COMMIT_REMINDER | socket-client | Separate commit: fix(socket-client): keep closing when an onClosed listener fails.
+[12/12/2026 21:18] | SESSION_END | socket-client | PR #17 review fix verified; next: request Minh's re-review and merge socket-client down the UI stack.
+```
+
+### [14/12/2026]
+
+```
+[14/12/2026 09:13] | SESSION_START | auth-ui | Iteration 6 of auth-ui on feature/auth-ui: Minh's PR #18 review (a LOGIN answer can restore a session FORCE_LOGOUT just ended; quick login after logout may use the closing socket).
+[14/12/2026 09:13] | PLAN_APPROVED | auth-ui | User asked on 14/12/2026 to fix PR #18 as the review says, within the tracking.md scope (Excel user 1 and 5); iteration 6 of plan.md was approved on 12/12.
+[14/12/2026 09:13] | FILE_MODIFIED | auth-ui | Merged origin/feature/socket-client (e8893e8, PR #17 review fix) into feature/auth-ui; no conflict.
+[14/12/2026 09:13] | BUG_FOUND | auth-ui | The 12/12 draft of iteration 6 showed S01 with "Mất kết nối" whenever the session's connection closed, even with no user set: with the server down the failed connect replaced S01, its "Không kết nối được máy chủ" error and the typed username.
+[14/12/2026 09:13] | BUG_FIXED | auth-ui | LoginController sets the user on the answer thread (completeLogin) and opens ChatView on FX only if AppSession.isCurrent(ticket); endSession invalidates the ticket but navigates only when a user was set.
+[14/12/2026 09:13] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/AppSession.java - sessionConnection + loginId ticket (beginLogin, completeLogin, isCurrent), logout() drops a TCP connection at once, endSession ignores other connections; setCurrentUser/clearUser removed.
+[14/12/2026 09:13] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/api/AuthApi.java, controller/LoginController.java, controller/MainController.java - logout through AppSession.logout(); login ticket.
+[14/12/2026 09:13] | FILE_CREATED | auth-ui | src/user/src/test/java/com/chatapp/user/SessionRaceTest.java - 4 tests against a local ServerSocket with the FX thread held; AuthApiTest logs in through the ticket.
+[14/12/2026 09:13] | VERIFIED | auth-ui | Criteria 7, 8: SessionRaceTest race and slow-LOGOUT cases fail on the old main code (3 of 4) and pass on the fix. Criterion 10: server-down case passes. Criterion 9: offline Maven verify passed 105 tests, 0 failures, 0 errors.
+[14/12/2026 09:13] | NOTE | auth-ui | feature/auth-ui-2 ProfileController still calls setCurrentUser/clearUser; it must switch to the new AppSession methods when this branch is merged into it (PR #21 review), left unchanged here (Rule 11).
+[14/12/2026 09:13] | FILE_MODIFIED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md (files, tests 7-10, technical notes, known issues) and closed plan.md iteration 6.
+[14/12/2026 09:13] | COMMIT_REMINDER | auth-ui | Separate commit: fix(auth-ui): keep a late LOGIN answer from restoring an ended session.
+[14/12/2026 09:13] | SESSION_END | auth-ui | PR #18 review fixed and verified; next: push, ask Minh to re-review, then merge feature/auth-ui into feature/friend-ui.
+[14/12/2026 10:20] | SESSION_START | friend-ui | Iteration 3 of friend-ui on feature/friend-ui: Minh's PR #19 review (two searches in a row mix their results in S07).
+[14/12/2026 10:20] | PLAN_APPROVED | friend-ui | User asked on 14/12/2026 to keep fixing PR #19 as the review says.
+[14/12/2026 10:20] | FILE_MODIFIED | friend-ui | Merged origin/feature/auth-ui (0659f40, PR #18 review fix, with PRs #15/#16 from main) into feature/friend-ui; one conflict, the imports of TcpServerConnectionTest (kept both).
+[14/12/2026 10:20] | BUG_FIXED | friend-ui | SearchUsersController.search() cleared the list at the start and each answer added rows, so nguyễn then kevin in one FX turn showed 5 rows; a late answer could also overwrite "Nhập ít nhất 2 ký tự.". Now searchId drops stale answers before the error branch and the latest answer uses setAll.
+[14/12/2026 10:20] | FILE_MODIFIED | friend-ui | src/user/src/main/java/com/chatapp/user/controller/SearchUsersController.java - searchId, stale answers dropped, setAll.
+[14/12/2026 10:20] | FILE_MODIFIED | friend-ui | src/user/src/test/java/com/chatapp/user/FriendScreensTest.java - twoSearchesInARowShowOnlyTheLatestResults, lateAnswerDoesNotHideTheMinimumLengthMessage; enterQuery and settleSearches helpers.
+[14/12/2026 10:20] | VERIFIED | friend-ui | Criteria 8, 9: both new tests fail on the old controller (5 rows; message overwritten) and pass on the fix. Criterion 10: offline Maven verify passed 132 tests, 0 failures, 0 errors.
+[14/12/2026 10:20] | FILE_MODIFIED | friend-ui | Updated docs/frontend/ai/friend-ui/friend-ui.md (files, tests 10-11, technical notes) and added plan.md iteration 3.
+[14/12/2026 10:20] | COMMIT_REMINDER | friend-ui | Separate commit: fix(friend-ui): show only the latest user search.
+[14/12/2026 10:20] | SESSION_END | friend-ui | PR #19 review fixed and verified; next: push, ask Minh to re-review, then merge feature/friend-ui into feature/chat-1-1-ui.
+[14/12/2026 15:55] | SESSION_START | chat-1-1-ui | Iteration 3 of chat-1-1-ui on feature/chat-1-1-ui: Minh's PR #20 review (an answer clears the next draft; a push before the newest page is dropped).
+[14/12/2026 15:55] | PLAN_APPROVED | chat-1-1-ui | User asked on 14/12/2026 to fix PR #20 as the review says.
+[14/12/2026 15:55] | FILE_MODIFIED | chat-1-1-ui | Merged origin/feature/friend-ui (d987758, PR #19 review fix, with the PR #18 fix and PRs #15/#16) into feature/chat-1-1-ui; no conflict.
+[14/12/2026 15:55] | BUG_FOUND | chat-1-1-ui | After the merge SessionRaceTest.quickLoginAfterLogoutUsesANewSocket failed: it reads LOGOUT as the next request after login, but here the main window is S04, which sends GET_FRIENDS and GET_CONVERSATIONS first.
+[14/12/2026 15:55] | BUG_FIXED | chat-1-1-ui | src/user/src/test/java/com/chatapp/user/SessionRaceTest.java - Peer.readSkipping skips the requests before LOGOUT.
+[14/12/2026 15:55] | BUG_FIXED | chat-1-1-ui | ChatController.send() cleared the composer on every answer to a composer message, so text typed while it was on its way was lost. Now draftVersion goes up on every change and the answer clears only the draft it was sent from; BLOCKED unchanged.
+[14/12/2026 15:55] | BUG_FIXED | chat-1-1-ui | ChatController.loadLatest() emptied messages before adding the newest page, so a MESSAGE_NEW (or my own sent message) that arrived before the page and is not in it disappeared. Now the page is merged with those messages by messageId (addMissing, shared with catchUp).
+[14/12/2026 15:55] | FILE_MODIFIED | chat-1-1-ui | src/user/src/main/java/com/chatapp/user/net/MockServerConnection.java - a push made inside a handler is delivered before that handler's answer (socket order); other pushes are queued as before.
+[14/12/2026 15:55] | FILE_MODIFIED | chat-1-1-ui | src/user/src/test/java/com/chatapp/user/ChatScreenTest.java - anAnswerKeepsWhatWasTypedWhileTheMessageWasOnItsWay, aMessagePushedBeforeTheLatestPageStaysWhenThePageMissesIt, aMessagePushedBeforeTheLatestPageShowsOnceWhenThePageHasIt; MockServerConnectionTest - aPushFromAHandlerArrivesBeforeItsAnswer.
+[14/12/2026 15:55] | VERIFIED | chat-1-1-ui | Criteria 10, 11: the draft test and the "page without M" test fail on the old controller (composer empty; M gone) and pass on the fix. Criterion 12: offline Maven verify passed 167 tests, 0 failures, 0 errors.
+[14/12/2026 15:55] | FILE_MODIFIED | chat-1-1-ui | Updated docs/frontend/ai/chat-1-1-ui/chat-1-1-ui.md (files, tests 10-12, technical notes) and added plan.md iteration 3.
+[14/12/2026 15:55] | COMMIT_REMINDER | chat-1-1-ui | Separate commit: fix(chat-1-1-ui): keep the next draft and messages pushed while the newest page loads.
+[14/12/2026 15:55] | SESSION_END | chat-1-1-ui | PR #20 review fixed and verified; next: push, ask Minh to re-review, then merge feature/chat-1-1-ui into feature/auth-ui-2.
+```
+
+```
+[14/12/2026 16:04] | SESSION_START | auth-ui | Iteration 7 of auth-ui on feature/auth-ui-2: Minh's PR #21 review (a save answered after logout brings the user back; birth date after today accepted).
+[14/12/2026 16:04] | PLAN_APPROVED | auth-ui | User asked on 14/12/2026 to fix PR #21, keeping to the tracking.md scope (Excel user 2 and 4); S02 left as it is.
+[14/12/2026 16:04] | FILE_MODIFIED | auth-ui | Merged origin/feature/chat-1-1-ui (46ebdea, PR #20 review fix, with the PR #18 and #19 fixes) into feature/auth-ui-2; conflicts in AppSession.java and AuthApiTest.java (took the iteration 6 ticket code with Profile as the user) and in auth-ui.md / plan.md (kept iterations 5 and 6, iteration 6 criteria renumbered 9-12).
+[14/12/2026 16:04] | BUG_FOUND | auth-ui | After the merge MainController lost its AppSession import (removed on feature/auth-ui, still needed by the D9 bar); added back.
+[14/12/2026 16:04] | BUG_FIXED | auth-ui | ProfileController.onSave() set the user from every UPDATE_PROFILE answer, so an answer handled after logout put the user back. Now it takes AppSession.ticket() before sending and calls AppSession.updateUser(ticket, profile), which drops stale answers; the form is then not filled.
+[14/12/2026 16:04] | BUG_FIXED | auth-ui | A birth date after today was sent and saved by the mock. AuthRules.birthDateError (today in Asia/Ho_Chi_Minh) shows under the S09 field; MockAuth answers VALIDATION with field birthDate on UPDATE_PROFILE and REGISTER before saving.
+[14/12/2026 16:04] | FILE_MODIFIED | auth-ui | src/user/src/main/java/com/chatapp/user/AppSession.java (ticket, updateUser, Profile user), controller/ProfileController.java (ticket, birth date check, AppSession.logout after a password change), api/AuthRules.java, net/MockAuth.java, controller/MainController.java.
+[14/12/2026 16:04] | FILE_MODIFIED | auth-ui | src/user/src/test/java/com/chatapp/user/ProfileScreenTest.java - aSaveAnsweredAfterLogoutDoesNotBringTheUserBack, aSaveAnsweredAfterAnotherLoginKeepsTheNewUser, aBirthDateAfterTodayIsRefusedAndNothingIsSent, ticket login helper; AuthApiTest - updateProfileRefusesABirthDateAfterTodayAndKeepsTheProfile.
+[14/12/2026 16:04] | VERIFIED | auth-ui | Criterion 13: with the save answer set unconditionally (old behaviour) both race tests fail (an_nguyen back; reset_demo overwritten) and pass on the fix. Criterion 14 passes. Criterion 15: offline Maven verify passed 189 tests, 0 failures, 0 errors.
+[14/12/2026 16:04] | FILE_MODIFIED | auth-ui | Updated docs/frontend/ai/auth-ui/auth-ui.md (tests 19-22, technical notes, changes) and added plan.md iteration 7.
+[14/12/2026 16:04] | COMMIT_REMINDER | auth-ui | Separate commit: fix(auth-ui): drop a profile save answered after the session ended and refuse future birth dates.
+[14/12/2026 16:04] | SESSION_END | auth-ui | PR #21 review fixed and verified; next: push, ask Minh to re-review.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -917,7 +1125,7 @@ Trang
 | ui-user-screens | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ui-admin-screens | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | socket-server | ✅ | ✅ | ✅ | ✅ | ✅ |
-| auth-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| auth-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | socket-client | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth (→ tách thành auth-server / auth-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
@@ -925,6 +1133,7 @@ Trang
 | chat-1-1-ui | ✅ | 🔄 | ✅ | ✅ | ✅ |
 | chat-1-1 (→ tách thành chat-1-1-server / chat-1-1-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | admin-user-mgmt | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
