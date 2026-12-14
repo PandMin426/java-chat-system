@@ -120,4 +120,3 @@ N/A - this feature opens no socket. `ADMIN_KICK` and `ADMIN_ONLINE_USERS` come w
 - Lock and delete do not kick an online user yet (`ADMIN_KICK`, T11); the server rejects that user's next protected command.
 - Deleting the last admin of an open group is refused with the group name; transfer / closure (D33) comes with T14 and Minh's SQL (M10).
 - The S11 detail tabs and the S12 double-click are checked at DAO level only; no UI test drives them.
-- The branch carries `feature/auth-server` (PR #14–#15) and `feature/socket-client` (PR #17) merged in for `Passwords`, the BOM and `AppConfig`; it should be merged after those PRs.
