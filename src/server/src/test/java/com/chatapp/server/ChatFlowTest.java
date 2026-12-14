@@ -112,6 +112,43 @@ class ChatFlowTest {
     }
 
     @Test
+    void deliversMessageWhileRecipientIsLoadingHistory() throws Exception {
+        User a = user("busy_a");
+        User b = user("busy_b");
+        try (TestClient sender = login(a); TestClient receiver = login(b);
+             var lock = jdbc.getDataSource().getConnection(); var sql = lock.createStatement()) {
+            long conversation = conversationId(sender, b);
+            long requestId;
+            lock.setAutoCommit(false);
+            try {
+                // History checks hidden messages. Sending a new message does not need this table.
+                sql.execute("LOCK TABLE message_hidden IN ACCESS EXCLUSIVE MODE");
+                requestId = receiver.sendRequest("LOAD_HISTORY", Map.of("conversationId", conversation));
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(4);
+                while (true) {
+                    try (var waiting = sql.executeQuery("""
+                            SELECT 1 FROM pg_locks WHERE relation = 'message_hidden'::regclass
+                              AND NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+                            """)) {
+                        if (waiting.next()) {
+                            break;
+                        }
+                    }
+                    assertTrue(System.nanoTime() < deadline, "LOAD_HISTORY did not reach the database lock");
+                    Thread.sleep(10);
+                }
+                assertPush(receiver, send(sender, conversation, "during history"));
+            } finally {
+                lock.rollback();
+            }
+            JsonNode response = receiver.read();
+            assertEquals("LOAD_HISTORY", response.path("type").asText());
+            assertEquals(requestId, response.path("reqId").asLong());
+            ok(response);
+        }
+    }
+
+    @Test
     void recoversOfflineMessagesAndUpdatesOnlyTheReadersBadge() throws Exception {
         User a = user("offline_a");
         User b = user("offline_b");

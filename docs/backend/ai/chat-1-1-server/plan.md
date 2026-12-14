@@ -91,6 +91,10 @@ Initial plan submitted for Minh's approval on 08/12/2026.
 
 Added the shared message enum and push service to the file list so M4 uses the existing command routing and recipient checks. Kept the M4 feature branch based on M3. Verified the independent M1 review patch in a separate checkout.
 
+### Iteration 2 — 14/12/2026
+
+Integrate main at `87e2f07` for PR #24 and retain both work logs. To check the session locking changes from M2 and M3, split request writing from response reading in the test helper `src/server/src/test/java/com/chatapp/server/TestClient.java`. In `ChatFlowTest`, hold a history query open in PostgreSQL, confirm that it is waiting, and require the recipient to receive the matching `MESSAGE_NEW` before releasing the query. Verify the original response afterwards and rerun the full reactor.
+
 ## 11. FINAL RESULT
 
-M4 backend was implemented and verified on 08/12/2026. The full Maven reactor passed 80 tests, including five real TCP/PostgreSQL chat cases. Status remains IN_PROGRESS while the two-UserApp K3 check awaits a TCP transport. See [feature verification](./chat-1-1-server.md).
+M4 backend was implemented on 08/12/2026. On 14/12/2026 all 86 Maven tests passed after integrating main, including six TCP/PostgreSQL chat cases. The recipient received the push while its history request was still blocked. Status remains IN_PROGRESS pending the two-UserApp K3 check. See [feature verification](./chat-1-1-server.md).

@@ -789,6 +789,9 @@ Trang
 [14/12/2026 13:08] | SESSION_START | chat-1-1-server | Checked out PR #24 to integrate main and verify delivery during an in-flight request.
 [14/12/2026 13:09] | FILE_MODIFIED | chat-1-1-server | Merged main at 87e2f07 and kept the work-log entries from both parents.
 [14/12/2026 13:09] | PLAN_UPDATED | chat-1-1-server | Added a TCP and PostgreSQL regression check for MESSAGE_NEW during LOAD_HISTORY.
+[14/12/2026 13:12] | FILE_MODIFIED | chat-1-1-server | Split sending from reading in TestClient and added a blocked-history delivery case to ChatFlowTest. Updated the plan and feature verification results.
+[14/12/2026 13:12] | VERIFIED | chat-1-1-server | Maven verify on PostgreSQL 17.11 passed 86 tests with zero skips. All six ChatFlowTest cases passed, including MESSAGE_NEW arriving before the recipient's LOAD_HISTORY lock was released.
+[14/12/2026 13:12] | SESSION_END | chat-1-1-server | PR #24 backend checks passed after integrating main. Two-UserApp K3 remains a separate integration check.
 ```
 
 <!-- APPEND NEW ENTRIES -->
