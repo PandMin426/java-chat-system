@@ -492,6 +492,35 @@ Trang
 [20/11/2026 20:43] | COMMIT_REMINDER | report-v1-sync | Reminded user: feat(report-v1-sync): align V1 report and analysis doc with the current project
 [20/11/2026 20:43] | SESSION_END | report-v1-sync | Report and analysis doc aligned with main 8a5016d; 4 outdated screenshots to replace by hand; no commit made
 
+### [29/11/2026]
+[29/11/2026 19:37] | SESSION_START | socket-client | Start V2 frontend work for Trang: overview of all V2 tasks agreed with user; group 1 (overdue, mock-able) first, starting with socket-client on branch feature/socket-client
+[29/11/2026 19:37] | VERIFIED | global | Baseline on main 3e2258b: ./mvnw -q -o verify exit 0 (common, user, admin incl. FxmlLoadTest and NavigationTest)
+[29/11/2026 19:37] | QUESTION | socket-client | Asked user how to handle protocol envelope owned by Minh (common/protocol); user chose to wait for Minh, so TcpServerConnection is deferred and only wire-format-independent parts are planned
+[29/11/2026 19:37] | PLAN_CREATED | socket-client | Created docs/frontend/ai/socket-client/plan.md - AppConfig, javafx optional in common, ServerConnection interface, MockServerConnection, AppSession; TCP class deferred
+[29/11/2026 19:37] | QUESTION | socket-client | Plan assumptions 2-5 sent for review: String command type until MessageType exists, defaults when config.properties missing, chat.mock=false fails fast until TCP exists, ServerException keeps String code
+
+[29/11/2026 19:45] | QUESTION | socket-client | User asked who owns config.example.properties and the .gitignore entry; answered Minh per roadmap (26/11 [M]), AppConfig reader stays with Trang
+[29/11/2026 19:45] | PLAN_APPROVED | socket-client | User approved the plan incl. assumptions 2-5; commit under user's name, push branch without opening a PR
+[29/11/2026 19:45] | CODE_START | socket-client | Started src/common/pom.xml, AppConfig, ServerConnection, ServerException, MockServerConnection, AppSession
+
+[29/11/2026 19:48] | FILE_MODIFIED | socket-client | src/common/pom.xml - javafx-controls optional, junit-jupiter test dependency
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/common/src/main/java/com/chatapp/common/config/AppConfig.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/common/src/test/java/com/chatapp/common/config/AppConfigTest.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/user/src/main/java/com/chatapp/user/net/ServerConnection.java, ServerException.java, MockServerConnection.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/user/src/test/java/com/chatapp/user/net/MockServerConnectionTest.java
+[29/11/2026 19:48] | FILE_CREATED | socket-client | src/user/src/main/java/com/chatapp/user/AppSession.java
+[29/11/2026 19:48] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/UserApp.java - open AppSession on start, close on stop
+[29/11/2026 19:48] | DECISION | socket-client | AppConfig fails fast when -Dchat.config points to a missing file instead of silently using defaults
+[29/11/2026 19:48] | CODE_DONE | socket-client | Implementation finished (TCP connection deferred until Minh's protocol envelope)
+[29/11/2026 19:48] | VERIFIED | socket-client | ./mvnw -q -o verify exit 0: AppConfigTest 6/6, MockServerConnectionTest 5/5, user FxmlLoadTest 21, NavigationTest 8, admin tests pass (criteria 1-3 PASS)
+[29/11/2026 19:48] | VERIFIED | socket-client | dependency:tree -pl src/common shows javafx-controls (optional) (criterion 4 PASS)
+[29/11/2026 19:48] | BUG_FOUND | socket-client | Manual launch from classpath failed: 'JavaFX runtime components are missing', then NoClassDefFoundError AppConfig from stale common jar in ~/.m2
+[29/11/2026 19:48] | BUG_FIXED | socket-client | Not a code bug: relaunched with JavaFX on --module-path and src/common/target/classes first on the classpath
+[29/11/2026 19:48] | VERIFIED | socket-client | UserApp with chat.mock=true ran 12 s without exception; without config start failed with IllegalStateException asking for chat.mock=true (criterion 5 PASS)
+[29/11/2026 19:48] | DOC_CREATED | socket-client | Created docs/frontend/ai/socket-client/socket-client.md; plan.md status DONE
+[29/11/2026 19:48] | COMMIT_REMINDER | socket-client | Commit made for user: feat(socket-client): add AppConfig, ServerConnection and mock server for UserApp
+[29/11/2026 19:48] | SESSION_END | socket-client | socket-client round 1 done on feature/socket-client and pushed without PR per user; next: auth-ui on top of this branch
+
 [30/11/2026 20:35] | SESSION_START | e2ee-client | Start e2ee-client round 1 (CryptoUtil, roadmap 02/12, done early) on branch feature/e2ee-client created from main
 [30/11/2026 20:35] | PLAN_CREATED | e2ee-client | Created docs/frontend/ai/e2ee-client/plan.md - CryptoUtil in common: RSA-OAEP 2048 device keys, AES-256-GCM group messages, IV inside ciphertext, AAD conversationId:epochId, unit tests only
 [30/11/2026 20:35] | QUESTION | e2ee-client | Asked user to approve the plan; byte formats (payloadVersion/keyFormatVersion/envelopeVersion 1, AAD) to tell Minh on PR #10
@@ -568,6 +597,359 @@ Trang
 [30/11/2026 20:55] | FILE_MODIFIED | error-field-sync | Claude Doc rev 187->189: section 4 error = {code, message, field?} with the field meaning (PR #10)
 [30/11/2026 20:58] | SESSION_END | error-field-sync | Roadmap and Claude Doc both carry error.field; PR #10 merged as b18fdc7 on the user's go-ahead; this branch rebased on it
 
+### [02/12/2026]
+```
+[02/12/2026 04:09] | SESSION_START | global | Started reviewing the repository rules, tracking, and Minh's outstanding Final Project work.
+[02/12/2026 04:11] | DECISION | global | Created and checked out feature/socket-server at the user's request, then fast-forwarded it to origin/main at 61fd0e2.
+[02/12/2026 04:11] | VERIFIED | global | Compared the updated tracker with Git and source files. Protocol PR 10 is merged, the server module has only placeholders, and the UserApp integration branches still use mock transport.
+[02/12/2026 04:11] | NOTE | global | Tracking lists eight friend commands, while the merged protocol lists nine including GET_BLOCKED. Used the merged command list for the review.
+[02/12/2026 04:11] | SESSION_END | global | Identified the M1 to M4 integration sequence and the remaining backend, validation, and release work from tracking.
+```
+
+```
+[02/12/2026 04:14] | SESSION_START | global | Started drafting the M1 socket-server and M2 auth-server plans and feature descriptions.
+[02/12/2026 04:18] | PLAN_CREATED | socket-server | Created docs/backend/ai/socket-server/plan.md for the TCP server, wire codec, and PostgreSQL startup check.
+[02/12/2026 04:18] | PLAN_CREATED | auth-server | Created docs/backend/ai/auth-server/plan.md for registration, login, logout, session replacement, and demo data.
+[02/12/2026 04:18] | DOC_CREATED | socket-server | Created docs/backend/ai/socket-server/socket-server.md as an implementation-pending feature description.
+[02/12/2026 04:18] | DOC_CREATED | auth-server | Created docs/backend/ai/auth-server/auth-server.md as an implementation-pending feature description.
+[02/12/2026 04:18] | QUESTION | auth-server | Recorded the open BCrypt password byte-limit decision and proposed consistent server and client validation.
+[02/12/2026 04:18] | VERIFIED | socket-server | Checked the plan and description against the templates and resolved all relative links and heading anchors. Runtime checks are pending.
+[02/12/2026 04:18] | VERIFIED | auth-server | Checked the plan and description against the templates and resolved all relative links and heading anchors. Runtime checks are pending.
+[02/12/2026 04:18] | FILE_MODIFIED | global | Updated docs/ai/work-log.md progress to show both plans prepared and both feature descriptions in draft.
+[02/12/2026 04:18] | SESSION_END | global | Delivered the M1 and M2 planning documents for review.
+```
+
+```
+[02/12/2026 04:19] | SESSION_START | global | Started implementing both approved backend plans.
+[02/12/2026 04:19] | PLAN_APPROVED | socket-server | Minh approved the M1 plan.
+[02/12/2026 04:19] | PLAN_APPROVED | auth-server | Minh approved the M2 plan including byte-length validation.
+[02/12/2026 04:19] | CODE_START | socket-server | Started the headless Maven module, protocol codec, and TCP transport.
+[02/12/2026 04:24] | FILE_CREATED | socket-server | Added src/server/pom.xml, application.properties, ServerApp.java, ChatProperties.java, DatabaseConnectionCheck.java, the four TCP transport classes, the six shared protocol classes, config.example.properties, JsonCodecTest.java, and SocketServerTest.java.
+[02/12/2026 04:24] | FILE_MODIFIED | socket-server | Added the reactor module and Spring Boot BOM, made JavaFX optional for common consumers, and ignored local configuration.
+[02/12/2026 04:24] | VERIFIED | socket-server | Maven compiled the common and server modules successfully.
+[02/12/2026 04:24] | CODE_START | auth-server | Started account persistence, BCrypt validation, and authenticated socket lifecycle.
+[02/12/2026 04:33] | FILE_CREATED | auth-server | Added auth DTOs, Passwords, account repositories, AuthService, AuthHandler, SessionRegistry, demo_data.sql, PasswordsTest, TestClient, and AuthFlowTest.
+[02/12/2026 04:33] | FILE_MODIFIED | auth-server | Added jBCrypt in the parent and common POM files, integrated session ownership and closure in ClientSession, and updated protocol.md for the approved byte limit and verified auth commands.
+[02/12/2026 04:33] | PLAN_UPDATED | auth-server | Iteration 1 narrows transport edits to ClientSession and separates Maven verification from the two-UserApp check.
+[02/12/2026 04:33] | NOTE | global | The temporary PostgreSQL binary package lacked createdb and psql. Used JDBC to initialize two disposable PostgreSQL 17.11 databases.
+[02/12/2026 04:33] | CODE_DONE | socket-server | Implemented the headless server module, JDBC startup check, and Java TCP transport.
+[02/12/2026 04:33] | CODE_DONE | auth-server | Implemented registration, login, logout, session replacement, login history, and four demo accounts.
+[02/12/2026 04:33] | VERIFIED | socket-server | Maven and real TCP transport tests passed. The packaged JAR handled correlated frames and refused invalid PostgreSQL startup without taking the port. Git ignore and packaged dependencies passed inspection.
+[02/12/2026 04:33] | VERIFIED | auth-server | Full configured Maven verify passed 65 tests with zero skips, including six PostgreSQL AuthFlowTest cases. Verified all four demo hashes and TCP login/logout for all three seeded users.
+[02/12/2026 04:33] | NOTE | auth-server | The two-UserApp S01/S02 check awaits Trang's real TCP adapter. Backend commands are verified with TestClient.
+[02/12/2026 04:33] | FILE_MODIFIED | global | Updated both plans and feature descriptions with actual implementation and verification results, updated the tracker, and stopped the temporary PostgreSQL cluster.
+[02/12/2026 04:33] | COMMIT_REMINDER | socket-server | Reminded to commit feat(socket-server): add TCP server foundation separately.
+[02/12/2026 04:33] | COMMIT_REMINDER | auth-server | Reminded to commit feat(auth-server): implement socket authentication and session replacement separately.
+[02/12/2026 04:33] | SESSION_END | global | Delivered and verified M1 and M2 backend code. The UserApp integration check and reviewed merge remain pending.
+```
+
+```
+[02/12/2026 04:34] | SESSION_START | global | Started creating two separate commits for the completed socket and authentication work.
+[02/12/2026 04:36] | VERIFIED | socket-server | The isolated staged M1 snapshot passed offline Maven verify with 57 tests and no skips.
+[02/12/2026 04:36] | FILE_MODIFIED | socket-server | Recorded the independently verified M1 snapshot for the TCP foundation commit.
+[02/12/2026 04:36] | DECISION | auth-server | Created feature/auth-server from the M1 commit so both features can be reviewed separately.
+[02/12/2026 04:36] | FILE_MODIFIED | auth-server | Updated the work log and tracker for the M2 authentication commit.
+[02/12/2026 04:36] | SESSION_END | global | Prepared separate commits for socket-server and auth-server. The existing Seminar tracking edits remain in the working tree.
+```
+
+```
+[02/12/2026 04:47] | SESSION_START | global | Started updating Minh's task status and schedule for Final and Seminar.
+[02/12/2026 04:50] | VERIFIED | global | Confirmed open Final PRs 14 and 15, open Seminar PRs 5 to 7, and the daily timeline from 02/12 through 12/12.
+[02/12/2026 04:50] | FILE_MODIFIED | global | Updated docs/tracking.md with remaining tasks, PR state, dependencies, and proposed Vietnam-time work blocks.
+[02/12/2026 04:50] | SESSION_END | global | Completed the tracking and timeline update.
+```
+
+```
+[02/12/2026 04:58] | SESSION_START | global | Started the M3 friend-server planning and description requested by Minh.
+[02/12/2026 05:01] | DECISION | friend-server | Created feature/friend-server from M2 commit c01b728 because M3 consumes the authenticated TCP session registry.
+[02/12/2026 05:01] | PLAN_CREATED | friend-server | Created docs/backend/ai/friend-server/plan.md covering nine commands, three pushes, ordered pair locks, and PostgreSQL-backed flow tests.
+[02/12/2026 05:01] | DOC_CREATED | friend-server | Created docs/backend/ai/friend-server/friend-server.md as an implementation-pending description.
+[02/12/2026 05:01] | QUESTION | friend-server | Recorded the open UI question for retained connections and block-list entries after a peer is locked or soft-deleted.
+[02/12/2026 05:01] | VERIFIED | friend-server | Verified template sections, relative links, and the nine-command and three-push table against the existing protocol. No runtime tests were run.
+[02/12/2026 05:01] | SESSION_END | friend-server | Delivered the planning documents and updated the global progress tracker. Implementation awaits plan approval.
+```
+
+```
+[02/12/2026 05:06] | SESSION_START | friend-server | Started recording Minh's approved S06 display rules.
+[02/12/2026 05:07] | DECISION | friend-server | Minh approved showing locked friends as offline, omitting soft-deleted friends from live lists, and retaining eligible blocked entries with the D11 display identity.
+[02/12/2026 05:07] | FILE_MODIFIED | friend-server | Updated the M3 plan and draft description with the resolved decision and corresponding FriendFlowTest criteria.
+[02/12/2026 05:07] | VERIFIED | friend-server | Checked the two documents for consistent S06 behavior and retention of the pending plan and runtime test states.
+[02/12/2026 05:07] | SESSION_END | friend-server | Recorded the approved UI behavior in the M3 planning documents.
+```
+
+```
+[02/12/2026 05:12] | SESSION_START | friend-server | Started M3 implementation from the approved plan.
+[02/12/2026 05:12] | PLAN_APPROVED | friend-server | Minh authorized implementation of the existing plan and the resolved S06 rules.
+[02/12/2026 05:12] | CODE_START | friend-server | Started socket commands, PostgreSQL relationship logic, and presence delivery.
+[02/12/2026 05:22] | FILE_CREATED | friend-server | Added FriendDto, FriendHandler, FriendService, PushService, FriendRepository, BlockRepository, and FriendFlowTest.
+[02/12/2026 05:22] | FILE_MODIFIED | friend-server | Extended MessageType, AuthHandler, UserRepository, ClientSession, and SessionRegistry for M3 commands and current-socket presence.
+[02/12/2026 05:22] | DECISION | friend-server | Used ordered user-row locks and emitted change pushes after the transaction and outside the initiating socket write monitor.
+[02/12/2026 05:22] | CODE_DONE | friend-server | Implemented nine commands and three pushes with the approved S06 visibility rules.
+[02/12/2026 05:22] | VERIFIED | friend-server | PostgreSQL 17.11 configured Maven verify passed all 74 tests without skips, including nine FriendFlowTest cases and the 64-bit page boundary.
+[02/12/2026 05:22] | VERIFIED | friend-server | Confirmed the packaged server contains FriendHandler and no JavaFX, WebSocket, or web-server runtime libraries; stopped and removed the disposable PostgreSQL cluster.
+[02/12/2026 05:22] | FILE_MODIFIED | friend-server | Updated the plan, feature description, protocol verification table, and work-log tracker with actual results.
+[02/12/2026 05:22] | NOTE | friend-server | K2 with two UserApps awaits Trang's real TCP adapter and friend UI integration.
+[02/12/2026 05:22] | COMMIT_REMINDER | friend-server | Reminded to use separate commit feat(friend-server): implement friends, blocking, and presence.
+[02/12/2026 05:22] | SESSION_END | friend-server | Delivered the complete M3 backend and verified real TCP/PostgreSQL flows. K2 GUI verification remains pending.
+```
+
+```
+[02/12/2026 05:23] | SESSION_START | friend-server | Started preparing the requested M3 commit and pull request.
+[02/12/2026 05:24] | VERIFIED | friend-server | Confirmed all 74 tests passed and M3 source files predate the passing FriendFlowTest report.
+[02/12/2026 05:24] | FILE_MODIFIED | friend-server | Recorded the separate M3 commit in the tracker for the user-authorized commit.
+[02/12/2026 05:24] | SESSION_END | friend-server | Prepared the verified M3 changes for commit, push, and review after M1 and M2.
+```
+
+### [08/12/2026]
+
+```
+[08/12/2026 09:25] | SESSION_START | global | Started the requested planning-only review of stacked backend PRs #14, #15, and #16.
+[08/12/2026 09:26] | DECISION | socket-server | Proposed a 1 MiB inbound UTF-8 frame limit excluding LF, throwable logging in Dispatcher, and documented config lookup with an explicit shared config path.
+[08/12/2026 09:26] | DECISION | auth-server | Proposed a copyable Maven command and PostgreSQL setup for AuthFlowTest, including how to confirm six cases executed with no skips.
+[08/12/2026 09:26] | DECISION | friend-server | Proposed USER-only search and invitation recipients, with regression checks for NOT_FOUND, unchanged invitation state, and normal USER behavior.
+[08/12/2026 09:26] | NOTE | global | Two-UserApp K1 and K2 depend on the real TCP adapter tracked in PR #17. Backend checks will run with TCP and PostgreSQL first.
+[08/12/2026 09:26] | SESSION_END | global | Recorded the plan on the checked-out auth-server branch. Awaiting user approval before feature edits and branch-by-branch implementation.
+```
+
+```
+[08/12/2026 10:59] | SESSION_START | auth-server | Started approved review follow-up on feature/auth-server.
+[08/12/2026 10:59] | PLAN_APPROVED | auth-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | auth-server | Added review follow-up iteration 2 to docs/backend/ai/auth-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | FILE_MODIFIED | auth-server | Documented the disposable PostgreSQL setup, optional demo data, explicit config path, and Surefire report in README.md and the auth-server guide.
+[08/12/2026 11:05] | BUG_FOUND | auth-server | The initial test config used chat.port=0, which ChatProperties rejects. Corrected the guide and reran with unused ports in the supported range.
+[08/12/2026 11:05] | VERIFIED | auth-server | Maven verify on PostgreSQL 17.11 passed all 65 tests, including all six AuthFlowTest cases with zero skips.
+[08/12/2026 11:05] | COMMIT_REMINDER | auth-server | Keep this follow-up separate as feat(auth-server): document PostgreSQL auth flow verification.
+[08/12/2026 11:05] | SESSION_END | auth-server | PR #15 test instructions and backend verification are ready. K1 through two UserApps awaits TcpServerConnection.
+```
+
+```
+[08/12/2026 14:47] | SESSION_START | profile-server | Prepared the approved M5 plan on feature/profile-server from the M2 branch.
+[08/12/2026 14:47] | PLAN_CREATED | profile-server | Recorded S09 profile PATCH, password change, field errors and TCP/PostgreSQL verification.
+[08/12/2026 14:47] | PLAN_APPROVED | profile-server | Minh approved M5 and confirmed that a successful password change must revoke the session after the response.
+[08/12/2026 14:47] | SESSION_END | profile-server | Delivered the approved plan. Implementation and execution of tests are pending.
+```
+
+```
+[08/12/2026 14:59] | SESSION_START | profile-server | Started approved M5 implementation on feature/profile-server.
+[08/12/2026 14:59] | PLAN_UPDATED | profile-server | Documented credential and session publication ordering in AuthService.
+[08/12/2026 14:59] | CODE_WRITTEN | profile-server | Implemented profile PATCH and password change with ACK before socket close.
+[08/12/2026 14:59] | VERIFIED | profile-server | Maven verify passed all 71 tests on PostgreSQL 17.11, including six ProfileFlowTest and six AuthFlowTest cases.
+[08/12/2026 14:59] | DOC_UPDATED | profile-server | Recorded the confirmed password-change protocol and the remaining real TCP S09 check.
+```
+
+```
+[08/12/2026 15:01] | VERIFIED | profile-server | A separate checkout with M1 transport fixes and M2 through M5 passed all 88 tests against PostgreSQL 17.11 with zero failures, errors or skips.
+[08/12/2026 15:01] | COMMIT_REMINDER | profile-server | Keep M5 separate as feat(profile-server): implement profile and password updates.
+[08/12/2026 15:01] | SESSION_END | profile-server | Delivered and verified M5 backend. S09 acceptance awaits UserApp TCP transport.
+```
+
+```
+[08/12/2026 10:59] | SESSION_START | friend-server | Started approved review follow-up on feature/friend-server.
+[08/12/2026 10:59] | PLAN_APPROVED | friend-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | friend-server | Added review follow-up iteration 1 to docs/backend/ai/friend-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | BUG_FIXED | friend-server | Restricted people search and invitation recipients to USER. An ADMIN target returns NOT_FOUND without a stored invitation.
+[08/12/2026 11:05] | VERIFIED | friend-server | Combined Maven verify with the M1 and M3 runtime patches passed 77 tests against PostgreSQL 17.11, including 10 FriendFlowTest and 6 AuthFlowTest cases.
+[08/12/2026 11:05] | COMMIT_REMINDER | friend-server | Keep this follow-up separate as feat(friend-server): restrict friend operations to user accounts.
+[08/12/2026 11:05] | SESSION_END | friend-server | PR #16 review fix verified with the stacked backend. K2 through two UserApps awaits TcpServerConnection.
+```
+
+```
+[08/12/2026 13:22] | SESSION_START | chat-1-1-server | Reviewed the M4 roadmap, socket contract, SQL and M3 TCP delivery pattern.
+[08/12/2026 13:22] | PLAN_CREATED | chat-1-1-server | Prepared the private chat server plan and two-UserApp K3 acceptance scenario.
+[08/12/2026 13:22] | SESSION_END | chat-1-1-server | Submitted the plan for approval. Implementation and K3 verification are pending.
+```
+
+```
+[08/12/2026 13:28] | SESSION_START | chat-1-1-server | Implementing M4 on feature/chat-1-1-server.
+[08/12/2026 13:28] | PLAN_APPROVED | chat-1-1-server | Minh requested implementation of the M4 plan.
+[08/12/2026 13:28] | PLAN_UPDATED | chat-1-1-server | Added the existing message enum and push service to the implementation file list.
+```
+
+```
+[08/12/2026 13:37] | CODE_WRITTEN | chat-1-1-server | Implemented private conversation opening, send and push, sidebar, history, and read state.
+[08/12/2026 13:37] | VERIFIED | chat-1-1-server | Maven verify passed 80 tests on PostgreSQL 17.11 with zero skips, including five ChatFlowTest cases. Two TCP test clients passed the online/offline K3 flow.
+[08/12/2026 13:37] | DOC_UPDATED | chat-1-1-server | Recorded verified private commands and the two-UserApp K3 steps. Current UserApp branches use mock transport.
+[08/12/2026 13:37] | COMMIT_REMINDER | chat-1-1-server | Keep M4 separate as feat(chat-1-1-server): implement private TCP chat.
+```
+
+```
+[08/12/2026 13:37] | VERIFIED | chat-1-1-server | Separate checkout with the M1 transport review patch and M3 base passed 82 tests, with 0 failures, errors, or skips.
+[08/12/2026 13:37] | SESSION_END | chat-1-1-server | M4 backend delivered on feature/chat-1-1-server. GUI K3 awaits UserApp TCP integration.
+```
+
+```
+[08/12/2026 15:56] | SESSION_START | chat-history-server | Reviewed the M6 protocol and M4 message visibility.
+[08/12/2026 15:56] | PLAN_CREATED | chat-history-server | Prepared the private history plan for hide, clear, search and jump with PostgreSQL and TCP verification.
+[08/12/2026 15:56] | SESSION_END | chat-history-server | Delivered the M6 plan for approval. Implementation is pending.
+```
+
+```
+[08/12/2026 16:20] | SESSION_START | chat-history-server | Started M6 implementation from cb129b1.
+[08/12/2026 16:20] | PLAN_APPROVED | chat-history-server | Minh approved implementation of the committed M6 plan.
+```
+
+```
+[08/12/2026 16:26] | PLAN_UPDATED | chat-history-server | Documented Unicode search collation and deterministic send/clear tests.
+[08/12/2026 16:26] | CODE_WRITTEN | chat-history-server | Implemented private message hiding, history clearing, visible search and loading around an anchor.
+[08/12/2026 16:26] | VERIFIED | chat-history-server | Targeted PostgreSQL verification passed all six ChatHistoryFlowTest cases and five ChatFlowTest cases.
+```
+
+```
+[08/12/2026 16:28] | VERIFIED | chat-history-server | Maven verify passed all 86 tests on PostgreSQL 17.11 with zero failures, errors or skips. The K4 history and search scenario passed with two TCP clients.
+[08/12/2026 16:28] | DOC_UPDATED | chat-history-server | Recorded M6 private command coverage and the remaining UserApp acceptance in the feature documentation.
+[08/12/2026 16:28] | COMMIT_REMINDER | chat-history-server | Keep M6 implementation separate as feat(chat-history-server): implement private chat history operations.
+[08/12/2026 16:28] | SESSION_END | chat-history-server | Delivered verified M6 backend. UserApp K4 acceptance awaits the TCP transport.
+```
+
+### [12/12/2026]
+
+```
+[12/12/2026 19:21] | SESSION_START | chat-history-server | Reviewed M6 backend changes and commit readiness.
+[12/12/2026 19:24] | NOTE | chat-history-server | The container rejects the JDBC startup timezone Asia/Saigon. Reran Maven with -Duser.timezone=Asia/Ho_Chi_Minh.
+[12/12/2026 19:25] | VERIFIED | chat-history-server | Maven verify on a fresh PostgreSQL 17.11 schema passed all 86 tests with zero failures, errors or skips, including six M6 and five M4 flow cases.
+[12/12/2026 19:25] | COMMIT_REMINDER | chat-history-server | Keep the M6 code, flow test and feature documentation in the feature commit. The existing tracking.md changes cover a separate progress update.
+[12/12/2026 19:25] | SESSION_END | chat-history-server | M6 backend is ready for its feature commit. The real UserApp K4 check remains pending.
+```
+
+```
+[12/12/2026 19:59] | SESSION_START | auth-server | Started the follow-up for Trang's PR review.
+[12/12/2026 19:59] | PLAN_APPROVED | auth-server | Minh approved the review fixes before implementation.
+[12/12/2026 19:59] | PLAN_UPDATED | auth-server | Recorded iteration 3 and its verification in the feature plan.
+```
+
+```
+[12/12/2026 20:03] | CODE_DONE | auth-server | Shortened socket write locking, preserved login reply ordering and session ownership, rejected future birth dates, and made the demo seed repeatable.
+[12/12/2026 20:03] | VERIFIED | auth-server | Maven verify passed 67 tests on disposable PostgreSQL 17.11, including 6 auth flow cases and 4 socket cases. Both new socket ordering checks passed. Running demo_data.sql twice preserved all four users and a changed password hash.
+[12/12/2026 20:03] | COMMIT_REMINDER | auth-server | Prepare a separate fix(auth-server): address session and validation review commit for PR #15.
+```
+
+```
+[12/12/2026 20:05] | BUG_FOUND | auth-server | The combined test showed that forcing logout could close a replaced socket before its accepted request received UNAUTHENTICATED.
+[12/12/2026 20:05] | BUG_FIXED | auth-server | Defer FORCE_LOGOUT until the in-flight reply. Ordinary pushes still proceed while the handler is running.
+```
+
+```
+[12/12/2026 20:07] | VERIFIED | auth-server | Final Maven verify passed 67 tests on PostgreSQL 17.11. The combined M1-M3 run passed 80 tests including the in-flight replacement regression and M1 frame-limit tests, with zero failures, errors or skips.
+[12/12/2026 20:07] | SESSION_END | auth-server | PR #15 review fixes are verified in the local auth-server checkout.
+```
+
+```
+[12/12/2026 19:59] | SESSION_START | friend-server | Started the follow-up for Trang's PR review.
+[12/12/2026 19:59] | PLAN_APPROVED | friend-server | Minh approved the review fixes before implementation.
+[12/12/2026 19:59] | PLAN_UPDATED | friend-server | Recorded iteration 2 and its verification in the feature plan.
+```
+
+```
+[12/12/2026 20:03] | CODE_DONE | friend-server | Moved push database checks outside socket locking and filtered pending invitations with locked or deleted peers before paging.
+```
+
+```
+[12/12/2026 20:05] | BUG_FIXED | friend-server | Shortened invitation test usernames to fit the database constraint. The combined run also exposed the in-flight replacement reply ordering fixed on M2.
+```
+
+```
+[12/12/2026 20:07] | VERIFIED | friend-server | Maven verify passed 76 tests on the M3 checkout and 80 on the combined M1-M3 snapshot, with zero failures, errors or skips. All 11 FriendFlowTest cases passed, including invitation visibility and session replacement.
+[12/12/2026 20:07] | COMMIT_REMINDER | friend-server | Prepare a separate fix(friend-server): address push and invitation review commit for PR #16.
+[12/12/2026 20:07] | SESSION_END | friend-server | PR #16 review fixes are verified in the local friend-server checkout.
+```
+
+### [08/12/2026]
+
+```
+[08/12/2026 10:59] | SESSION_START | socket-server | Started approved review follow-up on feature/socket-server.
+[08/12/2026 10:59] | PLAN_APPROVED | socket-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | socket-server | Added review follow-up iteration 1 to docs/backend/ai/socket-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | FILE_MODIFIED | socket-server | Capped inbound frames in ClientSession, logged the Dispatcher throwable, and updated README.md and protocol.md.
+[08/12/2026 11:05] | VERIFIED | socket-server | Offline Maven verify passed 59 tests with zero failures, errors, or skips. Both packaged JAR config modes passed with PostgreSQL 17.11. Checked the handler stack trace and generic client error.
+[08/12/2026 11:05] | COMMIT_REMINDER | socket-server | Keep this follow-up separate as feat(socket-server): address TCP transport review.
+[08/12/2026 11:05] | SESSION_END | socket-server | PR #14 review updates are ready for a separate commit on feature/socket-server.
+```
+
+### [12/12/2026]
+
+```
+[12/12/2026 08:57] | SESSION_START | socket-client | Started iteration 1 of socket-client on feature/socket-client: merge main (PR #14) and add TcpServerConnection (task T5).
+[12/12/2026 08:57] | FILE_MODIFIED | socket-client | Merged origin/main into feature/socket-client; resolved src/common/pom.xml by taking main (adds Jackson, keeps optional JavaFX and junit) and the work-log tracker rows by keeping socket-server and auth-server from main and socket-client from this branch. Offline Maven verify passed 70 tests.
+[12/12/2026 08:57] | PLAN_APPROVED | socket-client | User approved on 12/12/2026 ("ok luÃ´n") the proposed step: merge main into PR #17 and build TcpServerConnection with reconnect, {} payload and error.field.
+[12/12/2026 08:57] | PLAN_UPDATED | socket-client | Added [ITERATION 1 - 12/12] to docs/frontend/ai/socket-client/plan.md: lazy TCP connect, reqId matching, typed pushes, ServerException.field, AppSession reopens after server close. Iteration 1.
+[12/12/2026 08:57] | CODE_START | socket-client | Started TcpServerConnection, ServerException.field and AppSession reconnect.
+```
+
+```
+[12/12/2026 09:04] | FILE_CREATED | socket-client | src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java - java.net.Socket client: lazy connect on the writer thread, rising reqId, {} for null payload, reader thread matches answers by reqId, typed pushes from a constructor map, onClosed before pending futures fail.
+[12/12/2026 09:04] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/net/ServerException.java - added field() for error.field and a 3-argument constructor; the 2-argument constructor stays for the mock.
+[12/12/2026 09:04] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/AppSession.java - chat.mock=false now creates a TcpServerConnection on demand from chat.host/chat.port and forgets it when it closes, so the next call reopens; empty PUSH_TYPES map for UI features to fill.
+[12/12/2026 09:04] | FILE_CREATED | socket-client | src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java and src/user/src/test/java/com/chatapp/user/AppSessionTest.java - 8 and 3 tests against a local ServerSocket.
+[12/12/2026 09:04] | BUG_FOUND | socket-client | Compile error: TcpServerConnection implemented offPush, which this branch's ServerConnection does not declare (added later by friend-ui).
+[12/12/2026 09:04] | BUG_FIXED | socket-client | Removed offPush from TcpServerConnection on this branch; recorded in plan.md and socket-client.md that it must be added when merging into friend-ui.
+[12/12/2026 09:04] | DECISION | socket-client | onClosed listeners run before pending futures fail, so a caller reacting to a failed request (for example after LOGOUT) already gets a new connection from AppSession; found while writing AppSessionTest.
+[12/12/2026 09:04] | CODE_DONE | socket-client | Iteration 1 implementation finished.
+[12/12/2026 09:04] | VERIFIED | socket-client | Criteria 1, 6-10: offline Maven verify passed 81 tests with zero failures, errors or skips (TcpServerConnectionTest 8/8, AppSessionTest 3/3). Manual run against Minh's server.jar from feature/profile-server on disposable database chatdb_tcpcheck (schema.sql + demo_data.sql, dropped afterwards): 7/7 checks pass (typed LOGIN profile, VALIDATION field=email, LOGOUT with null payload, reconnect after server close, FORBIDDEN for demo_admin, second LOGIN, server error while logged in). Raw socket check confirmed UTF-8 error messages; garbled text in the Windows console was display only.
+[12/12/2026 09:04] | NOTE | socket-client | UI branches (auth-ui to auth-ui-2) still read the error field from ServerException.getMessage() and use draft records that differ from AuthDto/FriendDto/ChatDto; left unchanged here (task T2, out of scope).
+[12/12/2026 09:04] | DOC_CREATED | socket-client | Updated docs/frontend/ai/socket-client/socket-client.md for iteration 1 (files, socket messages, tests 6-8, technical notes, known issues) and closed plan.md iteration 1 with all criteria PASS.
+[12/12/2026 09:04] | COMMIT_REMINDER | socket-client | Separate commit: feat(socket-client): add TcpServerConnection and reconnect after server close.
+[12/12/2026 09:04] | SESSION_END | socket-client | PR #17 now has main merged and a working TcpServerConnection; next: merge socket-client down the UI stack and do T2.
+```
+
+```
+[12/12/2026 21:18] | SESSION_START | socket-client | Started iteration 2 of socket-client on feature/socket-client: Minh's PR #17 review (failing onClosed listener leaves requests waiting).
+[12/12/2026 21:18] | PLAN_APPROVED | socket-client | User asked on 12/12/2026 to fix PR #17 as Minh's review suggests, then hand it back to Minh.
+[12/12/2026 21:18] | PLAN_UPDATED | socket-client | Added [ITERATION 2 - 12/12] and criterion 11 to docs/frontend/ai/socket-client/plan.md. Iteration 2.
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | src/user/src/main/java/com/chatapp/user/net/TcpServerConnection.java - shutdown runs each onClosed listener in its own try, logs a RuntimeException with System.Logger, and fails and clears pending futures in finally; listeners still run first.
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | src/user/src/test/java/com/chatapp/user/net/TcpServerConnectionTest.java - added failingClosedListenerDoesNotLeavePendingRequests (first listener throws; second runs once; pending future fails with IOException; second close() adds nothing).
+[12/12/2026 21:18] | VERIFIED | socket-client | Criterion 11: the new test fails on the old shutdown (IllegalStateException escapes close) and passes on the fix. Offline Maven verify passed 86 tests with zero failures, errors or skips (TcpServerConnectionTest 9/9); AuthFlowTest and FriendFlowTest ran 0 cases without a database.
+[12/12/2026 21:18] | NOTE | socket-client | A throwing push listener still ends the connection through read(); not part of the review, left unchanged (Rule 11).
+[12/12/2026 21:18] | FILE_MODIFIED | socket-client | Updated docs/frontend/ai/socket-client/socket-client.md (test 6, technical notes, known issues) and closed plan.md iteration 2.
+[12/12/2026 21:18] | COMMIT_REMINDER | socket-client | Separate commit: fix(socket-client): keep closing when an onClosed listener fails.
+[12/12/2026 21:18] | SESSION_END | socket-client | PR #17 review fix verified; next: request Minh's re-review and merge socket-client down the UI stack.
+```
+
+### [14/12/2026]
+
+```
+[14/12/2026 13:08] | SESSION_START | chat-1-1-server | Checked out PR #24 to integrate main and verify delivery during an in-flight request.
+[14/12/2026 13:09] | FILE_MODIFIED | chat-1-1-server | Merged main at 87e2f07 and kept the work-log entries from both parents.
+[14/12/2026 13:09] | PLAN_UPDATED | chat-1-1-server | Added a TCP and PostgreSQL regression check for MESSAGE_NEW during LOAD_HISTORY.
+[14/12/2026 13:12] | FILE_MODIFIED | chat-1-1-server | Split sending from reading in TestClient and added a blocked-history delivery case to ChatFlowTest. Updated the plan and feature verification results.
+[14/12/2026 13:12] | VERIFIED | chat-1-1-server | Maven verify on PostgreSQL 17.11 passed 86 tests with zero skips. All six ChatFlowTest cases passed, including MESSAGE_NEW arriving before the recipient's LOAD_HISTORY lock was released.
+[14/12/2026 13:12] | SESSION_END | chat-1-1-server | PR #24 backend checks passed after integrating main. Two-UserApp K3 remains a separate integration check.
+```
+
+```
+[14/12/2026 13:16] | SESSION_START | profile-server | Checked out PR #25 for the approved validation fix and integration with main at 831217b.
+[14/12/2026 13:16] | PLAN_UPDATED | profile-server | Added iteration 2 for the shared date rule, atomic profile rejection and PostgreSQL regression checks.
+[14/12/2026 13:18] | FILE_MODIFIED | profile-server | Integrated main in f66ca2a. Preserved both work logs, protocol coverage, M3 and M4 message types and both M5 command handlers.
+[14/12/2026 13:18] | BUG_FIXED | profile-server | UPDATE_PROFILE uses the REGISTER birthDate check in Asia/Ho_Chi_Minh. Added the boundary case in ProfileFlowTest and updated protocol.md and the M5 documentation.
+[14/12/2026 13:18] | VERIFIED | profile-server | Maven clean verify passed 93 tests with zero skips on PostgreSQL 17.11. Profile 7, auth 6, friend 11 and private chat 6 all passed. Rejected edits left both stored fields unchanged.
+[14/12/2026 13:18] | SESSION_END | profile-server | PR #25 backend checks passed on top of M4. S09 verification in UserApp remains separate.
+```
+
+```
+[14/12/2026 13:23] | SESSION_START | chat-history-server | Preparing the M6 branch for handoff to Trang for integration with T8.
+[14/12/2026 13:24] | FILE_MODIFIED | chat-history-server | Integrated main at 7cffe39 after PRs #24 and #25 and retained the work logs of both branches.
+[14/12/2026 13:26] | VERIFIED | chat-history-server | Maven clean verify passed 99 tests on PostgreSQL 17.11 with no skips, including six ChatHistoryFlowTest and six ChatFlowTest cases.
+[14/12/2026 13:26] | FILE_MODIFIED | chat-history-server | Updated the feature verification and recorded the M6 and T8 handoff under PR #26.
+[14/12/2026 13:26] | SESSION_END | chat-history-server | Server ready for Trang to integrate with T8. The two-UserApp acceptance check remains pending.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -589,11 +971,16 @@ Trang
 | project-setup | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ui-user-screens | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ui-admin-screens | ✅ | ✅ | ✅ | ✅ | ⬜ |
-| socket-server | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| socket-client | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| socket-server | ✅ | ✅ | ✅ | ✅ | ✅ |
+| auth-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
+| profile-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| socket-client | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| chat-history-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | admin-user-mgmt | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
