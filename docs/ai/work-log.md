@@ -995,6 +995,16 @@ Trang
 [14/12/2026 13:26] | SESSION_END | chat-history-server | Server ready for Trang to integrate with T8. The two-UserApp acceptance check remains pending.
 ```
 
+```
+[14/12/2026 17:10] | SESSION_START | auth-ui | Iteration 8 of auth-ui on feature/auth-ui: PR #18 second review (two LOGIN on one socket, flaky SessionRaceTest check) and the conflict with main after PR #18 moved its base to main.
+[14/12/2026 17:10] | FILE_MODIFIED | auth-ui | Merged origin/main (after #17, #23 base and #24-#27) in 85d01a8; only docs/ai/work-log.md conflicted, kept the entries and tracker rows of both sides.
+[14/12/2026 17:10] | BUG_FIXED | auth-ui | LoginController.setBusy disables the login button and the "Quên mật khẩu?" and "Tạo tài khoản" links (new fx:ids in LoginView.fxml) while LOGIN waits, so S01 cannot be left and a second LOGIN cannot go out on the same socket.
+[14/12/2026 17:10] | BUG_FIXED | auth-ui | SessionRaceTest checks currentUser inside try (Peer fresh = logIn()), before the socket closes.
+[14/12/2026 17:10] | VERIFIED | auth-ui | Criterion 11: s01CannotBeLeftWhileLoginWaits fails on the old LoginController ([true, false, false]) and passes on the fix. Criterion 12: SessionRaceTest 5/5 in five runs; Maven verify on a disposable PostgreSQL 17.12 database passed 142 tests with zero failures or skips.
+[14/12/2026 17:10] | NOTE | auth-ui | friend-ui, chat-1-1-ui and auth-ui-2 still have the old LoginController; they get the fix when feature/auth-ui is merged down the stack.
+[14/12/2026 17:10] | SESSION_END | auth-ui | PR #18 second review fixed; next: Minh re-reviews.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---

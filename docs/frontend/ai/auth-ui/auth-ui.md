@@ -41,7 +41,7 @@ Round 1 of the account screens in UserApp: S01 Đăng nhập and S02 Đăng ký 
 | MODIFIED | `src/user/src/main/resources/com/chatapp/user/view/RegisterView.fxml` | V1 sample values turned into prompts; new `fullNameError`, `passwordError`, `formError`; `registerButton` id |
 | CREATED | `src/user/src/test/java/com/chatapp/user/api/AuthRulesTest.java` | 5 rule tests |
 | CREATED | `src/user/src/test/java/com/chatapp/user/AuthApiTest.java` | 10 tests: API on the mock, `CONFLICT` field, error text (incl. `FORBIDDEN`), `FORCE_LOGOUT` and lost connection |
-| CREATED | `src/user/src/test/java/com/chatapp/user/SessionRaceTest.java` | 4 tests on a local `ServerSocket` with the FX thread held: `FORCE_LOGOUT`/EOF right after the `LOGIN` answer, quick login after a slow `LOGOUT`, server down |
+| CREATED | `src/user/src/test/java/com/chatapp/user/SessionRaceTest.java` | 5 tests on a local `ServerSocket` with the FX thread held: `FORCE_LOGOUT`/EOF right after the `LOGIN` answer, quick login after a slow `LOGOUT`, S01 locked while `LOGIN` waits, server down |
 | MODIFIED | `src/user/src/test/java/com/chatapp/user/NavigationTest.java` | Opens a mock session; enters the main window with `enterMain()`; auth test now checks the empty-field message |
 
 ---
@@ -89,6 +89,7 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` on Minh
 | 8 | (Iteration 6) `SessionRaceTest`: logout, the server holds the `LOGOUT` answer, log in again, then the old socket answers and closes | Second `LOGIN` on a new socket; still logged in, no notice | PASS (fails on the old code) |
 | 9 | (Iteration 6) `SessionRaceTest`: log in with the server down | "Không kết nối được máy chủ. Thử lại.", username kept, no "Mất kết nối" screen | PASS |
 | 10 | (Iteration 6) `./mvnw -o -B verify` | exit 0, 105 tests | PASS |
+| 11 | (Iteration 8) `SessionRaceTest`: the server holds the `LOGIN` answer, then fails it | Login button, "Quên mật khẩu?" and "Tạo tài khoản" disabled while waiting, enabled again with the wrong-password message | PASS (fails on the old code) |
 
 ---
 
@@ -102,6 +103,7 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` on Minh
 - Networking: no socket opened here; everything goes through `ServerConnection`. No WebSocket.
 
 ### Changes from the original plan
+Iteration 8 (PR #18 second review, 14/12): S01 disables both links while `LOGIN` waits; `SessionRaceTest` checks the user before closing the new socket.
 Iteration 6 (PR #18 review, 14/12): login ticket bound to the session's connection; logout drops the TCP connection at once; `setCurrentUser`/`clearUser` removed (`feature/auth-ui-2` must switch `ProfileController` when this is merged into it).
 Iteration 4 (12/12): `LOGIN` is read as `{profile}` (`ProfileResult`), `CONFLICT` uses `error.field`, `FORBIDDEN` has its own text, and the session listeners are attached to every new TCP connection. Iterations 2–3 (S09, D9, S03) are on `feature/auth-ui-2`.
 Iteration 1: `AuthApiTest` moved from `api/` to package `com.chatapp.user` to reuse the shared JavaFX start-up (`FxTestSupport`), because starting JavaFX twice broke the old tests.
