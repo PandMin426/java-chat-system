@@ -244,7 +244,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 **Quyền** — UserApp. Gửi ít nhất một trường trong `fullName`, `email`, `address`, `birthDate`, `gender`. Bỏ trường thì giữ nguyên giá trị. `null` xóa giá trị của `address`, `birthDate` hoặc `gender`. `fullName` và `email` phải là chuỗi hợp lệ khi được gửi. Tên đăng nhập bất biến.
 
-**Lỗi** — `VALIDATION`, `CONFLICT`. Email trùng trả `CONFLICT` với `field: "email"`.
+**Lỗi** — `VALIDATION`, `CONFLICT`. Như `REGISTER`, ngày sinh sau ngày hiện tại theo múi giờ `Asia/Ho_Chi_Minh` trả `VALIDATION` với `field: "birthDate"`. Khi đó, server giữ nguyên toàn bộ hồ sơ. Email trùng trả `CONFLICT` với `field: "email"`.
 
 **Yêu cầu**
 

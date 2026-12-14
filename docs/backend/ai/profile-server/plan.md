@@ -87,6 +87,10 @@ Initial approved plan recorded on 08/12/2026. The approved version requires sess
 
 Serialized login publication and password changes for the same account in `AuthService`. This closes the gap between credential validation and publishing the session in `SessionRegistry`. The service releases the requesting session after commit. `ClientSession` flushes the ACK before closing the socket.
 
+### Iteration 2 — 14/12/2026
+
+Integrate main at `831217b` into PR #25 and retain the M3 and M4 commands and verification history. Use the same `AuthHandler.birthDate` validation for both registration and profile edits. In `ProfileFlowTest`, reject tomorrow in Asia/Ho_Chi_Minh with `VALIDATION` on `birthDate`, verify that neither submitted field was written, then accept today on the same connection. Recheck nullable dates and the M2–M5 flows against a fresh PostgreSQL database.
+
 ## 11. FINAL RESULT
 
-M5 backend implemented on 08/12/2026. The Maven reactor passed all 71 tests against PostgreSQL 17.11, including six `ProfileFlowTest` cases. S09 over real TCP remains pending. See [M5 verification](./profile-server.md).
+M5 backend implemented on 08/12/2026. After integrating main on 14/12/2026, Maven clean verify passed all 93 tests against PostgreSQL 17.11, including seven `ProfileFlowTest` cases. Tomorrow was rejected without changing either submitted field and today was accepted on the same connection. S09 over real TCP remains pending. See [M5 verification](./profile-server.md).

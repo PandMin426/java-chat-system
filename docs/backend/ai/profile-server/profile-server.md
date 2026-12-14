@@ -4,7 +4,7 @@
 |---|---|
 | Feature name | `profile-server` |
 | Created | 08/12/2026 |
-| Last updated | 08/12/2026 |
+| Last updated | 14/12/2026 |
 | Owner | Minh |
 | Related plan | [M5 plan and acceptance checks](./plan.md) |
 
@@ -51,8 +51,9 @@ Use JDK 21 and a disposable PostgreSQL database initialized with `script/schema.
 |---|---|
 | Profile patch, field errors, case-insensitive email conflict and session access | PASS |
 | Password validation, rollback, ACK before EOF, old-password rejection and new login | PASS |
-| Regression on PostgreSQL 17.11 | PASS. All 71 tests ran, including six `ProfileFlowTest` cases and six `AuthFlowTest` cases. A separate checkout combining M1 through M4 with M5 passed 88 tests. |
-| S09 over real TCP | NOT RUN. The current UserApp branches use mock transport. |
+| Birth date boundary | PASS. Registration and profile updates share the `Asia/Ho_Chi_Minh` date check. A future date returns `VALIDATION` on `birthDate` without persisting other edits. Today and explicit null are accepted. |
+| Regression on PostgreSQL 17.11 | PASS on 14/12/2026. All 93 tests passed with zero skips, including 7 profile, 6 auth, 11 friend and 6 private chat flow tests. |
+| S09 over real TCP | NOT RUN. The server tests use TCP test clients. |
 
 For S09 acceptance, connect UserApp to the real TCP server. Save a profile edit, check the email error on a duplicate value, then change the password. The app should return to login and accept the new password.
 

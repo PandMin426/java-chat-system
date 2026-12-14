@@ -15,6 +15,8 @@ import javax.sql.DataSource;
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Locale;
@@ -96,6 +98,23 @@ class ProfileFlowTest {
             assertEquals("2000-02-29", persisted.path("birthDate").asText());
             assertTrue(persisted.path("address").isNull());
             assertTrue(persisted.path("gender").isNull());
+        }
+    }
+
+    @Test
+    void rejectsFutureBirthDateWithoutWritingOtherFieldsAndAcceptsToday() throws Exception {
+        User user = user("birthday");
+        try (TestClient client = login(user, PASSWORD)) {
+            LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+            assertError(client.request("UPDATE_PROFILE", Map.of(
+                    "birthDate", today.plusDays(1).toString(), "fullName", "Rejected edit")),
+                    "VALIDATION", "birthDate");
+            assertEquals("2004-05-12", storedField(user, "birth_date"));
+            assertEquals("Initial name", storedField(user, "full_name"));
+
+            JsonNode updated = profile(client, Map.of("birthDate", today.toString()));
+            assertEquals(today.toString(), updated.path("birthDate").asText());
+            assertEquals(today.toString(), storedField(user, "birth_date"));
         }
     }
 
