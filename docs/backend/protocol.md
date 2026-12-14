@@ -2094,10 +2094,10 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 | 1 | `SEND_MESSAGE · PRIVATE` | ✅ PRIVATE |
 | 1 | `MARK_READ` | ✅ PRIVATE |
 | 1 | `LOAD_HISTORY` | ✅ PRIVATE |
-| 2 | `HIDE_MESSAGES` | ⬜ |
-| 2 | `CLEAR_HISTORY` | ⬜ |
-| 2 | `SEARCH_MESSAGES` | ⬜ |
-| 2 | `LOAD_AROUND` | ⬜ |
+| 2 | `HIDE_MESSAGES` | ✅ PRIVATE |
+| 2 | `CLEAR_HISTORY` | ✅ PRIVATE |
+| 2 | `SEARCH_MESSAGES` | ✅ PRIVATE |
+| 2 | `LOAD_AROUND` | ✅ PRIVATE |
 | 2 | `RESET_PASSWORD` | ⬜ |
 | 2 | `LLM_REWRITE` | ⬜ |
 | 2 | `LLM_SUGGEST` | ⬜ |

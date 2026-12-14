@@ -18,13 +18,16 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.CannotCreateTransactionException;
 
+import java.util.HashSet;
 import java.util.Set;
 
 @Component
 public class ChatHandler implements CommandHandler {
     private static final Set<String> COMMANDS = Set.of(
             MessageType.OPEN_CONVERSATION.name(), MessageType.GET_CONVERSATIONS.name(),
-            MessageType.SEND_MESSAGE.name(), MessageType.LOAD_HISTORY.name(), MessageType.MARK_READ.name());
+            MessageType.SEND_MESSAGE.name(), MessageType.LOAD_HISTORY.name(), MessageType.MARK_READ.name(),
+            MessageType.HIDE_MESSAGES.name(), MessageType.CLEAR_HISTORY.name(),
+            MessageType.SEARCH_MESSAGES.name(), MessageType.LOAD_AROUND.name());
 
     private final FriendService friends;
     private final ChatService chat;
@@ -73,6 +76,25 @@ public class ChatHandler implements CommandHandler {
                     yield Response.success(request, chat.markRead(actor, id(body, "conversationId"),
                             id(body, "messageId")));
                 }
+                case HIDE_MESSAGES -> {
+                    checkFields(body, Set.of("conversationId", "messageIds"));
+                    chat.hide(session, actor, id(body, "conversationId"), messageIds(body));
+                    yield Response.success(request);
+                }
+                case CLEAR_HISTORY -> {
+                    checkFields(body, Set.of("conversationId"));
+                    yield Response.success(request, chat.clear(session, actor, id(body, "conversationId")));
+                }
+                case SEARCH_MESSAGES -> {
+                    checkFields(body, Set.of("q", "conversationId", "beforeMessageId", "limit"));
+                    yield Response.success(request, chat.search(actor, optionalId(body, "conversationId"),
+                            searchText(body), optionalId(body, "beforeMessageId"), size(body, "limit")));
+                }
+                case LOAD_AROUND -> {
+                    checkFields(body, Set.of("conversationId", "messageId", "limit"));
+                    yield Response.success(request, chat.around(actor, id(body, "conversationId"),
+                            id(body, "messageId"), size(body, "limit")));
+                }
                 default -> throw new IllegalStateException("Not a chat command");
             };
         } catch (Rejected rejected) {
@@ -91,15 +113,40 @@ public class ChatHandler implements CommandHandler {
         checkFields(body, Set.of("conversationId", "conversationType", "text"));
         JsonNode value = body.path("text");
         String message = value.textValue();
-        if (message == null || message.isBlank() || message.indexOf(0) >= 0
-                || message.codePointCount(0, message.length()) > 2000
-                || message.codePoints().anyMatch(codePoint -> codePoint >= 0xD800 && codePoint <= 0xDFFF)) {
+        if (!validText(message) || message.codePointCount(0, message.length()) > 2000) {
             throw Rejected.validation("text", "Tin nhắn cần từ 1 đến 2000 ký tự hợp lệ và có nội dung.");
         }
         ChatService.Sent sent = chat.send(session, actor, id(body, "conversationId"), message);
         ChatDto.MessageResult result = new ChatDto.MessageResult(sent.message());
         session.afterResponse(() -> pushes.deliver(sent.recipientId(), new Push(MessageType.MESSAGE_NEW.name(), result)));
         return Response.success(request, result);
+    }
+
+    private static Set<Long> messageIds(JsonNode body) {
+        JsonNode values = body.path("messageIds");
+        if (!values.isArray() || values.isEmpty()) {
+            throw Rejected.validation("messageIds", "Cần chọn ít nhất một tin nhắn.");
+        }
+        Set<Long> ids = new HashSet<>();
+        for (JsonNode value : values) {
+            if (!ids.add(positiveId(value, "messageIds"))) {
+                throw Rejected.validation("messageIds", "ID tin nhắn không được trùng.");
+            }
+        }
+        return ids;
+    }
+
+    private static String searchText(JsonNode body) {
+        String value = body.path("q").textValue();
+        if (!validText(value)) {
+            throw Rejected.validation("q", "Từ khóa tìm kiếm không hợp lệ.");
+        }
+        return value.strip();
+    }
+
+    private static boolean validText(String value) {
+        return value != null && !value.isBlank() && value.indexOf(0) < 0
+                && value.codePoints().noneMatch(codePoint -> codePoint >= 0xD800 && codePoint <= 0xDFFF);
     }
 
     private static ConversationType type(JsonNode body, boolean required) {
@@ -129,7 +176,10 @@ public class ChatHandler implements CommandHandler {
     }
 
     private static long id(JsonNode body, String field) {
-        JsonNode value = body.path(field);
+        return positiveId(body.path(field), field);
+    }
+
+    private static long positiveId(JsonNode value, String field) {
         if (!value.isIntegralNumber() || !value.canConvertToLong() || value.longValue() <= 0) {
             throw Rejected.validation(field, "Giá trị phải là số nguyên dương.");
         }

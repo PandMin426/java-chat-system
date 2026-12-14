@@ -24,5 +24,9 @@ public enum MessageType {
     SEND_MESSAGE,
     LOAD_HISTORY,
     MARK_READ,
+    HIDE_MESSAGES,
+    CLEAR_HISTORY,
+    SEARCH_MESSAGES,
+    LOAD_AROUND,
     MESSAGE_NEW
 }

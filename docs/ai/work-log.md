@@ -742,7 +742,39 @@ Trang
 [08/12/2026 13:37] | SESSION_END | chat-1-1-server | M4 backend delivered on feature/chat-1-1-server. GUI K3 awaits UserApp TCP integration.
 ```
 
+```
+[08/12/2026 15:56] | SESSION_START | chat-history-server | Reviewed the M6 protocol and M4 message visibility.
+[08/12/2026 15:56] | PLAN_CREATED | chat-history-server | Prepared the private history plan for hide, clear, search and jump with PostgreSQL and TCP verification.
+[08/12/2026 15:56] | SESSION_END | chat-history-server | Delivered the M6 plan for approval. Implementation is pending.
+```
+
+```
+[08/12/2026 16:20] | SESSION_START | chat-history-server | Started M6 implementation from cb129b1.
+[08/12/2026 16:20] | PLAN_APPROVED | chat-history-server | Minh approved implementation of the committed M6 plan.
+```
+
+```
+[08/12/2026 16:26] | PLAN_UPDATED | chat-history-server | Documented Unicode search collation and deterministic send/clear tests.
+[08/12/2026 16:26] | CODE_WRITTEN | chat-history-server | Implemented private message hiding, history clearing, visible search and loading around an anchor.
+[08/12/2026 16:26] | VERIFIED | chat-history-server | Targeted PostgreSQL verification passed all six ChatHistoryFlowTest cases and five ChatFlowTest cases.
+```
+
+```
+[08/12/2026 16:28] | VERIFIED | chat-history-server | Maven verify passed all 86 tests on PostgreSQL 17.11 with zero failures, errors or skips. The K4 history and search scenario passed with two TCP clients.
+[08/12/2026 16:28] | DOC_UPDATED | chat-history-server | Recorded M6 private command coverage and the remaining UserApp acceptance in the feature documentation.
+[08/12/2026 16:28] | COMMIT_REMINDER | chat-history-server | Keep M6 implementation separate as feat(chat-history-server): implement private chat history operations.
+[08/12/2026 16:28] | SESSION_END | chat-history-server | Delivered verified M6 backend. UserApp K4 acceptance awaits the TCP transport.
+```
+
 ### [12/12/2026]
+
+```
+[12/12/2026 19:21] | SESSION_START | chat-history-server | Reviewed M6 backend changes and commit readiness.
+[12/12/2026 19:24] | NOTE | chat-history-server | The container rejects the JDBC startup timezone Asia/Saigon. Reran Maven with -Duser.timezone=Asia/Ho_Chi_Minh.
+[12/12/2026 19:25] | VERIFIED | chat-history-server | Maven verify on a fresh PostgreSQL 17.11 schema passed all 86 tests with zero failures, errors or skips, including six M6 and five M4 flow cases.
+[12/12/2026 19:25] | COMMIT_REMINDER | chat-history-server | Keep the M6 code, flow test and feature documentation in the feature commit. The existing tracking.md changes cover a separate progress update.
+[12/12/2026 19:25] | SESSION_END | chat-history-server | M6 backend is ready for its feature commit. The real UserApp K4 check remains pending.
+```
 
 ```
 [12/12/2026 19:59] | SESSION_START | auth-server | Started the follow-up for Trang's PR review.
@@ -824,6 +856,14 @@ Trang
 [14/12/2026 13:18] | SESSION_END | profile-server | PR #25 backend checks passed on top of M4. S09 verification in UserApp remains separate.
 ```
 
+```
+[14/12/2026 13:23] | SESSION_START | chat-history-server | Preparing the M6 branch for handoff to Trang for integration with T8.
+[14/12/2026 13:24] | FILE_MODIFIED | chat-history-server | Integrated main at 7cffe39 after PRs #24 and #25 and retained the work logs of both branches.
+[14/12/2026 13:26] | VERIFIED | chat-history-server | Maven clean verify passed 99 tests on PostgreSQL 17.11 with no skips, including six ChatHistoryFlowTest and six ChatFlowTest cases.
+[14/12/2026 13:26] | FILE_MODIFIED | chat-history-server | Updated the feature verification and recorded the M6 and T8 handoff under PR #26.
+[14/12/2026 13:26] | SESSION_END | chat-history-server | Server ready for Trang to integrate with T8. The two-UserApp acceptance check remains pending.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -851,6 +891,7 @@ Trang
 | socket-client | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| chat-history-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | chat-1-1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |

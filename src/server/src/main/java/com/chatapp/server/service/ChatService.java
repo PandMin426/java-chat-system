@@ -15,7 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class ChatService {
@@ -117,6 +119,62 @@ public class ChatService {
         return new ChatDto.ReadState(marker, chat.unreadCount(actor, conversation));
     }
 
+    @Transactional
+    public void hide(ClientSession session, long actor, long conversation, Set<Long> ids) {
+        requireActiveSession(session, actor, users.lockById(actor).orElse(null));
+        requireConversation(actor, conversation);
+        if (!chat.hideMessages(actor, conversation, ids)) {
+            throw notFound();
+        }
+    }
+
+    @Transactional
+    public ChatDto.ClearedHistory clear(ClientSession session, long actor, long conversation) {
+        // Both private senders lock this user before allocating a message ID.
+        requireActiveSession(session, actor, users.lockById(actor).orElse(null));
+        requireConversation(actor, conversation);
+        return chat.clearHistory(actor, conversation);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ChatDto.SearchResult search(long actor, Long conversation, String query, Long before, int limit) {
+        if (conversation != null) {
+            requireConversation(actor, conversation);
+        }
+
+        ChatRepository.SearchCount count = chat.countSearchMatches(actor, conversation, query, before);
+        if (before != null && !count.cursorFound()) {
+            throw notFound();
+        }
+        if (count.total() == 0) {
+            return new ChatDto.SearchResult(List.of(), null, 0);
+        }
+
+        List<ChatDto.SearchMatch> page = chat.search(actor, conversation, query, before, limit + 1);
+        if (page.size() <= limit) {
+            return new ChatDto.SearchResult(page, null, count.total());
+        }
+        List<ChatDto.SearchMatch> items = List.copyOf(page.subList(0, limit));
+        return new ChatDto.SearchResult(items, items.getLast().message().messageId(), count.total());
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ChatDto.Around around(long actor, long conversation, long anchorId, int limit) {
+        requireConversation(actor, conversation);
+        ChatDto.Message anchor = chat.visibleMessage(actor, conversation, anchorId).orElseThrow(ChatService::notFound);
+        int olderLimit = (limit - 1) / 2;
+        int newerLimit = limit - 1 - olderLimit;
+        List<ChatDto.Message> items = new ArrayList<>(limit);
+        if (olderLimit > 0) {
+            items.addAll(chat.history(actor, conversation, anchorId, null, olderLimit).reversed());
+        }
+        items.add(anchor);
+        if (newerLimit > 0) {
+            items.addAll(chat.history(actor, conversation, null, anchorId, newerLimit));
+        }
+        return new ChatDto.Around(anchorId, items);
+    }
+
     private ChatDto.Conversation summary(long actor, long conversation) {
         return chat.conversations(actor, conversation, 1, 0, sessions.onlineUserIds())
                 .stream().findFirst().orElseThrow(ChatService::notFound);
@@ -131,10 +189,14 @@ public class ChatService {
         UserAccount first = users.lockById(low).orElse(null);
         UserAccount second = users.lockById(Math.max(actor, peer)).orElse(null);
         UserAccount caller = actor == low ? first : second;
+        requireActiveSession(session, actor, caller);
+        return new LockedPair(caller, actor == low ? second : first);
+    }
+
+    private void requireActiveSession(ClientSession session, long actor, UserAccount caller) {
         if (sessions.currentSession(actor) != session || !activeUser(caller)) {
             throw new Rejected(ErrorCode.UNAUTHENTICATED, "Phiên đăng nhập không còn hiệu lực.", null);
         }
-        return new LockedPair(caller, actor == low ? second : first);
     }
 
     private void requireUnblocked(long actor, long peer) {
