@@ -217,6 +217,10 @@ Thay các đường dẫn ví dụ bằng vị trí file trên máy. Xem thêm [
 - Không commit API key, token hoặc thông tin nhạy cảm từ công cụ AI.
 - Không đưa AI log cá nhân vào repository nếu chưa thống nhất.
 
+## Kiểm thử đăng ký và đăng nhập
+
+`AuthFlowTest` dùng TCP và PostgreSQL thật. Chuẩn bị một CSDL thử nghiệm riêng, nạp `script/schema.sql` và chạy Maven với `-Dchat.config`. Xem [các lệnh đầy đủ và cách kiểm tra báo cáo](docs/backend/ai/auth-server/auth-server.md#how-to-run-authflowtest).
+
 ## 8. Checklist trước Deadline lần 1
 
 - [ ] Hoàn thành giao diện Admin.
