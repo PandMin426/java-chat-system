@@ -37,13 +37,16 @@ Iteration 2 (12/12): `ChatApi` follows `protocol.md` on Minh's `feature/chat-1-1
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/AppSession.java` | Installs `MockChat` with the `MockFriends` state |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/Navigator.java` | `showChat(peerUserId)` |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/MainController.java` | `showChat(peerUserId)`: loads ChatView, calls `ChatController.openPeer` |
-| MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/ChatController.java` | Real S04: list, strip, header, history + scroll-up, day separators, composer (Enter / Shift+Enter, 2000 check), send / failed + Thử lại / blocked message, mark read, `MESSAGE_NEW` and `FRIEND_STATUS` listeners removed when the view leaves the window, block / unblock / unfriend; select mode uses the real messages; iteration 2: PRIVATE rows only, a send without answer is unconfirmed (no Thử lại) and triggers the `afterMessageId` catch-up |
+| MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/ChatController.java` | Real S04: list, strip, header, history + scroll-up, day separators, composer (Enter / Shift+Enter, 2000 check), send / failed + Thử lại / blocked message, mark read, `MESSAGE_NEW` and `FRIEND_STATUS` listeners removed when the view leaves the window, block / unblock / unfriend; select mode uses the real messages; iteration 2: PRIVATE rows only, a send without answer is unconfirmed (no Thử lại) and triggers the `afterMessageId` catch-up; iteration 3: an answer clears the composer only if nothing was typed since sending (`draftVersion`), the newest page keeps the messages that arrived while it was on its way (`addMissing`) |
+| MODIFIED | `src/user/src/main/java/com/chatapp/user/net/MockServerConnection.java` | Iteration 3: a push made inside a handler reaches the listeners before that handler's answer, as on the socket |
 | MODIFIED | `src/user/src/main/resources/com/chatapp/user/view/ChatView.fxml` | `fx:id`s for strip label, header, menu, scroll pane, composer, Gửi; red error line; "Bạn đã chặn người này. Bỏ chặn" bar; `defaultButton` removed; sample header text removed |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/FriendsController.java` | "Nhắn tin" → `Navigator.showChat(userId)` |
 | MODIFIED | `src/user/src/main/java/com/chatapp/user/controller/SearchUsersController.java` | "Nhắn tin" → `Navigator.showChat(userId)` |
 | CREATED | `src/user/src/test/java/com/chatapp/user/api/ChatRulesTest.java` | 4 rule tests |
 | CREATED | `src/user/src/test/java/com/chatapp/user/ChatApiTest.java` | 10 tests: API and mock against UC-15, UC-16, BR-06, BR-07; iteration 2 adds every page loaded and `afterMessageId` |
-| CREATED | `src/user/src/test/java/com/chatapp/user/ChatScreenTest.java` | 17 tests on the real S04 (and S06/S07 "Nhắn tin"), fresh mock data per test; iteration 2 adds the unconfirmed send with catch-up |
+| CREATED | `src/user/src/test/java/com/chatapp/user/ChatScreenTest.java` | 20 tests on the real S04 (and S06/S07 "Nhắn tin"), fresh mock data per test; iteration 2 adds the unconfirmed send with catch-up; iteration 3 adds the draft typed while sending and a push before the newest page (page with and without it) |
+| MODIFIED | `src/user/src/test/java/com/chatapp/user/net/MockServerConnectionTest.java` | Iteration 3: a push from a handler arrives before its answer |
+| MODIFIED | `src/user/src/test/java/com/chatapp/user/SessionRaceTest.java` | Iteration 3 (after merging `friend-ui`): the slow-logout case skips the requests S04 sends by itself before `LOGOUT` |
 | MODIFIED | `src/user/src/test/java/com/chatapp/user/NavigationTest.java` | `enterMain()` waits for the newest chat before using the chat menu |
 | MODIFIED | `src/user/src/test/java/com/chatapp/user/AuthApiTest.java` | Placeholder screen `ProfileView` instead of `ChatView` (S04 now needs an open session) |
 
@@ -96,6 +99,9 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` and `Ch
 | 7 | Temporary probe (deleted, not committed) saved screenshots: Bích, after scroll-up, Kevin, Hùng after sending, Dũng with a failed message and 2001 characters | Layout as in plan section 2; after scroll-up the message that was on top stays in view | PASS |
 | 8 | (Iteration 2, K3) Real server `feature/chat-1-1-server` (`f81e443`), DB `chatdb_k1`, port 19999. A temporary driver (outside the repo) logs `demo_an` in through S01 and drives the real S04; `demo_binh` and `demo_chi` are extra `TcpServerConnection`s. (a) S04 opens the chat with Bình; (b) An's message shows and reaches Bình as `MESSAGE_NEW`; (c) Bình's reply shows without reload; (d) An logs out, Bình writes twice, Chi writes once (so S04 opens Chi first), An logs in: Bình's row has 2 unread; (e) opening it shows both missed messages; (f) `MARK_READ` brings the row to 0; (g) Bình blocks An: An's send shows "Không thể gửi tin nhắn tới người này", the text stays, Bình gets nothing | 10/10 checks, twice; no error in the server log | PASS |
 | 9 | (Iteration 2) `./mvnw -q -o -B verify` | exit 0, 152 tests; `ChatApiTest` 10, `ChatScreenTest` 17 | PASS |
+| 10 | (Iteration 3) `ChatScreenTest.anAnswerKeepsWhatWasTypedWhileTheMessageWasOnItsWay`: hold the answer to `first`, type `second`, release; then send `second` without typing | `first` shows once and the composer keeps `second`; the second send empties the composer. Fails on the old controller (composer empty) | PASS |
+| 11 | (Iteration 3) `ChatScreenTest.aMessagePushedBeforeTheLatestPage…` (2 tests): opening Lê Cẩm Ly, the mock pushes M, then answers the newest page without M / with M | Both: exactly `Tin trong trang`, `Tin đến giữa chừng`. The "without" case fails on the old controller (M gone) | PASS |
+| 12 | (Iteration 3) `./mvnw -q -o verify` after merging `feature/friend-ui` (`d987758`) | exit 0, 167 tests; `ChatScreenTest` 20, `MockServerConnectionTest` 7, `SessionRaceTest` 4 | PASS |
 
 ---
 
@@ -105,6 +111,8 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` and `Ch
 - Online dots, the "Người lạ" tag and the header status come from `GET_FRIENDS` (the conversation row has no friend / online field); only friends get a dot.
 - Only my own block (`blockedByMe`) locks the composer. If the other person blocked me, the composer stays open and the server's `BLOCKED` answer shows "Không thể gửi tin nhắn tới người này", keeping the text (UC-12).
 - A send that fails for another reason stays at the bottom with "Gửi lỗi — Thử lại"; nothing is resent automatically.
+- Gửi is off while a message is on its way, but typing is not. Every composer change raises `draftVersion`; the answer clears the composer only if the version is still the one taken at sending, so text typed meanwhile (even the same text again) stays. A `BLOCKED` answer keeps the text as before.
+- The newest page replaces the shown messages, then adds back by `messageId` those that came in while it was on its way (`MESSAGE_NEW`, my own sent message): the server may read the page, push a new message and only then answer. `show()` empties the list when a chat opens, so only that opening's messages are kept.
 - Older messages load when the scroll value goes from above 0 to 0; after adding them the scroll value is recomputed from the content height so the message on top stays in view.
 - Messages and rows reuse `ChatViews.messageLine` / `conversationCell` by converting to the V1 `SampleData.Message` / `SampleData.Conversation` records, so `ChatViews` is unchanged.
 - Enter is handled by a key filter on the composer; Gửi is no longer the default button, so Enter in the find box cannot send.
@@ -112,6 +120,7 @@ Sent through `ServerConnection`. Names follow `docs/backend/protocol.md` and `Ch
 - Networking: no socket opened here; everything goes through `ServerConnection`. No WebSocket.
 
 ### Changes from the original plan
+Iteration 3 (14/12): Minh's PR #20 review: an answer no longer clears text typed after sending; a message pushed before the newest page is no longer dropped; the mock delivers a handler's push before its answer.
 Iteration 2 (12/12): `ChatApi` and `MockChat` follow `protocol.md` (`peerIsFriend`/`peerOnline` instead of `canSend`, no `groupName`/`memberCount`, `afterMessageId` / `nextAfterMessageId`, paged list loaded in full, 10 s send limit); GROUP rows left out of S04 and the mock's sample groups removed; unconfirmed sends without Thử lại plus the `afterMessageId` catch-up.
 Iteration 1 (30/11): `AuthApiTest` uses `ProfileView` as its placeholder because S04 now needs an open session; the scroll position after loading older messages is checked on probe screenshots, because unshown test windows have no ScrollPane size. The mock gives Trần Thị Bích the 6 V1 messages + 54 older ones.
 

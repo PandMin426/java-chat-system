@@ -1013,6 +1013,19 @@ Trang
 [14/12/2026 10:20] | FILE_MODIFIED | friend-ui | Updated docs/frontend/ai/friend-ui/friend-ui.md (files, tests 10-11, technical notes) and added plan.md iteration 3.
 [14/12/2026 10:20] | COMMIT_REMINDER | friend-ui | Separate commit: fix(friend-ui): show only the latest user search.
 [14/12/2026 10:20] | SESSION_END | friend-ui | PR #19 review fixed and verified; next: push, ask Minh to re-review, then merge feature/friend-ui into feature/chat-1-1-ui.
+[14/12/2026 15:55] | SESSION_START | chat-1-1-ui | Iteration 3 of chat-1-1-ui on feature/chat-1-1-ui: Minh's PR #20 review (an answer clears the next draft; a push before the newest page is dropped).
+[14/12/2026 15:55] | PLAN_APPROVED | chat-1-1-ui | User asked on 14/12/2026 to fix PR #20 as the review says.
+[14/12/2026 15:55] | FILE_MODIFIED | chat-1-1-ui | Merged origin/feature/friend-ui (d987758, PR #19 review fix, with the PR #18 fix and PRs #15/#16) into feature/chat-1-1-ui; no conflict.
+[14/12/2026 15:55] | BUG_FOUND | chat-1-1-ui | After the merge SessionRaceTest.quickLoginAfterLogoutUsesANewSocket failed: it reads LOGOUT as the next request after login, but here the main window is S04, which sends GET_FRIENDS and GET_CONVERSATIONS first.
+[14/12/2026 15:55] | BUG_FIXED | chat-1-1-ui | src/user/src/test/java/com/chatapp/user/SessionRaceTest.java - Peer.readSkipping skips the requests before LOGOUT.
+[14/12/2026 15:55] | BUG_FIXED | chat-1-1-ui | ChatController.send() cleared the composer on every answer to a composer message, so text typed while it was on its way was lost. Now draftVersion goes up on every change and the answer clears only the draft it was sent from; BLOCKED unchanged.
+[14/12/2026 15:55] | BUG_FIXED | chat-1-1-ui | ChatController.loadLatest() emptied messages before adding the newest page, so a MESSAGE_NEW (or my own sent message) that arrived before the page and is not in it disappeared. Now the page is merged with those messages by messageId (addMissing, shared with catchUp).
+[14/12/2026 15:55] | FILE_MODIFIED | chat-1-1-ui | src/user/src/main/java/com/chatapp/user/net/MockServerConnection.java - a push made inside a handler is delivered before that handler's answer (socket order); other pushes are queued as before.
+[14/12/2026 15:55] | FILE_MODIFIED | chat-1-1-ui | src/user/src/test/java/com/chatapp/user/ChatScreenTest.java - anAnswerKeepsWhatWasTypedWhileTheMessageWasOnItsWay, aMessagePushedBeforeTheLatestPageStaysWhenThePageMissesIt, aMessagePushedBeforeTheLatestPageShowsOnceWhenThePageHasIt; MockServerConnectionTest - aPushFromAHandlerArrivesBeforeItsAnswer.
+[14/12/2026 15:55] | VERIFIED | chat-1-1-ui | Criteria 10, 11: the draft test and the "page without M" test fail on the old controller (composer empty; M gone) and pass on the fix. Criterion 12: offline Maven verify passed 167 tests, 0 failures, 0 errors.
+[14/12/2026 15:55] | FILE_MODIFIED | chat-1-1-ui | Updated docs/frontend/ai/chat-1-1-ui/chat-1-1-ui.md (files, tests 10-12, technical notes) and added plan.md iteration 3.
+[14/12/2026 15:55] | COMMIT_REMINDER | chat-1-1-ui | Separate commit: fix(chat-1-1-ui): keep the next draft and messages pushed while the newest page loads.
+[14/12/2026 15:55] | SESSION_END | chat-1-1-ui | PR #20 review fixed and verified; next: push, ask Minh to re-review, then merge feature/chat-1-1-ui into feature/auth-ui-2.
 ```
 
 <!-- APPEND NEW ENTRIES -->
