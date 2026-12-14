@@ -4,8 +4,9 @@
 |---|---|
 | Feature name | `chat-history-server` |
 | Created | 08/12/2026 |
-| Last updated | 08/12/2026 |
-| Owner | Minh |
+| Last updated | 14/12/2026 |
+| Server implementation | Minh |
+| M6 and T8 integration | Trang, per [tracking](../../../tracking.md) |
 | Related plan | [M6 plan and acceptance checks](./plan.md) |
 
 ## 1. DESCRIPTION
@@ -49,7 +50,7 @@ Use JDK 21 and PostgreSQL 17 with a disposable database initialized from `script
 .\mvnw.cmd -B "-Dchat.config=$testConfig" verify
 ```
 
-Maven `verify` passed all 86 tests on PostgreSQL 17.11 with zero failures, errors or skips. This includes all six `ChatHistoryFlowTest` cases and all five `ChatFlowTest` cases. See section 9 of the [plan](./plan.md) for individual checks.
+After integrating main at `7cffe39` on 14/12/2026, Maven `clean verify` passed all 99 tests on PostgreSQL 17.11 with zero failures, errors or skips. This includes all six `ChatHistoryFlowTest` cases and all six `ChatFlowTest` cases. See section 9 of the [plan](./plan.md) for individual checks.
 
 For the UserApp check, connect two UserApps to the TCP server. Hide one or more messages on A, find a visible message, jump to it and load in both directions. Clear A's history and verify B still sees the old messages. Send another message and verify that both can see it.
 
@@ -62,4 +63,4 @@ For the UserApp check, connect two UserApps to the TCP server. Hide one or more 
 
 ## 7. KNOWN LIMITATIONS
 
-The current UserApp branch uses a mock transport. The K4 history and search scenario requires a UserApp wired to the TCP server for UI acceptance. LLM acceptance is part of M7.
+The K4 history and search scenario still needs verification on two UserApps connected to the TCP server after T8 integration. LLM acceptance is part of M7.

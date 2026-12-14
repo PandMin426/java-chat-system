@@ -4,7 +4,7 @@
 |---|---|
 | Feature name | `chat-1-1-server` |
 | Created | 08/12/2026 |
-| Last updated | 08/12/2026 |
+| Last updated | 14/12/2026 |
 | Owner | Minh |
 | Related plan | [M4 implementation and verification](./plan.md) |
 
@@ -57,8 +57,9 @@ Use JDK 21 and PostgreSQL. Point `$testConfig` to an integration properties file
 |---|---|
 | Concurrent opens and sends, access control, live push and rollback | PASS |
 | Offline recovery, unread counts, visibility, cursors and monotonic read state | PASS |
-| Full Maven reactor against PostgreSQL 17.11 | PASS. 80 tests including all five `ChatFlowTest` cases, with zero skips. The separate checkout with the M1 review changes passed all 82 tests. |
-| K3 with two UserApps | NOT RUN. The current UserApp branches still use mock transport. |
+| Delivery during a blocked history request | PASS. PostgreSQL confirmed that the recipient's `LOAD_HISTORY` was waiting for a lock on `message_hidden`. The recipient received the matching `MESSAGE_NEW` before the lock was released and the original response afterwards. |
+| Full Maven reactor against PostgreSQL 17.11 | PASS on 14/12/2026 after integrating main at `87e2f07`. All 86 tests passed, including six `ChatFlowTest` cases, with zero skips. |
+| K3 with two UserApps | NOT RUN. The regression above uses two TCP test clients. |
 
 For UI acceptance, launch two UserApps against the TCP server as A and B. Send one message from A and read it on B. Log out B, send a second message from A, then log B back in. Check for the missed message and an unread badge of 1. Open the chat and verify the badge clears.
 

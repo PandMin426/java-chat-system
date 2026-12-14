@@ -656,6 +656,53 @@ Trang
 ### [08/12/2026]
 
 ```
+[08/12/2026 09:25] | SESSION_START | global | Started the requested planning-only review of stacked backend PRs #14, #15, and #16.
+[08/12/2026 09:26] | DECISION | socket-server | Proposed a 1 MiB inbound UTF-8 frame limit excluding LF, throwable logging in Dispatcher, and documented config lookup with an explicit shared config path.
+[08/12/2026 09:26] | DECISION | auth-server | Proposed a copyable Maven command and PostgreSQL setup for AuthFlowTest, including how to confirm six cases executed with no skips.
+[08/12/2026 09:26] | DECISION | friend-server | Proposed USER-only search and invitation recipients, with regression checks for NOT_FOUND, unchanged invitation state, and normal USER behavior.
+[08/12/2026 09:26] | NOTE | global | Two-UserApp K1 and K2 depend on the real TCP adapter tracked in PR #17. Backend checks will run with TCP and PostgreSQL first.
+[08/12/2026 09:26] | SESSION_END | global | Recorded the plan on the checked-out auth-server branch. Awaiting user approval before feature edits and branch-by-branch implementation.
+```
+
+```
+[08/12/2026 10:59] | SESSION_START | auth-server | Started approved review follow-up on feature/auth-server.
+[08/12/2026 10:59] | PLAN_APPROVED | auth-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | auth-server | Added review follow-up iteration 2 to docs/backend/ai/auth-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | FILE_MODIFIED | auth-server | Documented the disposable PostgreSQL setup, optional demo data, explicit config path, and Surefire report in README.md and the auth-server guide.
+[08/12/2026 11:05] | BUG_FOUND | auth-server | The initial test config used chat.port=0, which ChatProperties rejects. Corrected the guide and reran with unused ports in the supported range.
+[08/12/2026 11:05] | VERIFIED | auth-server | Maven verify on PostgreSQL 17.11 passed all 65 tests, including all six AuthFlowTest cases with zero skips.
+[08/12/2026 11:05] | COMMIT_REMINDER | auth-server | Keep this follow-up separate as feat(auth-server): document PostgreSQL auth flow verification.
+[08/12/2026 11:05] | SESSION_END | auth-server | PR #15 test instructions and backend verification are ready. K1 through two UserApps awaits TcpServerConnection.
+```
+
+```
+[08/12/2026 14:47] | SESSION_START | profile-server | Prepared the approved M5 plan on feature/profile-server from the M2 branch.
+[08/12/2026 14:47] | PLAN_CREATED | profile-server | Recorded S09 profile PATCH, password change, field errors and TCP/PostgreSQL verification.
+[08/12/2026 14:47] | PLAN_APPROVED | profile-server | Minh approved M5 and confirmed that a successful password change must revoke the session after the response.
+[08/12/2026 14:47] | SESSION_END | profile-server | Delivered the approved plan. Implementation and execution of tests are pending.
+```
+
+```
+[08/12/2026 14:59] | SESSION_START | profile-server | Started approved M5 implementation on feature/profile-server.
+[08/12/2026 14:59] | PLAN_UPDATED | profile-server | Documented credential and session publication ordering in AuthService.
+[08/12/2026 14:59] | CODE_WRITTEN | profile-server | Implemented profile PATCH and password change with ACK before socket close.
+[08/12/2026 14:59] | VERIFIED | profile-server | Maven verify passed all 71 tests on PostgreSQL 17.11, including six ProfileFlowTest and six AuthFlowTest cases.
+[08/12/2026 14:59] | DOC_UPDATED | profile-server | Recorded the confirmed password-change protocol and the remaining real TCP S09 check.
+```
+
+```
+[08/12/2026 15:01] | VERIFIED | profile-server | A separate checkout with M1 transport fixes and M2 through M5 passed all 88 tests against PostgreSQL 17.11 with zero failures, errors or skips.
+[08/12/2026 15:01] | COMMIT_REMINDER | profile-server | Keep M5 separate as feat(profile-server): implement profile and password updates.
+[08/12/2026 15:01] | SESSION_END | profile-server | Delivered and verified M5 backend. S09 acceptance awaits UserApp TCP transport.
+```
+
+```
 [08/12/2026 10:59] | SESSION_START | friend-server | Started approved review follow-up on feature/friend-server.
 [08/12/2026 10:59] | PLAN_APPROVED | friend-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
 ```
@@ -729,6 +776,94 @@ Trang
 [12/12/2026 19:25] | SESSION_END | chat-history-server | M6 backend is ready for its feature commit. The real UserApp K4 check remains pending.
 ```
 
+```
+[12/12/2026 19:59] | SESSION_START | auth-server | Started the follow-up for Trang's PR review.
+[12/12/2026 19:59] | PLAN_APPROVED | auth-server | Minh approved the review fixes before implementation.
+[12/12/2026 19:59] | PLAN_UPDATED | auth-server | Recorded iteration 3 and its verification in the feature plan.
+```
+
+```
+[12/12/2026 20:03] | CODE_DONE | auth-server | Shortened socket write locking, preserved login reply ordering and session ownership, rejected future birth dates, and made the demo seed repeatable.
+[12/12/2026 20:03] | VERIFIED | auth-server | Maven verify passed 67 tests on disposable PostgreSQL 17.11, including 6 auth flow cases and 4 socket cases. Both new socket ordering checks passed. Running demo_data.sql twice preserved all four users and a changed password hash.
+[12/12/2026 20:03] | COMMIT_REMINDER | auth-server | Prepare a separate fix(auth-server): address session and validation review commit for PR #15.
+```
+
+```
+[12/12/2026 20:05] | BUG_FOUND | auth-server | The combined test showed that forcing logout could close a replaced socket before its accepted request received UNAUTHENTICATED.
+[12/12/2026 20:05] | BUG_FIXED | auth-server | Defer FORCE_LOGOUT until the in-flight reply. Ordinary pushes still proceed while the handler is running.
+```
+
+```
+[12/12/2026 20:07] | VERIFIED | auth-server | Final Maven verify passed 67 tests on PostgreSQL 17.11. The combined M1-M3 run passed 80 tests including the in-flight replacement regression and M1 frame-limit tests, with zero failures, errors or skips.
+[12/12/2026 20:07] | SESSION_END | auth-server | PR #15 review fixes are verified in the local auth-server checkout.
+```
+
+```
+[12/12/2026 19:59] | SESSION_START | friend-server | Started the follow-up for Trang's PR review.
+[12/12/2026 19:59] | PLAN_APPROVED | friend-server | Minh approved the review fixes before implementation.
+[12/12/2026 19:59] | PLAN_UPDATED | friend-server | Recorded iteration 2 and its verification in the feature plan.
+```
+
+```
+[12/12/2026 20:03] | CODE_DONE | friend-server | Moved push database checks outside socket locking and filtered pending invitations with locked or deleted peers before paging.
+```
+
+```
+[12/12/2026 20:05] | BUG_FIXED | friend-server | Shortened invitation test usernames to fit the database constraint. The combined run also exposed the in-flight replacement reply ordering fixed on M2.
+```
+
+```
+[12/12/2026 20:07] | VERIFIED | friend-server | Maven verify passed 76 tests on the M3 checkout and 80 on the combined M1-M3 snapshot, with zero failures, errors or skips. All 11 FriendFlowTest cases passed, including invitation visibility and session replacement.
+[12/12/2026 20:07] | COMMIT_REMINDER | friend-server | Prepare a separate fix(friend-server): address push and invitation review commit for PR #16.
+[12/12/2026 20:07] | SESSION_END | friend-server | PR #16 review fixes are verified in the local friend-server checkout.
+```
+
+### [08/12/2026]
+
+```
+[08/12/2026 10:59] | SESSION_START | socket-server | Started approved review follow-up on feature/socket-server.
+[08/12/2026 10:59] | PLAN_APPROVED | socket-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
+```
+
+```
+[08/12/2026 10:59] | PLAN_UPDATED | socket-server | Added review follow-up iteration 1 to docs/backend/ai/socket-server/plan.md.
+```
+
+```
+[08/12/2026 11:05] | FILE_MODIFIED | socket-server | Capped inbound frames in ClientSession, logged the Dispatcher throwable, and updated README.md and protocol.md.
+[08/12/2026 11:05] | VERIFIED | socket-server | Offline Maven verify passed 59 tests with zero failures, errors, or skips. Both packaged JAR config modes passed with PostgreSQL 17.11. Checked the handler stack trace and generic client error.
+[08/12/2026 11:05] | COMMIT_REMINDER | socket-server | Keep this follow-up separate as feat(socket-server): address TCP transport review.
+[08/12/2026 11:05] | SESSION_END | socket-server | PR #14 review updates are ready for a separate commit on feature/socket-server.
+```
+
+### [14/12/2026]
+
+```
+[14/12/2026 13:08] | SESSION_START | chat-1-1-server | Checked out PR #24 to integrate main and verify delivery during an in-flight request.
+[14/12/2026 13:09] | FILE_MODIFIED | chat-1-1-server | Merged main at 87e2f07 and kept the work-log entries from both parents.
+[14/12/2026 13:09] | PLAN_UPDATED | chat-1-1-server | Added a TCP and PostgreSQL regression check for MESSAGE_NEW during LOAD_HISTORY.
+[14/12/2026 13:12] | FILE_MODIFIED | chat-1-1-server | Split sending from reading in TestClient and added a blocked-history delivery case to ChatFlowTest. Updated the plan and feature verification results.
+[14/12/2026 13:12] | VERIFIED | chat-1-1-server | Maven verify on PostgreSQL 17.11 passed 86 tests with zero skips. All six ChatFlowTest cases passed, including MESSAGE_NEW arriving before the recipient's LOAD_HISTORY lock was released.
+[14/12/2026 13:12] | SESSION_END | chat-1-1-server | PR #24 backend checks passed after integrating main. Two-UserApp K3 remains a separate integration check.
+```
+
+```
+[14/12/2026 13:16] | SESSION_START | profile-server | Checked out PR #25 for the approved validation fix and integration with main at 831217b.
+[14/12/2026 13:16] | PLAN_UPDATED | profile-server | Added iteration 2 for the shared date rule, atomic profile rejection and PostgreSQL regression checks.
+[14/12/2026 13:18] | FILE_MODIFIED | profile-server | Integrated main in f66ca2a. Preserved both work logs, protocol coverage, M3 and M4 message types and both M5 command handlers.
+[14/12/2026 13:18] | BUG_FIXED | profile-server | UPDATE_PROFILE uses the REGISTER birthDate check in Asia/Ho_Chi_Minh. Added the boundary case in ProfileFlowTest and updated protocol.md and the M5 documentation.
+[14/12/2026 13:18] | VERIFIED | profile-server | Maven clean verify passed 93 tests with zero skips on PostgreSQL 17.11. Profile 7, auth 6, friend 11 and private chat 6 all passed. Rejected edits left both stored fields unchanged.
+[14/12/2026 13:18] | SESSION_END | profile-server | PR #25 backend checks passed on top of M4. S09 verification in UserApp remains separate.
+```
+
+```
+[14/12/2026 13:23] | SESSION_START | chat-history-server | Preparing the M6 branch for handoff to Trang for integration with T8.
+[14/12/2026 13:24] | FILE_MODIFIED | chat-history-server | Integrated main at 7cffe39 after PRs #24 and #25 and retained the work logs of both branches.
+[14/12/2026 13:26] | VERIFIED | chat-history-server | Maven clean verify passed 99 tests on PostgreSQL 17.11 with no skips, including six ChatHistoryFlowTest and six ChatFlowTest cases.
+[14/12/2026 13:26] | FILE_MODIFIED | chat-history-server | Updated the feature verification and recorded the M6 and T8 handoff under PR #26.
+[14/12/2026 13:26] | SESSION_END | chat-history-server | Server ready for Trang to integrate with T8. The two-UserApp acceptance check remains pending.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -752,6 +887,7 @@ Trang
 | ui-admin-screens | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | socket-server | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
+| profile-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | socket-client | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |

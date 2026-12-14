@@ -137,6 +137,7 @@ Tracking M2 implements UserApp registration, login, and logout over M1's TCP ser
 | 4 | Fresh demo setup produces one admin and three users with working BCrypt passwords. | A fresh PostgreSQL database returned the expected roles and four valid hashes. The three seeded UserApp users authenticated and logged out via the packaged server. | PASS |
 | 5 | Existing tests and backend PostgreSQL flow tests pass. | Full Maven `verify` with an explicit test config passed 65 tests, including all six `AuthFlowTest` cases. | PASS |
 | 6 | The UserApp auth flow runs end-to-end over the real TCP adapter. | Once Trang's `TcpServerConnection` is available, register via S02, sign in via S01, replace the first session from a second UserApp, then log out. | NOT RUN |
+| 7 | A reviewer can run the full authentication integration suite from the documented setup. | Maven on PostgreSQL 17.11 executed all six AuthFlowTest cases, with zero failures, errors, or skips. The full reactor passed 65 tests. | PASS |
 
 ## 10. ITERATION LOG
 
@@ -149,6 +150,24 @@ Tracking M2 implements UserApp registration, login, and logout over M1's TCP ser
 **New approach** Discover `AuthHandler` through the existing dispatcher and connect logout and cleanup through `ClientSession`. Record Maven and UserApp verification separately.
 
 **Impact** M2's transport changes are limited to `ClientSession` and the new `SessionRegistry`. The UserApp check remains pending after the PostgreSQL and TCP suite passed.
+
+## [ITERATION 2 - 08/12]
+
+**Reason for change:** PR #15 review requested reproducible AuthFlowTest setup and a way to detect skipped cases.
+
+**Old approach:** The feature guide provided a full Maven invocation but no shareable database setup sequence or Surefire checks.
+
+**New approach:** Document a disposable PostgreSQL database, optional demo seed, explicit chat.config, and a six-case zero-skip check.
+
+**Impact:** Update README.md and authentication documentation. Rerun backend and record the pending K1 UI check separately.
+
+## [ITERATION 3 - 12/12]
+
+**Reason for change.** PR #15 reported request-duration socket locking, non-repeatable demo data and future birth dates.
+
+**Approved approach.** Serialize frames at the socket, hold pushes only until the initial login response is written, and recheck session ownership before ordinary pushes. Defer FORCE_LOGOUT until any accepted in-flight request has its reply. Keep demo inserts repeatable and validate dates in the Asia/Ho_Chi_Minh timezone.
+
+**Verification.** Exercise the slow-handler and login/replacement socket races, future-date REGISTER validation and repeat demo seeding.
 
 ## 11. FINAL RESULT (fill in only when the feature is DONE)
 

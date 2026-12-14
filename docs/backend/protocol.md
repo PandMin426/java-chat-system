@@ -7,6 +7,7 @@ Tên lệnh và push của ba đợt theo [Hợp đồng tích hợp trong roadm
 ## Đóng khung và phân luồng
 
 - Một frame là đúng một JSON object UTF-8 trên một dòng, kết thúc bằng LF (`\n`). Xuống dòng trong nội dung tin được escape trong chuỗi JSON. Bên nhận đọc đến LF trước khi parse. Bên gửi ghi trọn từng frame rồi flush, kể cả khi phản hồi và push cùng chờ gửi.
+- ChatServer nhận tối đa 1 MiB (1.048.576 byte UTF-8) cho mỗi frame yêu cầu, không tính LF. Khi vượt giới hạn, server đóng kết nối đó.
 - `reqId` là số nguyên dương Java `long`, tăng dần trên từng kết nối. Kết nối mới có dãy riêng. Client đối chiếu phản hồi theo `reqId`. Push có thể đến xen giữa các phản hồi, được nhận diện bằng việc không có `reqId`.
 - `type` là tên lệnh chữ hoa. Phản hồi dùng lại `type` và `reqId` của request. `payload` là object khi xuất hiện, kể cả lệnh không cần đầu vào hoặc kết quả rỗng. Phản hồi thành công có `ok: true` và `payload`. Phản hồi lỗi có `ok: false` và `error`. Client bỏ qua trường lạ ở mọi cấp của phản hồi và push.
 - Payload sai kiểu, thiếu trường bắt buộc, thừa trường hoặc có khóa JSON trùng trả `VALIDATION` nếu xác định được `type` và `reqId`. Nếu frame bị lỗi đến mức không xác định được request nào, hoặc EOF đến giữa frame, kết thúc kết nối để client xử lý các request đang chờ. Lệnh chưa biết nhưng frame còn hợp lệ trả `VALIDATION` với cùng `type` và `reqId`.
@@ -123,7 +124,7 @@ Mỗi lệnh có ví dụ JSON cho yêu cầu và phản hồi. Ví dụ ở cá
 
 ### `REGISTER`
 
-**Quyền** — Chưa đăng nhập. username 3–30 ký tự ASCII chữ/số/gạch dưới, email đúng định dạng. username/email duy nhất không phân biệt hoa thường, gồm tài khoản đã xóa mềm. password ≥8 ký tự có chữ và số, tối đa 72 byte UTF-8 (vượt giới hạn trả `VALIDATION` với `field: "password"`). address, birthDate, gender tùy chọn, có thể null. Tạo USER SELF_REGISTERED. Người dùng đăng nhập bằng LOGIN sau khi đăng ký.
+**Quyền** — Chưa đăng nhập. username 3–30 ký tự ASCII chữ/số/gạch dưới, email đúng định dạng. username/email duy nhất không phân biệt hoa thường, gồm tài khoản đã xóa mềm. password ≥8 ký tự có chữ và số, tối đa 72 byte UTF-8 (vượt giới hạn trả `VALIDATION` với `field: "password"`). address, birthDate, gender tùy chọn, có thể null. Ngày sinh sau ngày hiện tại theo múi giờ Asia/Ho_Chi_Minh trả VALIDATION với field: "birthDate". Tạo USER SELF_REGISTERED. Người dùng đăng nhập bằng LOGIN sau khi đăng ký.
 
 **Lỗi** — `VALIDATION`, `CONFLICT`. Tên đăng nhập hoặc email trùng trả `CONFLICT` với `field: "username"` hoặc `field: "email"` tương ứng.
 
@@ -243,7 +244,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 **Quyền** — UserApp. Gửi ít nhất một trường trong `fullName`, `email`, `address`, `birthDate`, `gender`. Bỏ trường thì giữ nguyên giá trị. `null` xóa giá trị của `address`, `birthDate` hoặc `gender`. `fullName` và `email` phải là chuỗi hợp lệ khi được gửi. Tên đăng nhập bất biến.
 
-**Lỗi** — `VALIDATION`, `CONFLICT`. Email trùng trả `CONFLICT` với `field: "email"`.
+**Lỗi** — `VALIDATION`, `CONFLICT`. Như `REGISTER`, ngày sinh sau ngày hiện tại theo múi giờ `Asia/Ho_Chi_Minh` trả `VALIDATION` với `field: "birthDate"`. Khi đó, server giữ nguyên toàn bộ hồ sơ. Email trùng trả `CONFLICT` với `field: "email"`.
 
 **Yêu cầu**
 
@@ -283,7 +284,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `CHANGE_PASSWORD`
 
-**Quyền** — UserApp. Mật khẩu hiện tại phải đúng. Mật khẩu mới đạt cùng điều kiện `REGISTER` và khác mật khẩu cũ. Server hạ `mustChangePassword` khi lưu thành công. UserApp tắt banner nhắc đổi mật khẩu khi nhận phản hồi thành công. Việc thu hồi phiên khi đổi mật khẩu xem mục Cần xác nhận.
+**Quyền** — UserApp. Mật khẩu hiện tại phải đúng. Mật khẩu mới đạt cùng điều kiện `REGISTER` và khác mật khẩu cũ. Server lưu hash mới và hạ `mustChangePassword` trong cùng giao dịch. Sau khi giao dịch thành công, server thu hồi phiên gửi yêu cầu, trả ACK `ok: true` với `payload: {}` rồi đóng socket. UserApp đưa người dùng về màn hình đăng nhập. Phiên tiếp tục hoạt động khi lệnh trả lỗi.
 
 **Lỗi** — Mật khẩu hiện tại sai trả `VALIDATION` với `field: "currentPassword"`. Mật khẩu mới trùng mật khẩu cũ hoặc không đạt quy tắc mật khẩu trả `VALIDATION` với `field: "newPassword"`.
 
@@ -467,7 +468,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `FRIEND_REQUEST_RESPOND`
 
-**Quyền** — UserApp. Người nhận chọn ACCEPT hoặc REJECT. Người gửi chọn CANCEL để hủy lời mời của mình. Chỉ chuyển từ PENDING. Gửi lại cùng kết quả đã ghi trả kết quả đó. Trạng thái không tương thích trả CONFLICT. Lời mời ngoài quyền trả NOT_FOUND.
+**Quyền** — UserApp. Người nhận chọn ACCEPT hoặc REJECT. Người gửi chọn CANCEL để hủy lời mời của mình. Chỉ chuyển từ PENDING. Gửi lại cùng kết quả đã ghi trả kết quả đó. Trạng thái không tương thích hoặc ACCEPT lời mời PENDING từ tài khoản đã khóa hay xóa mềm trả CONFLICT. Lời mời ngoài quyền trả NOT_FOUND.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
 
@@ -516,7 +517,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `GET_FRIEND_REQUESTS`
 
-**Quyền** — UserApp. direction bắt buộc: INCOMING hoặc OUTGOING. Chỉ PENDING của người gọi. q tùy chọn, tìm bên còn lại theo quy tắc GET_FRIENDS. Sắp requestedAt rồi requestId giảm. Bỏ q nếu đọc tổng để hiện badge.
+**Quyền** — UserApp. direction bắt buộc: INCOMING hoặc OUTGOING. Chỉ PENDING của người gọi có bên còn lại đang hoạt động và chưa xóa mềm. Lọc trước khi đếm và phân trang. Lời mời vẫn lưu và hiện lại nếu bên còn lại được mở khóa khi lời mời vẫn PENDING. q tùy chọn, tìm bên còn lại theo quy tắc GET_FRIENDS. Sắp requestedAt rồi requestId giảm. Bỏ q nếu đọc tổng để hiện badge.
 
 **Lỗi** — `VALIDATION`.
 
@@ -2077,8 +2078,8 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 | 1 | `REGISTER` | ✅ |
 | 1 | `LOGIN` | ✅ |
 | 1 | `LOGOUT` | ✅ |
-| 1 | `UPDATE_PROFILE` | ⬜ |
-| 1 | `CHANGE_PASSWORD` | ⬜ |
+| 1 | `UPDATE_PROFILE` | ✅ |
+| 1 | `CHANGE_PASSWORD` | ✅ |
 | 1 | `GET_FRIENDS` | ✅ |
 | 1 | `SEARCH_USERS` | ✅ |
 | 1 | `FRIEND_REQUEST_SEND` | ✅ |
@@ -2120,6 +2121,7 @@ M4 đã kiểm chứng push `MESSAGE_NEW` cho PRIVATE cùng 5 lệnh trên bằn
 
 ## Kiểm tra khi ghép nối
 
+- Kiểm tra S09 sửa hồ sơ và báo lỗi tại email khi trùng. Đổi mật khẩu, nhận ACK trước khi socket đóng, rồi đăng nhập lại bằng mật khẩu mới.
 - Hai client lần lượt đăng nhập cùng tài khoản. Phiên cũ nhận `FORCE_LOGOUT`, phiên mới vẫn dùng được. Kiểm tra danh sách bạn và trạng thái online khi mất kết nối.
 - Gửi một tin PRIVATE, kiểm tra phản hồi có đúng reqId và đầu nhận thấy `MESSAGE_NEW`. Tắt đầu nhận rồi gửi thêm, đăng nhập lại và kiểm tra `LOAD_HISTORY` cùng số chưa đọc. Kiểm tra chặn hai chiều và không ảnh hưởng chat nhóm chung.
 - Tìm và nhảy tới tin bằng `LOAD_AROUND`, sau đó tải thêm tin cũ và mới qua `LOAD_HISTORY`. Kiểm tra thứ tự và tin làm mốc chỉ xuất hiện một lần. Mô phỏng mất phản hồi gửi tin và kiểm tra client đọc bù trước khi quyết định hiển thị Thử lại.
@@ -2131,6 +2133,6 @@ M4 đã kiểm chứng push `MESSAGE_NEW` cho PRIVATE cùng 5 lệnh trên bằn
 
 ## Cần xác nhận khi nối chức năng
 
-- **Phiên** cần chốt thời gian chờ và khi nào thu hồi phiên sau khi đổi mật khẩu.
+- **Phiên** cần chốt thời gian chờ.
 - **Nhóm** cần chốt chi tiết định dạng và kiểm tra mã hóa giữa hai client, giới hạn byte và thiết bị nào thay thế người đang chuẩn bị khóa nếu họ mất mạng. Chốt UI cho nhóm đã rời/đã đóng và việc có lưu lâu dài dòng sự kiện nhóm hay không.
 - **Admin** cần chốt nhóm xử lý ra sao khi admin nhóm cuối bị khóa nhưng chưa rời nhóm.

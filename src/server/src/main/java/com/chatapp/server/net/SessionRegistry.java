@@ -21,7 +21,7 @@ public class SessionRegistry {
             if (active.remove(userId, session)) {
                 events.publishEvent(new PresenceChanged(userId, false));
             }
-        });
+        }, () -> currentSession(userId) == session);
         ClientSession previous = active.put(userId, session);
         if (previous == null) {
             session.afterResponse(() -> events.publishEvent(new PresenceChanged(userId, true)));
