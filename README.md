@@ -195,6 +195,21 @@ docs: update setup instructions
 
 Không gom toàn bộ công việc vào một commit cuối cùng.
 
+## Chạy ChatServer và UserApp với cùng cấu hình
+
+ChatServer mặc định đọc `config.properties` từ thư mục đang chạy. Khi chạy các JAR từ những thư mục khác nhau, dùng cùng đường dẫn tuyệt đối tới file cấu hình cho cả hai ứng dụng. Truyền `-Dchat.config` trước `-jar`.
+
+```powershell
+# In each terminal, set the path to the same configuration file.
+$config = 'D:\du-an\config.properties'
+# Server terminal
+java "-Dchat.config=$config" -jar 'D:\du-an\release\server.jar'
+# UserApp terminal
+java "-Dchat.config=$config" -jar 'D:\du-an\release\user.jar'
+```
+
+Thay các đường dẫn ví dụ bằng vị trí file trên máy. Xem thêm [hướng dẫn ChatServer](docs/backend/ai/socket-server/socket-server.md#5-how-to-run--test).
+
 ## 7. Sử dụng AI
 
 - Mỗi thành viên **tự quản lý AI log** của mình.

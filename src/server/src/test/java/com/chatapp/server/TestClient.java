@@ -32,12 +32,16 @@ final class TestClient implements AutoCloseable {
         }
     }
 
-    JsonNode request(String type, Map<String, ?> payload) throws IOException {
+    long sendRequest(String type, Map<String, ?> payload) throws IOException {
         long id = ++requestId;
         socket.getOutputStream().write(JsonCodec.encode(Map.of("type", type, "reqId", id, "payload", payload)));
         socket.getOutputStream().write('\n');
         socket.getOutputStream().flush();
+        return id;
+    }
 
+    JsonNode request(String type, Map<String, ?> payload) throws IOException {
+        long id = sendRequest(type, payload);
         JsonNode frame = readFrame();
         while (frame != null && !frame.has("reqId")) {
             pushes.addLast(frame);

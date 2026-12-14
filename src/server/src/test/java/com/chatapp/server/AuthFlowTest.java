@@ -109,6 +109,8 @@ class AuthFlowTest {
             candidate.put("password", PASSWORD);
             candidate.put("birthDate", "2026-02-29");
             assertError(client.request("REGISTER", candidate), "VALIDATION", "birthDate");
+            candidate.put("birthDate", "2099-01-01");
+            assertError(client.request("REGISTER", candidate), "VALIDATION", "birthDate");
             candidate.remove("birthDate");
             candidate.put("email", 123);
             assertError(client.request("REGISTER", candidate), "VALIDATION", "email");

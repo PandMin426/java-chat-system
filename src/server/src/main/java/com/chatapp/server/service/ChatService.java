@@ -1,0 +1,177 @@
+package com.chatapp.server.service;
+
+import com.chatapp.common.protocol.ErrorCode;
+import com.chatapp.common.protocol.ErrorInfo;
+import com.chatapp.common.protocol.dto.ChatDto;
+import com.chatapp.common.protocol.dto.ChatDto.ConversationType;
+import com.chatapp.common.protocol.dto.FriendDto;
+import com.chatapp.server.model.UserAccount;
+import com.chatapp.server.net.ClientSession;
+import com.chatapp.server.net.SessionRegistry;
+import com.chatapp.server.repository.BlockRepository;
+import com.chatapp.server.repository.ChatRepository;
+import com.chatapp.server.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class ChatService {
+    private final ChatRepository chat;
+    private final UserRepository users;
+    private final BlockRepository blocks;
+    private final SessionRegistry sessions;
+
+    public ChatService(ChatRepository chat, UserRepository users, BlockRepository blocks, SessionRegistry sessions) {
+        this.chat = chat;
+        this.users = users;
+        this.blocks = blocks;
+        this.sessions = sessions;
+    }
+
+    @Transactional
+    public ChatDto.Opened open(ClientSession session, long actor, long peer) {
+        if (actor == peer) {
+            throw Rejected.validation("peerUserId", "Không thể mở hội thoại với chính mình.");
+        }
+        LockedPair pair = lockPair(session, actor, peer);
+        long low = Math.min(actor, peer);
+        long high = Math.max(actor, peer);
+        Long existing = chat.findPair(low, high).orElse(null);
+        if (existing != null) {
+            return new ChatDto.Opened(summary(actor, existing), false);
+        }
+
+        if (!activeUser(pair.peer())) {
+            throw notFound();
+        }
+        requireUnblocked(actor, peer);
+        return new ChatDto.Opened(summary(actor, chat.createPair(actor, low, high)), true);
+    }
+
+    @Transactional
+    public Sent send(ClientSession session, long actor, long conversation, String text) {
+        long peer = requireConversation(actor, conversation);
+        // Ordered pair locks also serialize message IDs and commits within this PRIVATE conversation.
+        LockedPair pair = lockPair(session, actor, peer);
+        requireUnblocked(actor, peer);
+        if (!activeUser(pair.peer())) {
+            throw new Rejected(ErrorCode.FORBIDDEN, "Không thể gửi tin nhắn tới tài khoản này.", null);
+        }
+        long period = chat.openPeriod(actor, conversation).orElseThrow(ChatService::notFound);
+        UserAccount account = pair.actor();
+        FriendDto.PublicUser sender = new FriendDto.PublicUser(actor, account.username(), account.fullName());
+        return new Sent(chat.insertMessage(conversation, period, sender, text), peer);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public FriendDto.Page<ChatDto.Conversation> list(long actor, Long conversation, ConversationType type,
+                                                   long page, int size) {
+        if (type == ConversationType.GROUP) {
+            if (conversation != null) {
+                throw notFound();
+            }
+            return new FriendDto.Page<>(List.of(), page, size, 0);
+        }
+        if (conversation != null) {
+            return new FriendDto.Page<>(List.of(summary(actor, conversation)), 1, size, 1);
+        }
+
+        long total = chat.countConversations(actor);
+        if (total == 0 || page - 1 > (total - 1) / size) {
+            return new FriendDto.Page<>(List.of(), page, size, total);
+        }
+        return new FriendDto.Page<>(chat.conversations(actor, null, size, (page - 1) * size,
+                sessions.onlineUserIds()), page, size, total);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ChatDto.History history(long actor, long conversation, Long before, Long after, int limit) {
+        requireConversation(actor, conversation);
+        Long cursor = before == null ? after : before;
+        if (cursor != null && !chat.isVisible(actor, conversation, cursor)) {
+            throw notFound();
+        }
+
+        List<ChatDto.Message> items = chat.history(actor, conversation, before, after, limit);
+        long unread = chat.unreadCount(actor, conversation);
+        if (items.isEmpty()) {
+            return new ChatDto.History(items, null, null, unread);
+        }
+        long first = items.getFirst().messageId();
+        long last = items.getLast().messageId();
+        long oldest = Math.min(first, last);
+        long newest = Math.max(first, last);
+        return new ChatDto.History(items,
+                chat.hasMessagesBeyond(actor, conversation, oldest, false) ? oldest : null,
+                chat.hasMessagesBeyond(actor, conversation, newest, true) ? newest : null,
+                unread);
+    }
+
+    @Transactional
+    public ChatDto.ReadState markRead(long actor, long conversation, long message) {
+        requireConversation(actor, conversation);
+        long marker = chat.markRead(actor, conversation, message).orElseThrow(ChatService::notFound);
+        return new ChatDto.ReadState(marker, chat.unreadCount(actor, conversation));
+    }
+
+    private ChatDto.Conversation summary(long actor, long conversation) {
+        return chat.conversations(actor, conversation, 1, 0, sessions.onlineUserIds())
+                .stream().findFirst().orElseThrow(ChatService::notFound);
+    }
+
+    private long requireConversation(long actor, long conversation) {
+        return chat.findPeer(actor, conversation).orElseThrow(ChatService::notFound);
+    }
+
+    private LockedPair lockPair(ClientSession session, long actor, long peer) {
+        long low = Math.min(actor, peer);
+        UserAccount first = users.lockById(low).orElse(null);
+        UserAccount second = users.lockById(Math.max(actor, peer)).orElse(null);
+        UserAccount caller = actor == low ? first : second;
+        if (sessions.currentSession(actor) != session || !activeUser(caller)) {
+            throw new Rejected(ErrorCode.UNAUTHENTICATED, "Phiên đăng nhập không còn hiệu lực.", null);
+        }
+        return new LockedPair(caller, actor == low ? second : first);
+    }
+
+    private void requireUnblocked(long actor, long peer) {
+        if (blocks.existsBetween(actor, peer)) {
+            throw new Rejected(ErrorCode.BLOCKED, "Không thể thực hiện thao tác với người dùng này.", null);
+        }
+    }
+
+    private static boolean activeUser(UserAccount account) {
+        return account != null && account.deletedAt() == null && "ACTIVE".equals(account.accountStatus())
+                && "USER".equals(account.systemRole());
+    }
+
+    private static Rejected notFound() {
+        return new Rejected(ErrorCode.NOT_FOUND, "Không tìm thấy dữ liệu trong phạm vi truy cập.", null);
+    }
+
+    public record Sent(ChatDto.Message message, long recipientId) {
+    }
+
+    private record LockedPair(UserAccount actor, UserAccount peer) {
+    }
+
+    public static final class Rejected extends RuntimeException {
+        private final ErrorInfo error;
+
+        private Rejected(ErrorCode code, String message, String field) {
+            super(message);
+            this.error = new ErrorInfo(code, message, field);
+        }
+
+        public static Rejected validation(String field, String message) {
+            return new Rejected(ErrorCode.VALIDATION, message, field);
+        }
+
+        public ErrorInfo error() {
+            return error;
+        }
+    }
+}
