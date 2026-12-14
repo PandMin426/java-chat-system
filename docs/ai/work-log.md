@@ -682,6 +682,27 @@ Trang
 ```
 
 ```
+[08/12/2026 14:47] | SESSION_START | profile-server | Prepared the approved M5 plan on feature/profile-server from the M2 branch.
+[08/12/2026 14:47] | PLAN_CREATED | profile-server | Recorded S09 profile PATCH, password change, field errors and TCP/PostgreSQL verification.
+[08/12/2026 14:47] | PLAN_APPROVED | profile-server | Minh approved M5 and confirmed that a successful password change must revoke the session after the response.
+[08/12/2026 14:47] | SESSION_END | profile-server | Delivered the approved plan. Implementation and execution of tests are pending.
+```
+
+```
+[08/12/2026 14:59] | SESSION_START | profile-server | Started approved M5 implementation on feature/profile-server.
+[08/12/2026 14:59] | PLAN_UPDATED | profile-server | Documented credential and session publication ordering in AuthService.
+[08/12/2026 14:59] | CODE_WRITTEN | profile-server | Implemented profile PATCH and password change with ACK before socket close.
+[08/12/2026 14:59] | VERIFIED | profile-server | Maven verify passed all 71 tests on PostgreSQL 17.11, including six ProfileFlowTest and six AuthFlowTest cases.
+[08/12/2026 14:59] | DOC_UPDATED | profile-server | Recorded the confirmed password-change protocol and the remaining real TCP S09 check.
+```
+
+```
+[08/12/2026 15:01] | VERIFIED | profile-server | A separate checkout with M1 transport fixes and M2 through M5 passed all 88 tests against PostgreSQL 17.11 with zero failures, errors or skips.
+[08/12/2026 15:01] | COMMIT_REMINDER | profile-server | Keep M5 separate as feat(profile-server): implement profile and password updates.
+[08/12/2026 15:01] | SESSION_END | profile-server | Delivered and verified M5 backend. S09 acceptance awaits UserApp TCP transport.
+```
+
+```
 [08/12/2026 10:59] | SESSION_START | friend-server | Started approved review follow-up on feature/friend-server.
 [08/12/2026 10:59] | PLAN_APPROVED | friend-server | User explicitly approved the M1 to M3 follow-up on 08/12/2026.
 ```
@@ -794,6 +815,15 @@ Trang
 [14/12/2026 13:12] | SESSION_END | chat-1-1-server | PR #24 backend checks passed after integrating main. Two-UserApp K3 remains a separate integration check.
 ```
 
+```
+[14/12/2026 13:16] | SESSION_START | profile-server | Checked out PR #25 for the approved validation fix and integration with main at 831217b.
+[14/12/2026 13:16] | PLAN_UPDATED | profile-server | Added iteration 2 for the shared date rule, atomic profile rejection and PostgreSQL regression checks.
+[14/12/2026 13:18] | FILE_MODIFIED | profile-server | Integrated main in f66ca2a. Preserved both work logs, protocol coverage, M3 and M4 message types and both M5 command handlers.
+[14/12/2026 13:18] | BUG_FIXED | profile-server | UPDATE_PROFILE uses the REGISTER birthDate check in Asia/Ho_Chi_Minh. Added the boundary case in ProfileFlowTest and updated protocol.md and the M5 documentation.
+[14/12/2026 13:18] | VERIFIED | profile-server | Maven clean verify passed 93 tests with zero skips on PostgreSQL 17.11. Profile 7, auth 6, friend 11 and private chat 6 all passed. Rejected edits left both stored fields unchanged.
+[14/12/2026 13:18] | SESSION_END | profile-server | PR #25 backend checks passed on top of M4. S09 verification in UserApp remains separate.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -817,6 +847,7 @@ Trang
 | ui-admin-screens | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | socket-server | ✅ | ✅ | ✅ | ✅ | ✅ |
 | auth-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
+| profile-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | socket-client | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |

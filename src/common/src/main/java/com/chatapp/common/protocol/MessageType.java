@@ -4,6 +4,8 @@ public enum MessageType {
     REGISTER,
     LOGIN,
     LOGOUT,
+    UPDATE_PROFILE,
+    CHANGE_PASSWORD,
     FORCE_LOGOUT,
     GET_FRIENDS,
     SEARCH_USERS,
