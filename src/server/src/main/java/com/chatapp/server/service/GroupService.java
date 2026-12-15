@@ -94,7 +94,7 @@ public class GroupService {
                 .filter(m -> m.userId() == target).findFirst().orElseThrow(GroupService::notFound));
     }
 
-    public void remove(ClientSession session, long actor, long group, long target) {
+    public long remove(ClientSession session, long actor, long group, long target) {
         lockUsers(session, actor, Set.of(target));
         lockGroup(group, actor, true);
         if (actor == target) {
@@ -104,6 +104,7 @@ public class GroupService {
         OffsetDateTime time = keys.cutover();
         groups.remove(group, target, time);
         keys.startPending(group, time);
+        return group;
     }
 
     private void lockUsers(ClientSession session, long actor, Set<Long> targets) {
