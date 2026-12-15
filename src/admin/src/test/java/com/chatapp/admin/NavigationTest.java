@@ -81,7 +81,7 @@ class NavigationTest {
         click("Đăng ký mới");
         assertShows("Người dùng đăng ký mới");
         click("Số lượng bạn bè");
-        assertShows("4 người phù hợp");
+        assertShows("Số bạn trực tiếp");
         click("Người dùng hoạt động");
         assertShows("Lượt mở ứng dụng");
         click("Người dùng");
