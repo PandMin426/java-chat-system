@@ -2,14 +2,16 @@ package com.chatapp.server.service;
 
 import com.chatapp.common.protocol.ErrorCode;
 import com.chatapp.common.protocol.ErrorInfo;
-import com.chatapp.common.protocol.dto.ChatDto;
 import com.chatapp.common.protocol.dto.ChatDto.ConversationType;
+import com.chatapp.common.protocol.dto.ChatDto;
 import com.chatapp.common.protocol.dto.FriendDto;
 import com.chatapp.server.model.UserAccount;
 import com.chatapp.server.net.ClientSession;
 import com.chatapp.server.net.SessionRegistry;
 import com.chatapp.server.repository.BlockRepository;
 import com.chatapp.server.repository.ChatRepository;
+import com.chatapp.server.repository.GroupKeyRepository;
+import com.chatapp.server.repository.GroupRepository;
 import com.chatapp.server.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -25,8 +27,13 @@ public class ChatService {
     private final UserRepository users;
     private final BlockRepository blocks;
     private final SessionRegistry sessions;
+    private final GroupRepository groups;
+    private final GroupKeyRepository keys;
 
-    public ChatService(ChatRepository chat, UserRepository users, BlockRepository blocks, SessionRegistry sessions) {
+    public ChatService(ChatRepository chat, UserRepository users, BlockRepository blocks, SessionRegistry sessions,
+                       GroupRepository groups, GroupKeyRepository keys) {
+        this.groups = groups;
+        this.keys = keys;
         this.chat = chat;
         this.users = users;
         this.blocks = blocks;
@@ -62,7 +69,8 @@ public class ChatService {
         if (!activeUser(pair.peer())) {
             throw new Rejected(ErrorCode.FORBIDDEN, "Không thể gửi tin nhắn tới tài khoản này.", null);
         }
-        long period = chat.openPeriod(actor, conversation).orElseThrow(ChatService::notFound);
+        long period = chat.openPeriod(actor, conversation, ConversationType.PRIVATE)
+                .orElseThrow(ChatService::notFound);
         UserAccount account = pair.actor();
         FriendDto.PublicUser sender = new FriendDto.PublicUser(actor, account.username(), account.fullName());
         return new Sent(chat.insertMessage(conversation, period, sender, text), peer);
@@ -114,10 +122,10 @@ public class ChatService {
     }
 
     @Transactional
-    public ChatDto.ReadState markRead(long actor, long conversation, long message) {
-        requireConversation(actor, conversation);
-        long marker = chat.markRead(actor, conversation, message).orElseThrow(ChatService::notFound);
-        return new ChatDto.ReadState(marker, chat.unreadCount(actor, null, conversation));
+    public ChatDto.ReadState markRead(ClientSession session, long actor, long conversation, long message) {
+        Long device = session.deviceId();
+        long marker = chat.markRead(actor, device, conversation, message).orElseThrow(ChatService::notFound);
+        return new ChatDto.ReadState(marker, chat.unreadCount(actor, device, conversation));
     }
 
     @Transactional
@@ -236,5 +244,29 @@ public class ChatService {
         public ErrorInfo error() {
             return error;
         }
+    }
+
+    @Transactional
+    public ChatDto.Message sendGroup(ClientSession session, long actor, long group, long epochId,
+                                     long device, long period, byte[] ciphertext, int version) {
+        UserAccount account = users.lockById(actor).orElse(null);
+        if (!groups.lockOpen(group) || groups.role(group, actor) == null) {
+            throw notFound();
+        }
+        requireActiveSession(session, actor, account);
+        if (session.deviceId() == null || session.deviceId() != device) {
+            throw new Rejected(ErrorCode.FORBIDDEN, "Thiết bị gửi không hợp lệ.", "senderDeviceId");
+        }
+        var epoch = keys.epoch(group).orElseThrow(ChatService::notFound);
+        if (epoch.id() != epochId || !"ACTIVE".equals(epoch.status())) {
+            throw new Rejected(ErrorCode.CONFLICT, "Khóa nhóm đã thay đổi.", "epochId");
+        }
+        var grant = keys.grant(group, epochId, actor, device).orElseThrow(ChatService::notFound);
+        if (grant.periodId() != period || grant.envelopeVersion() != version
+                || chat.openPeriod(actor, group, ConversationType.GROUP).orElseThrow(ChatService::notFound) != period) {
+            throw new Rejected(ErrorCode.FORBIDDEN, "Quyền gửi không hợp lệ.", "senderPeriodId");
+        }
+        var sender = new FriendDto.PublicUser(actor, account.username(), account.fullName());
+        return chat.insertGroup(group, epochId, device, period, sender, ciphertext, version);
     }
 }

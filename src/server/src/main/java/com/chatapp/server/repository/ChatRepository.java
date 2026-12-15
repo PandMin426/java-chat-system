@@ -74,7 +74,14 @@ public class ChatRepository {
             """;
     private static final String SUMMARIES = """
             SELECT c.conversation_id, c.created_at, c.conversation_type, c.group_name, c.closed_at,
-                   p.group_role, e.epoch_status, peer.user_id, peer.username, peer.full_name, peer.deleted_at,
+                   p.group_role, p.period_id, e.epoch_status, e.key_epoch_id,
+                   EXISTS (SELECT 1 FROM group_key_grants g JOIN e2ee_devices d USING (user_id, device_id)
+                           WHERE g.key_epoch_id=e.key_epoch_id AND g.period_id=p.period_id AND d.device_id=?
+                             AND d.revoked_at IS NULL AND g.envelope_version=2
+                             AND e.epoch_status='ACTIVE' AND c.closed_at IS NULL
+                             AND g.granted_at BETWEEN e.starts_at AND e.activated_at
+                             AND e.starts_at >= d.authorized_at AND e.starts_at >= p.joined_at) AS can_send,
+                   peer.user_id, peer.username, peer.full_name, peer.deleted_at,
                    peer.account_status, latest.message_id, latest.sent_at, latest.text_content,
                    COALESCE(latest.unread_count, 0) AS unread_count,
                    (SELECT COUNT(*) FROM membership_periods mp JOIN users u USING (user_id)
@@ -142,7 +149,7 @@ public class ChatRepository {
 
     public long countConversations(long actor, Long device, String type) {
         return jdbc.queryForObject("SELECT COUNT(*) FROM (" + SUMMARIES + ") summaries", Long.class,
-                device, actor, null, null, type, type, null);
+                device, device, actor, null, null, type, type, null);
     }
 
     public List<ChatDto.Conversation> conversations(long actor, Long device, Long conversation, String type,
@@ -155,7 +162,8 @@ public class ChatRepository {
                         instant(row, "created_at"), row.getObject("message_id", Long.class), instant(row, "sent_at"),
                         null, row.getLong("unread_count"), false, null, false, false, row.getString("group_name"),
                         instant(row, "closed_at"), row.getString("group_role"), row.getInt("member_count"),
-                        row.getString("epoch_status"), false);
+                        row.getString("epoch_status"), row.getBoolean("can_send"),
+                        row.getObject("key_epoch_id", Long.class), row.getObject("period_id", Long.class));
             }
             PublicUser peer = publicUser(row, "");
             boolean friend = row.getBoolean("is_friend");
@@ -165,14 +173,14 @@ public class ChatRepository {
                     instant(row, "created_at"), row.getObject("message_id", Long.class), instant(row, "sent_at"),
                     row.getString("text_content"), row.getLong("unread_count"), friend, online,
                     row.getBoolean("blocked_by_me"), row.getBoolean("can_report"));
-        }, device, actor, conversation, conversation, type, type, conversation, limit, offset);
+        }, device, device, actor, conversation, conversation, type, type, conversation, limit, offset);
     }
 
-    public Optional<Long> openPeriod(long actor, long conversation) {
+    public Optional<Long> openPeriod(long actor, long conversation, ConversationType type) {
         return jdbc.queryForList("""
                 SELECT period_id FROM membership_periods
-                WHERE conversation_id = ? AND user_id = ? AND conversation_type = 'PRIVATE' AND left_at IS NULL
-                """, Long.class, conversation, actor).stream().findFirst();
+                WHERE conversation_id = ? AND user_id = ? AND conversation_type = ? AND left_at IS NULL
+                """, Long.class, conversation, actor, type.name()).stream().findFirst();
     }
 
     public ChatDto.Message insertMessage(long conversation, long period, PublicUser sender, String text) {
@@ -296,17 +304,18 @@ public class ChatRepository {
                 Long.class, actor, conversation, device);
     }
 
-    public Optional<Long> markRead(long actor, long conversation, long message) {
+    public Optional<Long> markRead(long actor, Long device, long conversation, long message) {
         return jdbc.queryForList("""
                 UPDATE conversation_members own
                 SET last_read_message_id = GREATEST(own.last_read_message_id, ?)
                 WHERE own.user_id = ? AND own.conversation_id = ?
                   AND EXISTS (
-                    SELECT 1 FROM messages m
+                    SELECT 1 FROM messages m JOIN conversations c USING (conversation_id)
                     WHERE m.conversation_id = own.conversation_id AND m.message_id = ?
-                      AND m.conversation_type = 'PRIVATE'
-                """ + VISIBLE + ") RETURNING own.last_read_message_id",
-                Long.class, message, actor, conversation, message).stream().findFirst();
+                      AND (c.conversation_type = 'GROUP'
+                           OR own.user_id IN (c.private_user_low_id, c.private_user_high_id))
+                """ + VISIBLE + AUTHORIZED + ") RETURNING own.last_read_message_id",
+                Long.class, message, actor, conversation, message, device).stream().findFirst();
     }
 
     public record SearchCount(long total, boolean cursorFound) {
@@ -327,5 +336,17 @@ public class ChatRepository {
         return row.getObject(prefix + "deleted_at") == null
                 ? new PublicUser(id, row.getString(prefix + "username"), row.getString(prefix + "full_name"))
                 : new PublicUser(id, null, "Người dùng đã bị xóa");
+    }
+
+    public ChatDto.Message insertGroup(long group, long epoch, long device, long period, PublicUser sender,
+                                       byte[] ciphertext, int version) {
+        return jdbc.queryForObject("""
+                INSERT INTO messages (conversation_id, conversation_type, sender_user_id, sender_period_id,
+                                      sent_at, ciphertext, payload_version, key_epoch_id, sender_device_id)
+                VALUES (?, 'GROUP', ?, ?, clock_timestamp(), ?, ?, ?, ?)
+                RETURNING message_id, sent_at
+                """, (row, i) -> new ChatDto.Message(row.getLong(1), group, ConversationType.GROUP, sender,
+                instant(row, "sent_at"), null, ciphertext, version, epoch, device, period),
+                group, sender.userId(), period, ciphertext, version, epoch, device);
     }
 }
