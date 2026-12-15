@@ -1,9 +1,10 @@
 package com.chatapp.common.protocol.dto;
 
+import com.chatapp.common.protocol.dto.FriendDto.PublicUser;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.time.Instant;
 import java.util.List;
-
-import com.chatapp.common.protocol.dto.FriendDto.PublicUser;
 
 public final class ChatDto {
     private ChatDto() {
@@ -16,14 +17,31 @@ public final class ChatDto {
     public record Conversation(long conversationId, ConversationType conversationType, PublicUser peer,
                                Instant createdAt, Long lastMessageId, Instant lastMessageAt,
                                String privatePreviewText, long unreadCount, boolean peerIsFriend,
-                               Boolean peerOnline, boolean blockedByMe, boolean canReportSpam) {
+                               Boolean peerOnline, boolean blockedByMe, boolean canReportSpam,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) String groupName,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Instant closedAt,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) String myGroupRole,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Integer memberCount,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) String epochStatus,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Boolean canSend) {
+        public Conversation(long id, ConversationType type, PublicUser peer, Instant createdAt, Long lastId,
+                            Instant lastAt, String preview, long unread, boolean friend, Boolean online,
+                            boolean blocked, boolean report) {
+            this(id, type, peer, createdAt, lastId, lastAt, preview, unread, friend, online, blocked, report,
+                    null, null, null, null, null, null);
+        }
     }
 
     public record Opened(Conversation conversation, boolean created) {
     }
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Message(long messageId, long conversationId, ConversationType conversationType,
-                          PublicUser sender, Instant sentAt, String text) {
+                          PublicUser sender, Instant sentAt, String text, byte[] ciphertext,
+                          Integer payloadVersion, Long epochId, Long senderDeviceId, Long senderPeriodId) {
+        public Message(long id, long conversation, ConversationType type, PublicUser sender, Instant at, String text) {
+            this(id, conversation, type, sender, at, text, null, null, null, null, null);
+        }
     }
 
     public record MessageResult(Message message) {
