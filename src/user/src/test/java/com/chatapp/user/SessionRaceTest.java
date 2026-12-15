@@ -1,6 +1,7 @@
 package com.chatapp.user;
 
 import com.chatapp.common.config.AppConfig;
+import com.chatapp.common.protocol.dto.GroupDto.Device;
 import com.chatapp.user.controller.MainController;
 import com.chatapp.user.crypto.DeviceKeyStore;
 import com.chatapp.user.net.ServerConnection;
@@ -25,6 +26,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -105,11 +107,17 @@ class SessionRaceTest {
     @Test
     void revocationWhileDeviceRegistrationWaitsClearsTheSession() throws Exception {
         try (Peer peer = logIn()) {
+            long ticket = AppSession.ticket();
+            var socket = AppSession.connection();
+            var identity = DeviceKeyStore.loadForServer(devices.toString(), "localhost:" + server.getLocalPort(), 2);
             peer.readSkipping("UPLOAD_PUBLIC_KEY");
             peer.send("{\"type\":\"FORCE_LOGOUT\",\"payload\":{\"reason\":\"LOCKED\"}}");
             waitFor(() -> shows("Tài khoản của bạn đã bị khóa."));
             assertNull(AppSession.currentUser());
             assertFalse(AppSession.deviceReady().join());
+            var late = new Device(1, identity.uid(), Instant.now(), 1);
+            assertFalse(AppSession.bindDevice(ticket, socket, identity, late));
+            assertNull(AppSession.encryption());
         }
     }
 
