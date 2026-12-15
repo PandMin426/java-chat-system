@@ -57,7 +57,7 @@ public class ChatHandler implements CommandHandler {
                 case GET_CONVERSATIONS -> {
                     checkFields(body, Set.of("conversationId", "conversationType", "page", "pageSize"));
                     Long page = optionalId(body, "page");
-                    yield Response.success(request, chat.list(actor, optionalId(body, "conversationId"),
+                    yield Response.success(request, chat.list(session, actor, optionalId(body, "conversationId"),
                             type(body, false), page == null ? 1 : page, size(body, "pageSize")));
                 }
                 case SEND_MESSAGE -> send(session, request, actor, body);
@@ -68,7 +68,7 @@ public class ChatHandler implements CommandHandler {
                     if (before != null && after != null) {
                         throw Rejected.validation(null, "Chỉ chọn một mốc tải lịch sử.");
                     }
-                    yield Response.success(request, chat.history(actor, id(body, "conversationId"),
+                    yield Response.success(request, chat.history(session, actor, id(body, "conversationId"),
                             before, after, size(body, "limit")));
                 }
                 case MARK_READ -> {
@@ -144,7 +144,7 @@ public class ChatHandler implements CommandHandler {
         return value.strip();
     }
 
-    private static boolean validText(String value) {
+    static boolean validText(String value) {
         return value != null && !value.isBlank() && value.indexOf(0) < 0
                 && value.codePoints().noneMatch(codePoint -> codePoint >= 0xD800 && codePoint <= 0xDFFF);
     }
@@ -164,7 +164,7 @@ public class ChatHandler implements CommandHandler {
         throw Rejected.validation("conversationType", "Loại hội thoại không hợp lệ.");
     }
 
-    private static void checkFields(JsonNode body, Set<String> allowed) {
+    static void checkFields(JsonNode body, Set<String> allowed) {
         if (body.properties().stream().anyMatch(field -> !allowed.contains(field.getKey()))) {
             throw Rejected.validation(null, "Yêu cầu chứa trường không được hỗ trợ.");
         }
@@ -175,11 +175,11 @@ public class ChatHandler implements CommandHandler {
         return value.isMissingNode() || value.isNull() ? null : id(body, field);
     }
 
-    private static long id(JsonNode body, String field) {
+    static long id(JsonNode body, String field) {
         return positiveId(body.path(field), field);
     }
 
-    private static long positiveId(JsonNode value, String field) {
+    static long positiveId(JsonNode value, String field) {
         if (!value.isIntegralNumber() || !value.canConvertToLong() || value.longValue() <= 0) {
             throw Rejected.validation(field, "Giá trị phải là số nguyên dương.");
         }
