@@ -1,6 +1,7 @@
 package com.chatapp.user.api;
 
 import com.chatapp.user.AppSession;
+import com.chatapp.user.net.ServerConnection;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -8,7 +9,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-/** Shared S04/S05 conversation and history reads. Sending and read receipts are PRIVATE only. */
+/** Shared S04/S05 conversation and history reads, sends and read receipts. */
 public final class ChatApi {
 
     public static final String PRIVATE = "PRIVATE";
@@ -25,11 +26,11 @@ public final class ChatApi {
                                Long lastMessageId, Instant lastMessageAt, String privatePreviewText, long unreadCount,
                                boolean peerIsFriend, Boolean peerOnline, boolean blockedByMe, boolean canReportSpam,
                                String groupName, Instant closedAt, String myGroupRole, Integer memberCount,
-                               String epochStatus, Boolean canSend) {
+                               String epochStatus, Boolean canSend, Long epochId, Long myPeriodId) {
         public Conversation(long id, String type, PublicUser peer, Instant createdAt, Long lastId, Instant lastAt,
                             String preview, long unread, boolean friend, Boolean online, boolean blocked, boolean report) {
             this(id, type, peer, createdAt, lastId, lastAt, preview, unread, friend, online, blocked, report,
-                    null, null, null, null, null, null);
+                    null, null, null, null, null, null, null, null);
         }
 
         public boolean group() {
@@ -135,5 +136,14 @@ public final class ChatApi {
 
     public static CompletableFuture<ReadState> markRead(long conversationId, long messageId) {
         return AppSession.connection().send("MARK_READ", new MarkRead(conversationId, messageId), ReadState.class);
+    }
+
+    public record EncryptedSend(long conversationId, String conversationType, byte[] ciphertext, int payloadVersion,
+                                long epochId, long senderDeviceId, long senderPeriodId) {
+    }
+
+    public static CompletableFuture<ChatMessage> sendGroup(ServerConnection socket, EncryptedSend payload) {
+        return socket.send("SEND_MESSAGE", payload, Sent.class)
+                .orTimeout(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS).thenApply(Sent::message);
     }
 }

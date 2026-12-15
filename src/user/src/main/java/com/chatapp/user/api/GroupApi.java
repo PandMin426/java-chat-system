@@ -1,6 +1,7 @@
 package com.chatapp.user.api;
 
 import com.chatapp.common.crypto.CryptoUtil;
+import com.chatapp.common.protocol.JsonCodec;
 import com.chatapp.common.protocol.dto.GroupDto.*;
 import com.chatapp.user.AppSession;
 import com.chatapp.user.crypto.DeviceKeyStore.Identity;
@@ -53,5 +54,22 @@ public final class GroupApi {
     public static String error(Throwable failure) {
         var server = ErrorText.server(failure);
         return server == null || server.getMessage() == null ? ErrorText.of(failure) : server.getMessage();
+    }
+
+    public static CompletableFuture<MemberKeys> recipients(ServerConnection socket, long group) {
+        return socket.send("GET_MEMBER_KEYS", Map.of("conversationId", group), MemberKeys.class);
+    }
+
+    public static CompletableFuture<Activation> upload(ServerConnection socket, Batch batch) {
+        // Include the outer request and the largest possible ID in the frame budget.
+        if (JsonCodec.encode(Map.of("type", "UPLOAD_KEY_GRANTS", "reqId", Long.MAX_VALUE,
+                "payload", batch)).length > 1024 * 1024) {
+            return CompletableFuture.failedFuture(new IllegalArgumentException("Grant frame exceeds 1 MiB"));
+        }
+        return socket.send("UPLOAD_KEY_GRANTS", batch, Activation.class);
+    }
+
+    public static CompletableFuture<DeviceGrant> grant(ServerConnection socket, long group, long epoch) {
+        return socket.send("GET_KEY_GRANTS", Map.of("conversationId", group, "epochId", epoch), DeviceGrant.class);
     }
 }
