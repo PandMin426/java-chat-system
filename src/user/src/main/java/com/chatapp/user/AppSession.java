@@ -1,7 +1,7 @@
 package com.chatapp.user;
 
 import com.chatapp.common.config.AppConfig;
-import com.chatapp.user.api.AuthApi.LoginResult;
+import com.chatapp.user.api.AuthApi.Profile;
 import com.chatapp.user.api.ChatApi;
 import com.chatapp.user.api.FriendApi;
 import com.chatapp.user.net.MockAuth;
@@ -28,7 +28,7 @@ public final class AppSession {
     private static ServerConnection sessionConnection;
     /** Bumped by every login, logout and session end, so a late {@code LOGIN} answer can tell it is stale. */
     private static long loginId;
-    private static volatile LoginResult currentUser;
+    private static volatile Profile currentUser;
 
     private AppSession() {
     }
@@ -64,7 +64,7 @@ public final class AppSession {
     }
 
     /** The logged-in user, or {@code null} before login and after logout. */
-    public static LoginResult currentUser() {
+    public static Profile currentUser() {
         return currentUser;
     }
 
@@ -79,7 +79,7 @@ public final class AppSession {
      * Sets the user if {@code ticket} is still valid; {@code false} means the session ended in the meantime.
      * Call it on the thread that got the answer, so a {@code FORCE_LOGOUT} or EOF right behind it finds the user.
      */
-    public static synchronized boolean completeLogin(long ticket, LoginResult user) {
+    public static synchronized boolean completeLogin(long ticket, Profile user) {
         if (ticket != loginId) {
             return false;
         }
@@ -90,6 +90,23 @@ public final class AppSession {
     /** {@code true} while no newer login, logout or session end has happened since {@link #beginLogin()}. */
     public static synchronized boolean isCurrent(long ticket) {
         return ticket == loginId;
+    }
+
+    /** The ticket of the session now; take it before a command whose answer changes the user (S09 save). */
+    public static synchronized long ticket() {
+        return loginId;
+    }
+
+    /**
+     * UC-05: puts the saved profile in place only if the user is still logged in on the session of {@code ticket};
+     * after a logout, a kick or another login (even into the same account) the answer is dropped.
+     */
+    public static synchronized boolean updateUser(long ticket, Profile user) {
+        if (ticket != loginId || currentUser == null) {
+            return false;
+        }
+        currentUser = user;
+        return true;
     }
 
     /**

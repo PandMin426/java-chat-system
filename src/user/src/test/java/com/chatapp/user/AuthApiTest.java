@@ -2,8 +2,11 @@ package com.chatapp.user;
 
 import com.chatapp.common.config.AppConfig;
 import com.chatapp.user.api.AuthApi;
-import com.chatapp.user.api.AuthApi.LoginResult;
+import com.chatapp.user.api.AuthApi.ChangePasswordRequest;
+import com.chatapp.user.api.AuthApi.Profile;
 import com.chatapp.user.api.AuthApi.RegisterRequest;
+import com.chatapp.user.api.AuthApi.UpdateProfileRequest;
+import com.chatapp.user.api.AuthRules;
 import com.chatapp.user.net.ErrorText;
 import com.chatapp.user.net.MockServerConnection;
 import com.chatapp.user.net.ServerException;
@@ -16,11 +19,13 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -83,17 +88,25 @@ class AuthApiTest {
         return false;
     }
 
+    private static Profile login(String username, String password) throws Exception {
+        return get(AuthApi.login(username, password)).profile();
+    }
+
     @Test
-    void loginReturnsTheAccount() throws Exception {
-        LoginResult user = get(AuthApi.login("an_nguyen", "matkhau123")).profile();
+    void loginReturnsTheWholeProfile() throws Exception {
+        Profile user = login("an_nguyen", "matkhau123");
 
         assertEquals("an_nguyen", user.username());
         assertEquals("Nguyễn Văn An", user.fullName());
+        assertEquals("227 Nguyễn Văn Cừ, Quận 5, TP.HCM", user.address());
+        assertEquals(LocalDate.of(2004, 5, 12), user.birthDate());
+        assertEquals("Nam", user.gender());
+        assertFalse(user.mustChangePassword());
     }
 
     @Test
     void usernameIgnoresCase() throws Exception {
-        assertEquals("an_nguyen", get(AuthApi.login("AN_Nguyen", "matkhau123")).profile().username());
+        assertEquals("an_nguyen", login("AN_Nguyen", "matkhau123").username());
     }
 
     @Test
@@ -112,7 +125,7 @@ class AuthApiTest {
     void registeredAccountCanLogIn() throws Exception {
         get(AuthApi.register(request("binh_tran", "binh.tran@gmail.com")));
 
-        assertEquals("Trần Thị Bình", get(AuthApi.login("binh_tran", "matkhau123")).profile().fullName());
+        assertEquals("Trần Thị Bình", login("binh_tran", "matkhau123").fullName());
     }
 
     @Test
@@ -130,6 +143,81 @@ class AuthApiTest {
     private static void logIn() throws Exception {
         long ticket = AppSession.beginLogin();
         assertTrue(AppSession.completeLogin(ticket, get(AuthApi.login("an_nguyen", "matkhau123")).profile()));
+    }
+
+    @Test
+    void updateProfileReturnsTheSavedProfile() throws Exception {
+        login("an_nguyen", "matkhau123");
+
+        Profile saved = get(AuthApi.updateProfile(
+                new UpdateProfileRequest("Nguyễn Văn Ân", "an.moi@gmail.com", null, null, "Khác"))).profile();
+
+        assertEquals("an_nguyen", saved.username());
+        assertEquals("Nguyễn Văn Ân", saved.fullName());
+        assertEquals("an.moi@gmail.com", saved.email());
+        assertNull(saved.address());
+        assertNull(saved.birthDate());
+        assertEquals("Khác", saved.gender());
+        assertEquals("Nguyễn Văn Ân", login("an_nguyen", "matkhau123").fullName());
+    }
+
+    @Test
+    void updateProfileKeepsOwnEmailButRefusesAnotherAccountsEmail() throws Exception {
+        login("an_nguyen", "matkhau123");
+
+        get(AuthApi.updateProfile(new UpdateProfileRequest("Nguyễn Văn An", "AN.NGUYEN@gmail.com", null, null, null)));
+        ServerException e = failure(AuthApi.updateProfile(
+                new UpdateProfileRequest("Nguyễn Văn An", "cuong.le@gmail.com", null, null, null)));
+
+        assertEquals("CONFLICT", e.code());
+        assertEquals("email", e.field());
+    }
+
+    @Test
+    void updateProfileRefusesABirthDateAfterTodayAndKeepsTheProfile() throws Exception {
+        login("an_nguyen", "matkhau123");
+        LocalDate today = LocalDate.now(AuthRules.BIRTH_DATE_ZONE);
+
+        ServerException e = failure(AuthApi.updateProfile(
+                new UpdateProfileRequest("Nguyễn Văn An", "an.nguyen@gmail.com", null, today.plusDays(1), "Nam")));
+
+        assertEquals("VALIDATION", e.code());
+        assertEquals("birthDate", e.field());
+        assertEquals(LocalDate.of(2004, 5, 12), login("an_nguyen", "matkhau123").birthDate());
+        assertEquals(today, get(AuthApi.updateProfile(
+                new UpdateProfileRequest("Nguyễn Văn An", "an.nguyen@gmail.com", null, today, "Nam"))).profile().birthDate());
+    }
+
+    @Test
+    void changePasswordNamesTheWrongField() throws Exception {
+        login("an_nguyen", "matkhau123");
+
+        ServerException wrong = failure(AuthApi.changePassword(new ChangePasswordRequest("sai_mat_khau1", "matkhau456")));
+        ServerException same = failure(AuthApi.changePassword(new ChangePasswordRequest("matkhau123", "matkhau123")));
+
+        assertEquals("VALIDATION", wrong.code());
+        assertEquals("currentPassword", wrong.field());
+        assertEquals("VALIDATION", same.code());
+        assertEquals("newPassword", same.field());
+    }
+
+    @Test
+    void changedPasswordIsTheOnlyOneThatWorks() throws Exception {
+        login("an_nguyen", "matkhau123");
+
+        get(AuthApi.changePassword(new ChangePasswordRequest("matkhau123", "matkhau456")));
+
+        assertEquals("UNAUTHENTICATED", failure(AuthApi.login("an_nguyen", "matkhau123")).code());
+        assertEquals("an_nguyen", login("an_nguyen", "matkhau456").username());
+    }
+
+    @Test
+    void changingThePasswordClearsTheReminderFlag() throws Exception {
+        assertTrue(login("reset_demo", "matkhau123").mustChangePassword());
+
+        get(AuthApi.changePassword(new ChangePasswordRequest("matkhau123", "matkhau456")));
+
+        assertFalse(login("reset_demo", "matkhau456").mustChangePassword());
     }
 
     @Test
