@@ -5,7 +5,7 @@
 | Feature name | `admin-stats` (T12) |
 | Created | 15/12/2026 |
 | Owner(s) | Minh |
-| Status | `IN_PROGRESS` |
+| Status | `DONE` |
 | Plan approved by user | YES (15/12/2026) |
 
 ---
@@ -110,6 +110,7 @@ Paths below are relative to the repository root. Update this boundary and log an
 | MODIFY | `src/admin/src/main/java/com/chatapp/admin/controller/FriendStatsController.java` | Friendship list and filters. |
 | MODIFY | `src/admin/src/main/java/com/chatapp/admin/controller/ActiveUsersController.java` | Activity list and monthly chart. |
 | MODIFY | `src/admin/src/main/java/com/chatapp/admin/controller/MonthlyChart.java` | Live dates and zero-value years. |
+| CREATE | `src/admin/src/main/java/com/chatapp/admin/controller/StatsTable.java` | Shared list loading, local filters, sorting and feedback for S15–S17. |
 | MODIFY | `src/admin/src/main/resources/com/chatapp/admin/view/NewUsersView.fxml` | S15 inputs, email sort, year, counts and validation. |
 | MODIFY | `src/admin/src/main/resources/com/chatapp/admin/view/FriendStatsView.fxml` | S16 filter bindings, counts and validation. |
 | MODIFY | `src/admin/src/main/resources/com/chatapp/admin/view/ActiveUsersView.fxml` | S17 inputs, year, date range, counts and validation. |
@@ -147,7 +148,7 @@ Paths below are relative to the repository root. Update this boundary and log an
 
 ## 9. SUCCESS CRITERIA AND VERIFICATION
 
-All implementation checks are **NOT RUN** until implementation begins. Use a disposable PostgreSQL 17 database initialized with `script/schema.sql` and `script/demo_data.sql`. Set the PowerShell variable `$config` to the absolute path of its temporary properties file. Run from the repository root.
+Verified on 15/12/2026 with JDK 21.0.11, Maven 3.9.9 and a disposable PostgreSQL 17.12 database initialized with `script/schema.sql` and `script/demo_data.sql`. Set the PowerShell variable `$config` to the absolute path of its temporary properties file. The equivalent wrapper commands below run from the repository root. See [the feature notes](./admin-stats.md) for the offline commands used.
 
 ```powershell
 .\mvnw.cmd -B -pl src/admin -am "-Dchat.config=$config" test
@@ -156,15 +157,17 @@ All implementation checks are **NOT RUN** until implementation begins. Use a dis
 
 | # | Criterion (observable behavior) | How to verify | Result |
 |---|---|---|---|
-| 1 | S15 lists only self-registrations inside both selected dates. | Insert self and internal accounts at the boundaries. Include the last microsecond of the end date and exclude the next midnight. | NOT RUN |
-| 2 | S15 shows twelve registration counts and a correct annual sum. | Compare two years with different data and a year with no registrations against the list query. | NOT RUN |
-| 3 | S16 counts unique second-degree friends. | For A–B, A–C, B–C, B–D and C–D expect A to have 2 direct and 1 second-degree friend. Expect 0 and 0 for an isolated account. | NOT RUN |
-| 4 | S17 includes only users with a login and counts distinct sent targets. | Three logins, repeated sends to one peer and one group yield 3, 1, 1. A signed-in recipient with no sends has zero targets. A sender without a login in range is absent. | NOT RUN |
-| 5 | S17 counts active people once per month. | Three logins by A in November and one in December contribute 1 to each month. AdminApp audit rows add zero. | NOT RUN |
-| 6 | Each list filters and sorts the full result. | In JavaFX, search by name, sort both ways by name and creation time, then search and sort by email on S15. For S16 and S17 use eligible rows with counts 4, 5 and 6. Initially only 6 appears. Verify equality returns 5, less than returns 4 and **Tất cả** restores all three within the current text and date filters. | NOT RUN |
-| 7 | Both charts respond to the prototype year buttons. | Verify the initial 2026 selection, click 2025 then 2026 and check all twelve values, title and S15 total against the database. Check hover text and rapid year changes. Use a separate fixture with no events in 2025 for the empty chart. | NOT RUN |
-| 8 | Invalid input, empty results and database errors are distinguishable. | Try missing/reversed dates, an invalid number, a search with zero matches and an unavailable test connection. Confirm no stale success label appears. | NOT RUN |
-| 9 | Existing admin navigation and the full build pass. | Run both commands above. Inspect Surefire counts for `StatsDaoTest`, `StatsScreensTest`, `FxmlLoadTest`, `NavigationTest` and the full reactor. Require zero failures, errors and skipped DB checks. | NOT RUN |
+| 1 | S15 lists only self-registrations inside both selected dates. | Insert self and internal accounts at the boundaries. Include the last microsecond of the end date and exclude the next midnight. | PASS |
+| 2 | S15 shows twelve registration counts and a correct annual sum. | Compare two years with different data and a year with no registrations against the list query. | PASS |
+| 3 | S16 counts unique second-degree friends. | For A–B, A–C, B–C, B–D and C–D expect A to have 2 direct and 1 second-degree friend. Expect 0 and 0 for an isolated account. | PASS |
+| 4 | S17 includes only users with a login and counts distinct sent targets. | Three logins, repeated sends to one peer and one group yield 3, 1, 1. A signed-in recipient with no sends has zero targets. A sender without a login in range is absent. | PASS |
+| 5 | S17 counts active people once per month. | Three logins by A in November and one in December contribute 1 to each month. AdminApp audit rows add zero. | PASS |
+| 6 | Each list filters and sorts the full result. | In JavaFX, search by name, sort both ways by name and creation time, then search and sort by email on S15. For S16 and S17 use eligible rows with counts 4, 5 and 6. Initially only 6 appears. Verify equality returns 5, less than returns 4 and **Tất cả** restores all three within the current text and date filters. | PASS |
+| 7 | Both charts respond to the prototype year buttons. | Verify the initial 2026 selection, click 2025 then 2026 and check all twelve values, title and S15 total against the database. Check hover text and rapid year changes. Use a separate fixture with no events in 2025 for the empty chart. | PASS |
+| 8 | Invalid input, empty results and database errors are distinguishable. | Try missing/reversed dates, an invalid number, a search with zero matches and an unavailable test connection. Confirm no stale success label appears. | PASS |
+| 9 | Existing admin navigation and the full build pass. | Run both commands above. Inspect Surefire counts for `StatsDaoTest`, `StatsScreensTest`, `FxmlLoadTest`, `NavigationTest` and the full reactor. Require zero failures, errors and skipped DB checks. | PASS |
+
+The final build passed 266 tests (23 common, 150 user, 51 admin and 42 server) with zero failures, errors or skips. Admin coverage includes 5 StatsDaoTest, 5 StatsScreensTest, 20 FxmlLoadTest and 4 NavigationTest cases. The admin-only build with dependencies passed 74 tests. JavaFX snapshots at 1280×800 and 1100×700 confirmed the layout after adjusting the final column widths on S16 and S17. No admin test schema remained.
 
 ## 10. ITERATION LOG
 
@@ -178,12 +181,22 @@ All implementation checks are **NOT RUN** until implementation begins. Use a dis
 
 **Impact:** Updated sections 2 and 4 and criteria 6–7. The planned files and query definitions stay the same.
 
-## 11. FINAL RESULT (fill in only when the feature is DONE)
+## [ITERATION 2 - 15/12]
+
+**Reason for change:** All three tables need the same asynchronous result handling, live filtering and row counts. Two of the screens also share editable count controls.
+
+**Old approach:** Repeat the JavaFX table logic in each controller.
+
+**New approach:** Keep the shared behavior in a package-private `StatsTable` and the report-specific columns and queries in their controllers.
+
+**Impact:** Added one controller helper to section 6. The approved design and the nine acceptance checks stay the same.
+
+## 11. FINAL RESULT
 
 | Field | Value |
 |---|---|
-| Completion date | Pending implementation and verification. |
-| Commit message to use | `feat(admin-stats): connect S15–S17 reports and monthly charts to PostgreSQL` |
-| Notes | Plan approved. Implementation, tests and the feature description are pending. |
+| Completion date | 15/12/2026 |
+| Implementation commits | `fcdf345` queries and DAO tests, `a027e14` S16, `83e7beb` S15 and S17, `d61e94e` sample cleanup, `5906292` JavaFX tests. |
+| Notes | All nine criteria passed. The implementation is on `feature/admin-stats`. |
 
-*Feature description after verification — `docs/frontend/ai/admin-stats/admin-stats.md`.*
+[Feature description and verification details](./admin-stats.md)

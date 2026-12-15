@@ -1291,6 +1291,30 @@ Trang
 [15/12/2026 15:26] | SESSION_START | admin-stats | Prepare the approved T12 plan for a separate documentation commit on feature/admin-stats.
 [15/12/2026 15:26] | PLAN_APPROVED | admin-stats | Minh approved iteration 1 with the prototype controls. Recorded approval in docs/frontend/ai/admin-stats/plan.md.
 [15/12/2026 15:26] | SESSION_END | admin-stats | Plan and work log ready for commit. Implementation and testing remain pending.
+[15/12/2026 15:30] | SESSION_START | admin-stats | Implement approved T12 on feature/admin-stats with isolated PostgreSQL checks.
+[15/12/2026 15:30] | CODE_START | admin-stats | Establish the admin test baseline, then implement the five reads and connect S15–S17.
+[15/12/2026 15:31] | PLAN_UPDATED | admin-stats | Iteration 2 adds StatsTable.java to keep filtering, request handling and validation consistent across the three reports.
+[15/12/2026 15:34] | VERIFIED | admin-stats | Baseline on PostgreSQL 17.12 passed 23 common and 41 admin tests. StatsDaoTest then passed all five report cases including the grant-backed group sends.
+[15/12/2026 15:34] | FILE_CREATED | admin-stats | Added StatsDao, NewUserRow, FriendStatRow, ActiveRow, StatsTable and StatsDaoTest for T12.
+[15/12/2026 15:34] | FILE_MODIFIED | admin-stats | Connected NewUsers, FriendStats and ActiveUsers controllers and FXML. Updated MonthlyChart, removed S15–S17 samples from SampleData and changed NavigationTest to exercise the fixed year buttons.
+[15/12/2026 15:34] | VERIFIED | admin-stats | Admin reactor passed 69 tests before adding the database-backed screen checks.
+[15/12/2026 15:36] | FILE_CREATED | admin-stats | Added StatsScreensTest with numeric thresholds 4/5/6, search, sorting, two chart years, date validation and an unavailable database.
+[15/12/2026 15:36] | BUG_FOUND | admin-stats | Initial StatsScreensTest reported two chart timeouts from the bound JavaFX bar accessibleText property and one setup error from JDBC port zero.
+[15/12/2026 15:36] | BUG_FIXED | admin-stats | Leave the chart binding intact, assert the installed tooltip directly and use a released local port for the connection failure check.
+[15/12/2026 15:40] | VERIFIED | admin-stats | Admin reactor passed 74/74. The first clean verify passed 266/266 with no skips on PostgreSQL 17.12. Inspected all three JavaFX tables and both charts at 1280x800 and 1100x700.
+[15/12/2026 15:40] | BUG_FOUND | admin-stats | At 1100x700 the last S16 and S17 column headers ended in ellipses.
+[15/12/2026 15:40] | BUG_FIXED | admin-stats | Set minimum widths on those two columns and verified the full headings in fresh snapshots at 1100x700. Extended StatsScreensTest to check repeated operator selection and both spinner arrows.
+[15/12/2026 15:41] | CODE_DONE | admin-stats | S15–S17 read PostgreSQL through StatsDao. S14 retains its sample data. No schema, seed or protocol changes.
+[15/12/2026 15:41] | VERIFIED | admin-stats | Final clean verify passed all 266 tests (23 common, 150 user, 51 admin and 42 server), including 5 StatsDaoTest and 5 StatsScreensTest. Zero failures, errors or skipped tests. Confirmed zero admin_test schemas and removed the disposable PostgreSQL instance.
+[15/12/2026 15:41] | DOC_CREATED | admin-stats | Added docs/frontend/ai/admin-stats/admin-stats.md with usage, metric definitions, verification and limitations.
+[15/12/2026 15:41] | FILE_MODIFIED | admin-stats | Recorded all nine PASS results in plan.md and updated the work log tracker.
+[15/12/2026 15:41] | COMMIT_REMINDER | admin-stats | feat(admin-stats): connect S15–S17 reports and monthly charts to PostgreSQL
+[15/12/2026 15:41] | SESSION_END | admin-stats | Implementation verified locally on feature/admin-stats. Implementation commit pending.
+[15/12/2026 15:43] | SESSION_START | admin-stats | Split the reviewed T12 changes into local commits on feature/admin-stats as requested by Minh.
+[15/12/2026 15:43] | DECISION | admin-stats | Group S15 and S17 with MonthlyChart because the old sample series contain null values and both views need to migrate together.
+[15/12/2026 15:44] | VERIFIED | admin-stats | All 16 source, FXML and test files in the five implementation commits match their pre-split Git blob hashes. No code changes since the 266-test build.
+[15/12/2026 15:44] | FILE_MODIFIED | admin-stats | Replaced the single suggested message in the plan with the actual commit breakdown and updated the progress tracker.
+[15/12/2026 15:44] | SESSION_END | admin-stats | Five implementation and test commits plus a separate documentation commit on feature/admin-stats. Kept the original plan commit. No push.
 ```
 
 <!-- APPEND NEW ENTRIES -->
@@ -1330,7 +1354,7 @@ Trang
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | admin-user-mgmt | ✅ | ✅ | ✅ | ✅ | ✅ |
-| admin-stats | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| admin-stats | ✅ | ✅ | ✅ | ✅ | ✅ |
 | email-reset-pw | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | llm-integration | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-encryption | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
