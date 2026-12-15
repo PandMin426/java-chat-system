@@ -153,7 +153,7 @@ public class FriendsController {
 
     private Node friendRow(Friend f) {
         Button chat = button("Nhắn tin", "sm");
-        chat.setOnAction(e -> Navigator.showMain("ChatView"));
+        chat.setOnAction(e -> Navigator.showChat(f.userId()));
         Button group = button("Tạo nhóm", "sm");
         group.setOnAction(e -> Navigator.openDialog("CreateGroupDialog", "Tạo nhóm chat"));
         MenuItem unfriend = new MenuItem("Hủy kết bạn");

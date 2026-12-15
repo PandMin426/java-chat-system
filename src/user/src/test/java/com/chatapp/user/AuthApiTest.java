@@ -37,7 +37,7 @@ class AuthApiTest {
         stage = FxTestSupport.onFx(() -> {
             Stage s = new Stage();
             Navigator.init(s);
-            s.setScene(Navigator.scene(Navigator.load("ChatView"), 400, 300));
+            s.setScene(Navigator.scene(Navigator.load("ProfileView"), 400, 300));
             return s;
         });
     }

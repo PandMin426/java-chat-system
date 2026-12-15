@@ -107,7 +107,7 @@ class SessionRaceTest {
             railButton("Đăng xuất").fire();
             return null;
         });
-        long logout = first.read("LOGOUT"); // the server is slow: no answer yet
+        long logout = first.readSkipping("LOGOUT"); // the server is slow: no answer yet
         assertFalse(FxTestSupport.onFx(SessionRaceTest::onMain));
 
         try (Peer second = logIn()) {
@@ -265,6 +265,18 @@ class SessionRaceTest {
             String line = in.readLine();
             assertNotNull(line);
             assertTrue(line.contains("\"type\":\"" + type + "\""), line);
+            Matcher reqId = REQ_ID.matcher(line);
+            assertTrue(reqId.find(), line);
+            return Long.parseLong(reqId.group(1));
+        }
+
+        /** Like {@link #read}, but first skips what the main window loads by itself (S04 asks for friends and chats). */
+        long readSkipping(String type) throws IOException {
+            String line = in.readLine();
+            while (line != null && !line.contains("\"type\":\"" + type + "\"")) {
+                line = in.readLine();
+            }
+            assertNotNull(line, "no " + type);
             Matcher reqId = REQ_ID.matcher(line);
             assertTrue(reqId.find(), line);
             return Long.parseLong(reqId.group(1));

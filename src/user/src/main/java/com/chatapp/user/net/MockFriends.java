@@ -40,35 +40,35 @@ import java.util.Set;
  */
 public final class MockFriends {
 
-    private record User(long id, String username, String fullName, boolean online) {
+    /** A person known to the mock; {@code MockChat} reads them too. */
+    record User(long id, String username, String fullName, boolean online) {
     }
 
     private static final Locale VI = Locale.forLanguageTag("vi-VN");
 
+    // Handlers all run on the mock's single thread, so plain collections are enough.
+    private final Map<Long, User> users = new LinkedHashMap<>();
+    private final Map<String, Long> ids = new LinkedHashMap<>();
+    private final Set<Long> friends = new LinkedHashSet<>();
+    private final Map<Long, Instant> incoming = new LinkedHashMap<>();
+    private final Map<Long, Instant> sent = new LinkedHashMap<>();
+    /** One pending request per pair, either way: other person's id → request id. */
+    private final Map<Long, Long> requestIds = new HashMap<>();
+    private final Map<Long, Instant> blocked = new LinkedHashMap<>();
+    private final Set<Long> hidden = new HashSet<>();
+    private final Instant now = Instant.now();
+    private final long me;
+    private final long blockedMe;
+    private long lastRequestId = 200;
+
     private MockFriends() {
-    }
-
-    public static void install(MockServerConnection mock) {
-        // Handlers all run on the mock's single thread, so plain collections are enough.
-        Map<Long, User> users = new LinkedHashMap<>();
-        Map<String, Long> ids = new LinkedHashMap<>();
-        Set<Long> friends = new LinkedHashSet<>();
-        Map<Long, Instant> incoming = new LinkedHashMap<>();
-        Map<Long, Instant> sent = new LinkedHashMap<>();
-        // One pending request per pair, either way: other person's id → request id.
-        Map<Long, Long> requestIds = new HashMap<>();
-        Map<Long, Instant> blocked = new LinkedHashMap<>();
-        Set<Long> hidden = new HashSet<>();
-        long[] lastRequestId = {200};
-
-        Instant now = Instant.now();
         for (Person p : SampleData.FRIENDS) {
             friends.add(add(users, ids, p.username(), p.name(), p.online()));
         }
         for (Person p : SampleData.FRIEND_REQUESTS) {
             long id = add(users, ids, p.username(), p.name(), false);
             incoming.put(id, now.minus(Duration.ofHours(5L * incoming.size())));
-            requestIds.put(id, ++lastRequestId[0]);
+            requestIds.put(id, ++lastRequestId);
         }
         for (Person p : SampleData.BLOCKED) {
             blocked.put(add(users, ids, p.username(), p.name(), false), now);
@@ -78,21 +78,31 @@ public final class MockFriends {
             switch (u.relation()) {
                 case SENT -> {
                     sent.put(id, now.minus(Duration.ofDays(1)));
-                    requestIds.put(id, ++lastRequestId[0]);
+                    requestIds.put(id, ++lastRequestId);
                 }
                 case INCOMING -> {
                     incoming.put(id, now.minus(Duration.ofDays(1)));
-                    requestIds.put(id, ++lastRequestId[0]);
+                    requestIds.put(id, ++lastRequestId);
                 }
                 case FRIEND -> friends.add(id);
                 case NONE -> { }
             }
         }
-        long me = add(users, ids, "an_nguyen", "Nguyễn Văn An", true);
+        me = add(users, ids, "an_nguyen", "Nguyễn Văn An", true);
         hidden.add(me);
         hidden.add(add(users, ids, "cuong_le", "Lê Văn Cường", false));
-        hidden.add(add(users, ids, "hung_nguyen", "Nguyễn Văn Hùng", false));
+        blockedMe = add(users, ids, "hung_nguyen", "Nguyễn Văn Hùng", false);
+        hidden.add(blockedMe);
+    }
 
+    /** Registers the friend commands; the returned state is shared with {@code MockChat}. */
+    public static MockFriends install(MockServerConnection mock) {
+        MockFriends state = new MockFriends();
+        state.register(mock);
+        return state;
+    }
+
+    private void register(MockServerConnection mock) {
         mock.handle("GET_FRIENDS", payload -> {
             PageRequest page = (PageRequest) payload;
             List<Friend> all = friends.stream()
@@ -167,8 +177,8 @@ public final class MockFriends {
             }
             Instant requestedAt = Instant.now();
             sent.put(id, requestedAt);
-            requestIds.put(id, ++lastRequestId[0]);
-            return new RequestResult(new FriendRequest(lastRequestId[0], self, person(users.get(id)), "PENDING",
+            requestIds.put(id, ++lastRequestId);
+            return new RequestResult(new FriendRequest(lastRequestId, self, person(users.get(id)), "PENDING",
                     requestedAt, null));
         });
         mock.handle("FRIEND_REQUEST_RESPOND", payload -> {
@@ -178,8 +188,7 @@ public final class MockFriends {
                     .map(Map.Entry::getKey)
                     .findFirst()
                     .orElseThrow(() -> new ServerException("NOT_FOUND", "Không tìm thấy lời mời."));
-            boolean cancel = "CANCEL".equals(respond.action());
-            Map<Long, Instant> pending = cancel ? sent : incoming;
+            Map<Long, Instant> pending = "CANCEL".equals(respond.action()) ? sent : incoming;
             if (!pending.containsKey(id)) {
                 throw new ServerException("NOT_FOUND", "Không tìm thấy lời mời.");
             }
@@ -203,6 +212,33 @@ public final class MockFriends {
             return null;
         });
         mock.handle("UNBLOCK_USER", payload -> require(blocked.remove(((UserRef) payload).userId()) != null));
+    }
+
+    // Read access for MockChat; like the handlers, call these only on the mock's thread.
+
+    User user(long id) {
+        return users.get(id);
+    }
+
+    long idOf(String username) {
+        return ids.get(username);
+    }
+
+    /** Someone who may be found and messaged: not me, not locked, not someone who blocked me. */
+    boolean findable(long id) {
+        return users.containsKey(id) && !hidden.contains(id);
+    }
+
+    boolean blockedByMe(long id) {
+        return blocked.containsKey(id);
+    }
+
+    boolean friend(long id) {
+        return friends.contains(id);
+    }
+
+    boolean blockedMe(long id) {
+        return id == blockedMe;
     }
 
     private static long add(Map<Long, User> users, Map<String, Long> ids, String username, String fullName,
