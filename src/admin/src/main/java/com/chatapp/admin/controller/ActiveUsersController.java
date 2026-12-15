@@ -1,26 +1,28 @@
 package com.chatapp.admin.controller;
 
 import com.chatapp.admin.AdminNavigator;
-import com.chatapp.admin.sample.SampleData;
-import com.chatapp.admin.sample.SampleData.ActiveRow;
-import com.chatapp.common.DateFields;
+import com.chatapp.admin.AdminSession;
+import com.chatapp.admin.dao.StatsDao;
+import com.chatapp.admin.model.ActiveRow;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.chart.BarChart;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 
 import java.text.Collator;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
-/** S17 Người dùng hoạt động. V1: sample rows matching "Mở ứng dụng &gt; 5" and a sample chart per year. */
+/** S17 Người dùng hoạt động. */
 public class ActiveUsersController {
 
-    @FXML
-    private ToggleGroup yearGroup;
     @FXML
     private ToggleButton year2026;
     @FXML
@@ -34,7 +36,7 @@ public class ActiveUsersController {
     @FXML
     private TableColumn<ActiveRow, String> nameColumn;
     @FXML
-    private TableColumn<ActiveRow, LocalDate> createdColumn;
+    private TableColumn<ActiveRow, LocalDateTime> createdColumn;
     @FXML
     private TableColumn<ActiveRow, Integer> opensColumn;
     @FXML
@@ -47,10 +49,22 @@ public class ActiveUsersController {
     private BarChart<String, Number> chart;
 
     @FXML
+    private TextField searchField;
+    @FXML
+    private Label countLabel;
+    @FXML
+    private ToggleGroup operatorGroup;
+    @FXML
+    private Spinner<Integer> limit;
+    @FXML
+    private Label rangeLabel;
+
+    private MonthlyChart monthly;
+    private StatsTable<ActiveRow> report;
+
+    @FXML
     private void initialize() {
-        DateFields.useDayMonthYear(fromDate, toDate);
-        fromDate.setValue(SampleData.TODAY.withDayOfMonth(1));
-        toDate.setValue(SampleData.TODAY);
+        StatsTable.initDates(fromDate, toDate);
         Tables.text(usernameColumn, ActiveRow::username, true);
         Tables.text(nameColumn, ActiveRow::fullName, false);
         nameColumn.setComparator(Collator.getInstance(AdminNavigator.LOCALE)::compare);
@@ -58,25 +72,32 @@ public class ActiveUsersController {
         Tables.number(opensColumn, ActiveRow::appOpens);
         Tables.number(peopleColumn, ActiveRow::peopleChatted);
         Tables.number(groupsColumn, ActiveRow::groupsChatted);
-        table.getItems().setAll(SampleData.ACTIVE_USERS.stream().filter(r -> r.appOpens() > 5).toList());
+        report = new StatsTable<>(table, countLabel, " người", searchField,
+                r -> r.username() + " " + r.fullName());
+        report.compare(operatorGroup, limit, ActiveRow::appOpens);
         table.getSortOrder().add(nameColumn);
-
+        monthly = new MonthlyChart(chart, chartTitle, null,
+                "Số người có mở ứng dụng theo tháng, năm ");
         year2026.setSelected(true);
         showYear(2026);
+        onFilter();
     }
 
     @FXML
-    private void onYear() {
-        ToggleButton selected = (ToggleButton) yearGroup.getSelectedToggle();
-        if (selected == null) {
-            year2026.setSelected(true);
-            selected = year2026;
-        }
-        showYear(Integer.parseInt(selected.getText()));
+    private void onFilter() {
+        LocalDate from = fromDate.getValue();
+        LocalDate to = toDate.getValue();
+        report.loadPeriod(from, to, rangeLabel, () -> new StatsDao(AdminSession.db()).activity(from, to));
+    }
+
+    @FXML
+    private void onYear(ActionEvent event) {
+        ToggleButton button = (ToggleButton) event.getSource();
+        button.setSelected(true);
+        showYear(Integer.parseInt(button.getText()));
     }
 
     private void showYear(int year) {
-        chartTitle.setText("Số người có mở ứng dụng theo tháng, năm " + year);
-        MonthlyChart.fill(chart, SampleData.ACTIVE_BY_MONTH.get(year), year);
+        monthly.load(year, () -> new StatsDao(AdminSession.db()).activityMonthly(year));
     }
 }

@@ -1,17 +1,21 @@
 package com.chatapp.admin.controller;
 
-import com.chatapp.admin.sample.SampleData;
+import com.chatapp.admin.AdminSession;
+import com.chatapp.admin.db.Db;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
+import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -23,37 +27,66 @@ final class MonthlyChart {
 
     private static final List<String> MONTHS = IntStream.rangeClosed(1, 12).mapToObj(m -> "T" + m).toList();
 
-    private MonthlyChart() {
+    private final BarChart<String, Number> chart;
+    private final Label title;
+    private final Label total;
+    private final String heading;
+    private int request;
+
+    MonthlyChart(BarChart<String, Number> chart, Label title, Label total, String heading) {
+        this.chart = chart;
+        this.title = title;
+        this.total = total;
+        this.heading = heading;
     }
 
-    /** @param values 12 monthly counts, {@code null} for months without data yet */
+    void load(int year, Async.Call<Integer[]> query) {
+        if (!AdminSession.signedIn()) {
+            return;
+        }
+        int mine = ++request;
+        chart.getData().clear();
+        title.setText("Đang tải dữ liệu…");
+        if (total != null) {
+            total.setText("");
+        }
+        Async.run(query, values -> {
+            if (mine != request || !AdminSession.signedIn()) {
+                return;
+            }
+            fill(chart, values, year);
+            title.setText(heading + year);
+            if (total != null) {
+                int sum = Arrays.stream(values).mapToInt(Integer::intValue).sum();
+                total.setText("Tổng năm " + year + ": " + sum + " người");
+            }
+        }, error -> {
+            if (mine == request && AdminSession.signedIn()) {
+                title.setText(Async.message(error));
+            }
+        });
+    }
+
+    /** @param values January through December, including zero counts */
     static void fill(BarChart<String, Number> chart, Integer[] values, int year) {
         CategoryAxis x = (CategoryAxis) chart.getXAxis();
         x.setAutoRanging(false);
         x.setCategories(FXCollections.observableArrayList(MONTHS));
 
-        int peak = 0;
-        int last = -1;
-        for (int i = 0; i < values.length; i++) {
-            if (values[i] != null) {
-                peak = Math.max(peak, values[i]);
-                last = i;
-            }
-        }
-        int current = year == SampleData.TODAY.getYear() ? last : -1;
-        double step = peak <= 100 ? 20 : peak <= 200 ? 40 : peak <= 500 ? 100 : 200;
+        LocalDate today = LocalDate.now(Db.ZONE);
+        int current = year == today.getYear() ? today.getMonthValue() - 1 : -1;
+        int peak = Arrays.stream(values).mapToInt(Integer::intValue).max().orElse(0);
+        double step = Math.max(1, Math.ceil(peak / 5.0));
         NumberAxis y = (NumberAxis) chart.getYAxis();
         y.setAutoRanging(false);
         y.setLowerBound(0);
-        y.setUpperBound(Math.ceil(peak * 1.12 / step) * step);
+        y.setUpperBound(Math.max(1, Math.ceil(peak * 1.12 / step)) * step);
         y.setTickUnit(step);
         y.setMinorTickVisible(false);
 
         XYChart.Series<String, Number> series = new XYChart.Series<>();
         for (int i = 0; i < values.length; i++) {
-            if (values[i] != null) {
-                series.getData().add(new XYChart.Data<>(MONTHS.get(i), values[i]));
-            }
+            series.getData().add(new XYChart.Data<>(MONTHS.get(i), values[i]));
         }
         chart.getData().setAll(List.of(series));
 
@@ -66,11 +99,12 @@ final class MonthlyChart {
             if (isCurrent) {
                 bar.getStyleClass().add("current");
             }
-            String tip = "Tháng " + (month + 1) + "/" + year + ": " + value + " người" + (isCurrent ? " (đến 08/11)" : "");
+            String tip = "Tháng " + (month + 1) + "/" + year + ": " + value + " người"
+                    + (isCurrent ? " (đến " + Tables.DATE.format(today) + ")" : "");
             Tooltip tooltip = new Tooltip(tip);
             tooltip.setShowDelay(Duration.millis(100));
             Tooltip.install(bar, tooltip);
-            if (value == peak || isCurrent) {
+            if (value > 0 && (value == peak || isCurrent)) {
                 bar.getChildren().add(valueLabel(bar, value));
             }
         }
