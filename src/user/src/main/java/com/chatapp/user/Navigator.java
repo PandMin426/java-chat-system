@@ -1,6 +1,7 @@
 package com.chatapp.user;
 
 import com.chatapp.user.controller.ConfirmController;
+import com.chatapp.user.controller.LoginController;
 import com.chatapp.user.controller.MainController;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -68,6 +69,15 @@ public final class Navigator {
 
     public static void showAuth(String view) {
         stage.getScene().setRoot(load(view));
+    }
+
+    /** S01 with the username filled in and a note on top; either may be {@code null}. */
+    public static void showLogin(String username, String notice) {
+        FXMLLoader loader = loader("LoginView");
+        Parent root = load(loader);
+        LoginController controller = loader.getController();
+        controller.prefill(username, notice);
+        stage.getScene().setRoot(root);
     }
 
     /** Swaps the content if the main window is on screen, otherwise replaces the auth screen with it. */
