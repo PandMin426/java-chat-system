@@ -654,6 +654,24 @@ Trang
 [30/11/2026 20:23] | COMMIT_REMINDER | auth-ui | Asked user to commit the banner separately: feat(auth-ui): show the D9 password reminder banner and open S09 on the password tab
 [30/11/2026 20:23] | SESSION_END | auth-ui | auth-ui round 2 done on feature/auth-ui-2 (stacked on chat-1-1-ui): S09 committed as 3905288, banner waiting for the user's commit; Minh to answer the CHANGE_PASSWORD error fields on PR #10; next round: S03 (02/12)
 
+[30/11/2026 20:35] | SESSION_START | e2ee-client | Start e2ee-client round 1 (CryptoUtil, roadmap 02/12, done early) on branch feature/e2ee-client created from main
+[30/11/2026 20:35] | PLAN_CREATED | e2ee-client | Created docs/frontend/ai/e2ee-client/plan.md - CryptoUtil in common: RSA-OAEP 2048 device keys, AES-256-GCM group messages, IV inside ciphertext, AAD conversationId:epochId, unit tests only
+[30/11/2026 20:35] | QUESTION | e2ee-client | Asked user to approve the plan; byte formats (payloadVersion/keyFormatVersion/envelopeVersion 1, AAD) to tell Minh on PR #10
+
+[30/11/2026 20:45] | QUESTION | e2ee-client | Question 8 resolved: user tells Minh about the byte formats directly, no more edits on PR #10; user asked for a simpler explanation of CryptoUtil before approving
+
+[30/11/2026 20:52] | PLAN_APPROVED | e2ee-client | User approved the plan (assumptions 1-7 confirmed); asked for the list of byte formats to send Minh after the code is done
+[30/11/2026 20:52] | CODE_START | e2ee-client | Steps 1-3: junit in common, CryptoUtil, CryptoUtilTest
+
+[30/11/2026 20:54] | FILE_MODIFIED | e2ee-client | src/common/pom.xml - junit-jupiter test dependency; deleted src/common/src/main/java/com/chatapp/common/crypto/.gitkeep
+[30/11/2026 20:54] | FILE_CREATED | e2ee-client | src/common/src/main/java/com/chatapp/common/crypto/CryptoUtil.java, src/common/src/test/java/com/chatapp/common/crypto/CryptoUtilTest.java
+[30/11/2026 20:54] | PLAN_UPDATED | e2ee-client | ITERATION 1 - decodePublicKey also throws GeneralSecurityException (reads server data); 12 tests instead of 11
+[30/11/2026 20:54] | VERIFIED | e2ee-client | ./mvnw -q -o clean verify exit 0: CryptoUtilTest 12/12, user and admin tests pass; mutation check: without updateAAD the group/epoch test fails, code restored (criteria 1-3 PASS)
+[30/11/2026 20:54] | CODE_DONE | e2ee-client | Round 1 (CryptoUtil) finished
+[30/11/2026 20:54] | DOC_CREATED | e2ee-client | Created docs/frontend/ai/e2ee-client/e2ee-client.md; plan.md status DONE
+[30/11/2026 20:54] | COMMIT_REMINDER | e2ee-client | Asked user to commit: feat(e2ee-client): add CryptoUtil for group key wrapping and AES-GCM message encryption
+[30/11/2026 20:54] | SESSION_END | e2ee-client | CryptoUtil done on feature/e2ee-client (from main); user to send Minh the byte formats directly; next rounds 05/12-06/12
+
 ### [30/11/2026]
 [30/11/2026 16:21] | SESSION_START | use-case-sync | Align docs/ai/requirements-analysis/use-case-specification.md with the agreed analysis doc (D1-D43, SD1-SD12) on branch docs/use-case-sync from main 04d7655
 [30/11/2026 16:24] | DECISION | use-case-sync | Given by user: AdminApp uses JDBC (D1); lock/delete user = AdminApp writes DB then sends ADMIN_KICK {userId, adminToken} to ChatServer and waits for ACK (D12, SD12); only ADMIN_KICK goes over the socket
@@ -1214,6 +1232,8 @@ Trang
 [14/12/2026 17:10] | VERIFIED | auth-ui | Criterion 11: s01CannotBeLeftWhileLoginWaits fails on the old LoginController ([true, false, false]) and passes on the fix. Criterion 12: SessionRaceTest 5/5 in five runs; Maven verify on a disposable PostgreSQL 17.12 database passed 142 tests with zero failures or skips.
 [14/12/2026 17:10] | NOTE | auth-ui | friend-ui, chat-1-1-ui and auth-ui-2 still have the old LoginController; they get the fix when feature/auth-ui is merged down the stack.
 [14/12/2026 17:10] | SESSION_END | auth-ui | PR #18 second review fixed; next: Minh re-reviews.
+
+[14/12/2026 16:40] | PLAN_UPDATED | e2ee-client | ITERATION 2 for PR #22 (Q8 from PR #26, Minh's review): AAD removed, wrapGroupKey refuses a key that is not 32-byte AES, main merged; CryptoUtilTest 12/12, mutation check on the wrap guard, ./mvnw -o clean verify passed (no PostgreSQL: server FlowTests ran 0 cases)
 ```
 
 <!-- APPEND NEW ENTRIES -->
@@ -1261,6 +1281,7 @@ Trang
 | core-database | ⬜ | ✅ | 🔄 | ⬜ | ⬜ |
 | social-private-database | ⬜ | ✅ | ⬜ | ⬜ | ⬜ |
 | group-e2ee-database | ⬜ | ✅ | ⬜ | ⬜ | ⬜ |
+| e2ee-client | ✅ | 🔄 | ✅ | ✅ | ⬜ |
 | ui-align-decisions | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | database-schema | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | ui-username-group-size | ✅ | ✅ | ✅ | ✅ | ✅ |
