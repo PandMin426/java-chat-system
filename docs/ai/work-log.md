@@ -1274,6 +1274,25 @@ Trang
 [14/12/2026 16:30] | VERIFIED | admin-user-mgmt | Admin module verify on a disposable PostgreSQL 17.12 database: AdminDaoTest 13/13 (three new), AdminScreensTest 4/4, FxmlLoadTest 20/20, NavigationTest 4/4, three runs in a row. With the old UserDao the three new tests fail; without the group lock only the concurrent delete test fails
 ```
 
+### [15/12/2026]
+
+```
+[15/12/2026 15:03] | SESSION_START | admin-stats | Plan T12 for S15-S17 on feature/admin-stats from origin/main after PR #23.
+[15/12/2026 15:04] | PLAN_CREATED | admin-stats | Created docs/frontend/ai/admin-stats/plan.md for five JDBC queries, three JavaFX screens and nine acceptance checks covering ADM-05 through ADM-09.
+[15/12/2026 15:05] | DECISION | admin-stats | Follow Q02 and the recorded D22 answer for distinct second-degree friends only. Use Q04/Q05 and successful UserApp logins for S17.
+[15/12/2026 15:05] | QUESTION | admin-stats | Proposed local list filtering with all counts visible initially and a year spinner for both charts. Awaiting plan review.
+[15/12/2026 15:05] | FILE_MODIFIED | admin-stats | Updated the plan owner to Minh and marked only the plan column complete in the progress tracker.
+[15/12/2026 15:05] | VERIFIED | admin-stats | Checked 11 template sections, eight local links, 18 file entries, nine pending criteria, prior log entries and Git whitespace. Implementation checks remain NOT RUN.
+[15/12/2026 15:05] | SESSION_END | admin-stats | T12 plan awaits approval. No source code, SQL or tests changed.
+[15/12/2026 15:09] | SESSION_START | admin-stats | Check the prototype controls against ADM-05 through ADM-09 at Minh's request.
+[15/12/2026 15:09] | PLAN_UPDATED | admin-stats | Iteration 1 preserves the default > 5 filters on S16/S17 and 2025/2026 buttons on S15/S17. Revised criteria 6 and 7 to test those controls.
+[15/12/2026 15:10] | VERIFIED | admin-stats | Matched planned defaults to the three FXML views and checked the numeric comparisons and year selection in the brief. Only planning documents changed.
+[15/12/2026 15:10] | SESSION_END | admin-stats | Awaiting approval of the revised plan before implementation.
+[15/12/2026 15:26] | SESSION_START | admin-stats | Prepare the approved T12 plan for a separate documentation commit on feature/admin-stats.
+[15/12/2026 15:26] | PLAN_APPROVED | admin-stats | Minh approved iteration 1 with the prototype controls. Recorded approval in docs/frontend/ai/admin-stats/plan.md.
+[15/12/2026 15:26] | SESSION_END | admin-stats | Plan and work log ready for commit. Implementation and testing remain pending.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -1311,7 +1330,7 @@ Trang
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | admin-user-mgmt | ✅ | ✅ | ✅ | ✅ | ✅ |
-| admin-stats | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| admin-stats | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | email-reset-pw | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | llm-integration | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-encryption | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
