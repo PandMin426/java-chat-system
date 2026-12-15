@@ -1315,6 +1315,31 @@ Trang
 [15/12/2026 15:44] | VERIFIED | admin-stats | All 16 source, FXML and test files in the five implementation commits match their pre-split Git blob hashes. No code changes since the 266-test build.
 [15/12/2026 15:44] | FILE_MODIFIED | admin-stats | Replaced the single suggested message in the plan with the actual commit breakdown and updated the progress tracker.
 [15/12/2026 15:44] | SESSION_END | admin-stats | Five implementation and test commits plus a separate documentation commit on feature/admin-stats. Kept the original plan commit. No push.
+[15/12/2026 23:36] | SESSION_START | m12-database-design | Checked out docs/m12-database-design from origin/main at 1c15b03 before planning.
+[15/12/2026 23:36] | PLAN_CREATED | m12-database-design | Created docs/ai/m12-database-design/plan.md for the V2 database design section, overview ERD and table summary.
+[15/12/2026 23:36] | VERIFIED | m12-database-design | Compared the 15 planned table names with script/schema.sql and checked M12 against the course brief and design baseline.
+[15/12/2026 23:36] | SESSION_END | m12-database-design | Awaiting approval. Only the plan and tracker changed.
+[15/12/2026 23:40] | SESSION_START | m12-database-design | Continue on docs/m12-database-design with the approved M12 scope.
+[15/12/2026 23:40] | PLAN_APPROVED | m12-database-design | Minh approved the report section, editable ERD and PNG.
+[15/12/2026 23:40] | CODE_START | m12-database-design | Compare SQL definitions and the baseline before drafting the Vietnamese report.
+[15/12/2026 23:40] | FILE_CREATED | m12-database-design | docs/database/reports/m12-erd.mmd includes 15 primary keys and 33 labelled relationships with column mappings.
+[15/12/2026 23:42] | FILE_CREATED | m12-database-design | docs/database/reports/m12-database-design.md describes all 15 tables and separates data integrity from authorization with private and group examples.
+[15/12/2026 23:42] | FILE_CREATED | m12-database-design | docs/database/reports/m12-erd.png is a print layout of the Mermaid model with role labels, key columns and cardinality legend.
+[15/12/2026 23:44] | CODE_DONE | m12-database-design | Completed the Vietnamese section and editable model. Adjusted print routing and condensed the final page.
+[15/12/2026 23:44] | VERIFIED | m12-database-design | Mermaid 11.17.2 rendered 15 entities and 33 relationships. Matched the report and model to all primary keys and foreign keys by SQL identifier, column order and nullability. F15 precedes F11 in DDL order.
+[15/12/2026 23:44] | VERIFIED | m12-database-design | Inspected the three-page A4 proof and verified the linked 3000 by 4100 PNG. The final V2 PDF remains part of C10.
+[15/12/2026 23:44] | DOC_CREATED | m12-database-design | docs/ai/m12-database-design/m12-database-design.md records the scope, results and differences between automatic and print layouts.
+[15/12/2026 23:44] | VERIFIED | m12-database-design | All six paths match the approved plan. Local links, whitespace and git diff --check passed. Removed temporary rendering dependencies and previews.
+[15/12/2026 23:44] | COMMIT_REMINDER | m12-database-design | Keep M12 documentation separate from M13 and application changes.
+[15/12/2026 23:44] | SESSION_END | m12-database-design | M12 passed six checks on docs/m12-database-design. Changes remain local for review.
+```
+
+### [16/12/2026]
+
+```
+[16/12/2026 00:06] | SESSION_START | m12-database-design | Minh requested separate commits, a push and a pull request for M12.
+[16/12/2026 00:06] | VERIFIED | m12-database-design | Checked the six approved paths, SQL table coverage, relationship count and PNG integrity against the current main branch.
+[16/12/2026 00:06] | SESSION_END | m12-database-design | Split M12 into six documentation commits for review against main. No SQL or application files changed.
 ```
 
 <!-- APPEND NEW ENTRIES -->
@@ -1355,6 +1380,7 @@ Trang
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | admin-user-mgmt | ✅ | ✅ | ✅ | ✅ | ✅ |
 | admin-stats | ✅ | ✅ | ✅ | ✅ | ✅ |
+| m12-database-design | ✅ | ✅ | ✅ | ✅ | ✅ |
 | email-reset-pw | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | llm-integration | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-encryption | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
