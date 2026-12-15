@@ -23,8 +23,10 @@ public class MockServerConnection implements ServerConnection {
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "mock-server");
         thread.setDaemon(true);
+        serverThread = thread;
         return thread;
     });
+    private volatile Thread serverThread;
     private volatile boolean closed;
 
     /** Registers the answer for {@code type}; the handler may throw {@link ServerException} to answer an error. */
@@ -46,16 +48,33 @@ public class MockServerConnection implements ServerConnection {
         }, worker);
     }
 
-    /** Delivers {@code payload} to every listener of {@code type}, as if the server had pushed it. */
+    /**
+     * Delivers {@code payload} to every listener of {@code type}, as if the server had pushed it. A handler that
+     * pushes delivers it before its own answer, the order a real server writes them to the socket.
+     */
     public void push(String type, Object payload) {
-        if (!closed) {
-            worker.execute(() -> pushListeners.getOrDefault(type, List.of()).forEach(l -> l.accept(payload)));
+        if (closed) {
+            return;
+        }
+        Runnable deliver = () -> pushListeners.getOrDefault(type, List.of()).forEach(l -> l.accept(payload));
+        if (Thread.currentThread() == serverThread) {
+            deliver.run();
+        } else {
+            worker.execute(deliver);
         }
     }
 
     @Override
     public void onPush(String type, Consumer<Object> listener) {
         pushListeners.computeIfAbsent(type, k -> new CopyOnWriteArrayList<>()).add(listener);
+    }
+
+    @Override
+    public void offPush(String type, Consumer<Object> listener) {
+        List<Consumer<Object>> listeners = pushListeners.get(type);
+        if (listeners != null) {
+            listeners.remove(listener);
+        }
     }
 
     @Override

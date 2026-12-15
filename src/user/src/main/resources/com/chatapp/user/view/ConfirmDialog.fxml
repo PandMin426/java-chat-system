@@ -17,6 +17,6 @@
     </VBox>
     <HBox styleClass="dialog-footer">
         <Button fx:id="cancelButton" text="Hủy" cancelButton="true" onAction="#onClose"/>
-        <Button fx:id="confirmButton" text="Xác nhận" styleClass="danger,primary" onAction="#onClose"/>
+        <Button fx:id="confirmButton" text="Xác nhận" styleClass="danger,primary" onAction="#onConfirm"/>
     </HBox>
 </VBox>

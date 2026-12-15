@@ -7,6 +7,7 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -25,8 +26,14 @@ import java.util.function.Supplier;
 class ScreenshotTool {
 
     @BeforeAll
-    static void startToolkit() {
+    static void startToolkit() throws Exception {
         FxTestSupport.startToolkit();
+        FxTestSupport.openMockSession();
+    }
+
+    @AfterAll
+    static void closeSession() {
+        AppSession.close();
     }
 
     @Test
