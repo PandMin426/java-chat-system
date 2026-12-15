@@ -28,7 +28,7 @@
     <HBox styleClass="page-head">
         <VBox spacing="4">
             <Label text="Người dùng đăng ký mới" styleClass="h1"/>
-            <Label text="Chỉ tính tài khoản tự đăng ký; tài khoản do quản trị viên tạo không được tính. Dữ liệu mẫu." styleClass="small,muted"/>
+            <Label text="Chỉ tính tài khoản tự đăng ký; tài khoản do quản trị viên tạo không được tính." styleClass="small,muted"/>
         </VBox>
     </HBox>
     <TabPane styleClass="page-tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
@@ -46,7 +46,7 @@
                 <VBox styleClass="chart-host" VBox.vgrow="ALWAYS">
                     <VBox styleClass="card,chart-card" VBox.vgrow="ALWAYS">
                         <Label fx:id="chartTitle" styleClass="h3"/>
-                        <Label text="Rê chuột vào cột để xem số liệu. Tháng hiện tại (màu xanh) mới tính đến 08/11."
+                        <Label text="Rê chuột vào cột để xem số liệu."
                                styleClass="xs,muted"/>
                         <BarChart fx:id="chart" legendVisible="false" animated="false" categoryGap="14" VBox.vgrow="ALWAYS">
                             <xAxis><CategoryAxis label="Tháng"/></xAxis>
@@ -63,13 +63,13 @@
                     <DatePicker fx:id="fromDate"/>
                     <Label text="Đến" styleClass="small,muted"/>
                     <DatePicker fx:id="toDate"/>
-                    <Button text="Xem" styleClass="primary"/>
+                    <Button text="Xem" onAction="#onFilter" styleClass="primary"/>
                     <StackPane styleClass="search" alignment="CENTER_LEFT" prefWidth="220">
-                        <TextField promptText="Lọc theo tên" styleClass="sm"/>
+                        <TextField fx:id="searchField" promptText="Lọc theo tên hoặc email" styleClass="sm"/>
                         <FontIcon iconLiteral="fth-search" translateX="10" mouseTransparent="true"/>
                     </StackPane>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="6 người đăng ký trong khoảng" styleClass="small,muted"/>
+                    <Label fx:id="countLabel" styleClass="small,muted"/>
                 </HBox>
                 <StackPane styleClass="table-host" VBox.vgrow="ALWAYS">
                     <TableView fx:id="table">
@@ -77,13 +77,13 @@
                         <columns>
                             <TableColumn fx:id="usernameColumn" text="Tên đăng nhập" sortable="false" prefWidth="170"/>
                             <TableColumn fx:id="nameColumn" text="Họ tên" prefWidth="220"/>
-                            <TableColumn fx:id="emailColumn" text="Email" sortable="false" prefWidth="240"/>
+                            <TableColumn fx:id="emailColumn" text="Email" prefWidth="240"/>
                             <TableColumn fx:id="createdColumn" text="Thời gian tạo"/>
                         </columns>
                     </TableView>
                 </StackPane>
                 <HBox styleClass="pager">
-                    <Label text="Hiển thị 1–6 / 6"/>
+                    <Label fx:id="rangeLabel"/>
                 </HBox>
             </VBox>
         </Tab>
