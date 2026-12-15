@@ -50,13 +50,17 @@
         <VBox fx:id="passwordRow" spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="4" GridPane.columnSpan="2">
             <Label text="Mật khẩu ban đầu *" styleClass="small,strong"/>
             <HBox spacing="8">
-                <TextField text="Xk7#pq2Lm9" styleClass="mono" HBox.hgrow="ALWAYS"/>
-                <Button text="Tạo ngẫu nhiên"/>
+                <TextField fx:id="passwordField" styleClass="mono" HBox.hgrow="ALWAYS"/>
+                <Button text="Tạo ngẫu nhiên" onAction="#onRandomPassword"/>
             </HBox>
+            <Label text="Ít nhất 8 ký tự, có chữ và số. Người dùng phải đổi mật khẩu ở lần đăng nhập đầu." styleClass="hint"
+                   wrapText="true"/>
         </VBox>
+        <Label fx:id="errorLabel" styleClass="error-text" wrapText="true" visible="false" managed="false"
+               GridPane.columnIndex="0" GridPane.rowIndex="5" GridPane.columnSpan="2"/>
     </GridPane>
     <HBox styleClass="dialog-footer">
         <Button fx:id="cancelButton" text="Hủy" cancelButton="true" onAction="#onClose"/>
-        <Button fx:id="saveButton" styleClass="primary" defaultButton="true" onAction="#onClose"/>
+        <Button fx:id="saveButton" styleClass="primary" defaultButton="true" onAction="#onSave"/>
     </HBox>
 </VBox>

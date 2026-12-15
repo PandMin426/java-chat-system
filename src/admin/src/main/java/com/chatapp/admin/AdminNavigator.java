@@ -1,8 +1,9 @@
 package com.chatapp.admin;
 
 import com.chatapp.admin.controller.AdminMainController;
+import com.chatapp.admin.controller.ResetPasswordController;
 import com.chatapp.admin.controller.UserFormController;
-import com.chatapp.admin.sample.SampleData.UserRow;
+import com.chatapp.admin.model.UserRow;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -13,8 +14,9 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Locale;
+import java.util.function.LongConsumer;
 
-/** Switches between the admin login, the main window and dialogs. V1: navigation only, no business logic. */
+/** Switches between the admin login, the main window and dialogs. No business logic here. */
 public final class AdminNavigator {
 
     public static final String VIEW_DIR = "/com/chatapp/admin/view/";
@@ -80,17 +82,34 @@ public final class AdminNavigator {
         }
     }
 
-    /** Add form when {@code user} is null, edit form otherwise. */
-    public static Parent buildUserForm(UserRow user) {
+    /** S12 → S11 searched on one username (UC-39). Called from inside the main window. */
+    public static void showUsers(String username) {
+        ((AdminMainController) stage.getScene().getRoot().getUserData()).showUsers(username);
+    }
+
+    /** Add form when {@code user} is null, edit form otherwise; {@code onSaved} gets the saved user's id. */
+    public static Parent buildUserForm(UserRow user, LongConsumer onSaved) {
         FXMLLoader loader = loader("UserFormDialog");
         Parent root = load(loader);
         UserFormController controller = loader.getController();
+        controller.setup(user, onSaved);
+        return root;
+    }
+
+    public static void openUserForm(UserRow user, LongConsumer onSaved) {
+        show(buildUserForm(user, onSaved), user == null ? "Thêm người dùng" : "Sửa thông tin người dùng");
+    }
+
+    public static Parent buildResetPassword(UserRow user) {
+        FXMLLoader loader = loader("ResetPasswordDialog");
+        Parent root = load(loader);
+        ResetPasswordController controller = loader.getController();
         controller.setup(user);
         return root;
     }
 
-    public static void openUserForm(UserRow user) {
-        show(buildUserForm(user), user == null ? "Thêm người dùng" : "Sửa thông tin người dùng");
+    public static void openResetPassword(UserRow user) {
+        show(buildResetPassword(user), "Đặt lại mật khẩu");
     }
 
     public static void openDialog(String view, String title) {

@@ -19,6 +19,11 @@ public class AdminApp extends Application {
         stage.show();
     }
 
+    @Override
+    public void stop() {
+        AdminSession.close();
+    }
+
     public static void main(String[] args) {
         launch(args);
     }

@@ -1,25 +1,31 @@
 package com.chatapp.admin.controller;
 
-import com.chatapp.admin.AdminNavigator;
-import com.chatapp.admin.sample.SampleData;
-import com.chatapp.admin.sample.SampleData.GroupMember;
-import com.chatapp.admin.sample.SampleData.GroupRow;
+import com.chatapp.admin.AdminSession;
+import com.chatapp.admin.dao.GroupDao;
+import com.chatapp.admin.model.GroupMember;
+import com.chatapp.admin.model.GroupRow;
+import com.chatapp.admin.model.Page;
+import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 
-import java.text.Collator;
 import java.time.LocalDate;
 
-/** S13 Nhóm chat. V1: sample groups, header sorting and the member/admin tabs (same sample members for every group). */
+/** S13 Nhóm chat (UC-40): metadata and current members only, never message content. */
 public class GroupsController {
 
+    @FXML
+    private TextField searchField;
+    @FXML
+    private Label countLabel;
+    @FXML
+    private Label errorLabel;
     @FXML
     private TableView<GroupRow> table;
     @FXML
@@ -30,6 +36,14 @@ public class GroupsController {
     private TableColumn<GroupRow, Boolean> statusColumn;
     @FXML
     private TableColumn<GroupRow, LocalDate> createdColumn;
+    @FXML
+    private Label pageSummary;
+    @FXML
+    private Button prevButton;
+    @FXML
+    private Label pageLabel;
+    @FXML
+    private Button nextButton;
     @FXML
     private Label groupNameLabel;
     @FXML
@@ -43,55 +57,123 @@ public class GroupsController {
     @FXML
     private VBox adminBox;
 
+    private int page = 1;
+    private int request;
+
     @FXML
     private void initialize() {
         Tables.text(nameColumn, GroupRow::name, false);
-        nameColumn.setComparator(Collator.getInstance(AdminNavigator.LOCALE)::compare);
         Tables.number(membersColumn, GroupRow::members);
         Tables.graphic(statusColumn, g -> g.closed() != null,
                 closed -> closed ? Tables.badge("Đã đóng", "warn") : Tables.badge("Hoạt động", "ok"));
         Tables.date(createdColumn, GroupRow::created, Tables.DATE);
 
-        table.getItems().setAll(SampleData.GROUPS);
+        // Sorting is done by the database across all pages (A3a: name / created date).
+        table.setSortPolicy(t -> true);
         createdColumn.setSortType(TableColumn.SortType.DESCENDING);
         table.getSortOrder().add(createdColumn);
-        table.getSelectionModel().selectedItemProperty().addListener((obs, old, group) -> {
-            if (group != null) {
-                showDetail(group);
+        table.getSortOrder().addListener((ListChangeListener<TableColumn<GroupRow, ?>>) c -> onFilter());
+        nameColumn.sortTypeProperty().addListener((obs, old, type) -> onFilter());
+        createdColumn.sortTypeProperty().addListener((obs, old, type) -> onFilter());
+
+        searchField.textProperty().addListener((obs, old, text) -> onFilter());
+        table.getSelectionModel().selectedItemProperty().addListener((obs, old, group) -> showDetail(group));
+        showDetail(null);
+        reload();
+    }
+
+    private void onFilter() {
+        page = 1;
+        reload();
+    }
+
+    @FXML
+    private void onPrev() {
+        page--;
+        reload();
+    }
+
+    @FXML
+    private void onNext() {
+        page++;
+        reload();
+    }
+
+    private void reload() {
+        if (!AdminSession.signedIn()) {
+            return;
+        }
+        int mine = ++request;
+        String query = searchField.getText();
+        GroupDao.Sort sort = sort();
+        int wanted = page;
+        Async.run(() -> new GroupDao(AdminSession.db()).page(query, sort, wanted), result -> {
+            if (mine == request) {
+                showPage(result);
+            }
+        }, error -> {
+            if (mine == request) {
+                showError(Async.message(error));
             }
         });
-        table.getSelectionModel().select(SampleData.GROUPS.get(0));
+    }
 
-        for (GroupMember m : SampleData.GROUP_MEMBERS) {
-            memberBox.getChildren().add(memberRow(m));
-            if (m.admin()) {
-                adminBox.getChildren().add(memberRow(m));
-            }
+    private GroupDao.Sort sort() {
+        TableColumn<GroupRow, ?> column = table.getSortOrder().isEmpty() ? createdColumn : table.getSortOrder().get(0);
+        boolean ascending = column.getSortType() == TableColumn.SortType.ASCENDING;
+        if (column == nameColumn) {
+            return ascending ? GroupDao.Sort.NAME_ASC : GroupDao.Sort.NAME_DESC;
+        }
+        return ascending ? GroupDao.Sort.CREATED_ASC : GroupDao.Sort.CREATED_DESC;
+    }
+
+    private void showPage(Page<GroupRow> result) {
+        errorLabel.setVisible(false);
+        errorLabel.setManaged(false);
+        table.getItems().setAll(result.items());
+        countLabel.setText(result.total() + " nhóm");
+        pageSummary.setText(result.summary());
+        pageLabel.setText(result.page() + " / " + result.pages());
+        prevButton.setDisable(result.page() <= 1);
+        nextButton.setDisable(result.page() >= result.pages());
+        if (!result.items().isEmpty()) {
+            table.getSelectionModel().select(0);
         }
     }
 
     private void showDetail(GroupRow g) {
+        memberBox.getChildren().clear();
+        adminBox.getChildren().clear();
+        if (g == null) {
+            groupNameLabel.setText(null);
+            groupInfoLabel.setText(null);
+            membersTab.setText("Thành viên");
+            adminsTab.setText("Admin");
+            return;
+        }
         groupNameLabel.setText(g.name());
         groupInfoLabel.setText("Tạo ngày " + Tables.DATE.format(g.created())
                 + (g.closed() == null ? "" : " · Đóng ngày " + Tables.DATE.format(g.closed())));
         membersTab.setText("Thành viên · " + g.members());
         adminsTab.setText("Admin · " + g.admins());
+        long id = g.conversationId();
+        Async.run(() -> new GroupDao(AdminSession.db()).members(id), members -> {
+            GroupRow shown = table.getSelectionModel().getSelectedItem();
+            if (shown == null || shown.conversationId() != id) {
+                return;
+            }
+            for (GroupMember m : members) {
+                memberBox.getChildren().add(UsersController.personRow(m, "Vào nhóm "));
+                if (m.admin()) {
+                    adminBox.getChildren().add(UsersController.personRow(m, "Vào nhóm "));
+                }
+            }
+        }, error -> showError(Async.message(error)));
     }
 
-    private static Node memberRow(GroupMember m) {
-        Label avatar = new Label(m.initials());
-        avatar.getStyleClass().addAll("avatar", "sm");
-        Label name = new Label(m.fullName());
-        name.getStyleClass().add("small");
-        Label username = new Label(m.username());
-        username.getStyleClass().addAll("xs", "muted", "mono");
-        VBox text = new VBox(name, username);
-        HBox.setHgrow(text, Priority.ALWAYS);
-        HBox row = new HBox(10, avatar, text);
-        if (m.admin()) {
-            row.getChildren().add(Tables.badge("Admin", "dark"));
-        }
-        row.getStyleClass().add("member-row");
-        return row;
+    private void showError(String message) {
+        errorLabel.setText(message);
+        errorLabel.setVisible(true);
+        errorLabel.setManaged(true);
     }
 }
