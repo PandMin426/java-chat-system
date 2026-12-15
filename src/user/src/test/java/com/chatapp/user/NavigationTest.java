@@ -182,13 +182,15 @@ class NavigationTest {
         assertTrue(dialogButton("Gửi báo cáo").isDisabled());
         assertDialog("Báo cáo spam");
 
-        boolean friendMenuReports = FxTestSupport.onFx(() -> {
+        Node allBox = FxTestSupport.onFx(() -> {
             TabPane tabs = (TabPane) Navigator.load("FriendsView").lookup(".tab-pane");
-            Node allBox = ((ScrollPane) tabs.getTabs().get(0).getContent()).getContent();
-            return allBox.lookupAll(".menu-button").stream()
-                    .flatMap(n -> ((MenuButton) n).getItems().stream())
-                    .anyMatch(i -> i.getText().startsWith("Báo cáo spam"));
+            return ((ScrollPane) tabs.getTabs().get(0).getContent()).getContent();
         });
+        // The friend rows arrive from the server after the view loads; without them this check proves nothing.
+        assertTrue(FxTestSupport.waitFor(() -> !allBox.lookupAll(".menu-button").isEmpty()));
+        boolean friendMenuReports = FxTestSupport.onFx(() -> allBox.lookupAll(".menu-button").stream()
+                .flatMap(n -> ((MenuButton) n).getItems().stream())
+                .anyMatch(i -> i.getText().startsWith("Báo cáo spam")));
         assertFalse(friendMenuReports);
     }
 

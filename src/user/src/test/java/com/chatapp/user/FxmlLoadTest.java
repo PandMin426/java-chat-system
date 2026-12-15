@@ -1,7 +1,9 @@
 package com.chatapp.user;
 
+import com.chatapp.common.config.AppConfig;
 import javafx.application.Platform;
 import javafx.scene.Parent;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -21,8 +23,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class FxmlLoadTest {
 
     @BeforeAll
-    static void startToolkit() {
+    static void startToolkit() throws Exception {
         FxTestSupport.startToolkit();
+        // S06 asks the server for its lists as soon as it loads.
+        FxTestSupport.openMockSession();
+    }
+
+    @AfterAll
+    static void closeSession() {
+        AppSession.close();
     }
 
     @TestFactory
@@ -60,6 +69,16 @@ final class FxTestSupport {
         }
     }
 
+    /** Opens {@link AppSession} on the mock server, as {@code chat.mock=true} in config.properties would. */
+    static void openMockSession() throws Exception {
+        Path config = Files.createTempFile("chat", ".properties");
+        Files.writeString(config, "chat.mock=true\n");
+        System.setProperty("chat.config", config.toString());
+        AppSession.open(AppConfig.load());
+        System.clearProperty("chat.config");
+        Files.delete(config);
+    }
+
     static <T> T onFx(Callable<T> task) throws Exception {
         CompletableFuture<T> result = new CompletableFuture<>();
         Platform.runLater(() -> {
@@ -70,6 +89,17 @@ final class FxTestSupport {
             }
         });
         return result.get(30, TimeUnit.SECONDS);
+    }
+
+    /** Checks {@code condition} on the FX thread every 50 ms for up to 2 s; true as soon as it holds. */
+    static boolean waitFor(Callable<Boolean> condition) throws Exception {
+        for (int i = 0; i < 40; i++) {
+            if (onFx(condition)) {
+                return true;
+            }
+            Thread.sleep(50);
+        }
+        return false;
     }
 
     /** FXML names (without extension) found in the compiled view folder. */

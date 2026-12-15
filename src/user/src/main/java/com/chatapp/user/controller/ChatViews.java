@@ -48,6 +48,14 @@ final class ChatViews {
         return pane;
     }
 
+    /** Avatar letters of a full name: first letters of the first and last word, "Trần Thị Bích" → "TB". */
+    static String initials(String fullName) {
+        String[] words = fullName.trim().split("\\s+");
+        String first = words[0].substring(0, 1);
+        String last = words.length > 1 ? words[words.length - 1].substring(0, 1) : "";
+        return (first + last).toUpperCase(Navigator.LOCALE);
+    }
+
     static Region spacer() {
         Region region = new Region();
         HBox.setHgrow(region, Priority.ALWAYS);
@@ -191,14 +199,23 @@ final class ChatViews {
     }
 
     static void confirmUnfriend(String name) {
+        confirmUnfriend(name, null);
+    }
+
+    static void confirmUnfriend(String name, Runnable onConfirm) {
         Navigator.openConfirm("Hủy kết bạn?",
-                "Hủy kết bạn với " + name + "? Lịch sử chat vẫn được giữ.", "", "Hủy kết bạn");
+                "Hủy kết bạn với " + name + "? Lịch sử chat vẫn được giữ.", "", "Hủy kết bạn", onConfirm);
     }
 
     static void confirmBlock(String name) {
+        confirmBlock(name, null);
+    }
+
+    static void confirmBlock(String name, Runnable onConfirm) {
         Navigator.openConfirm("Chặn " + name + "?",
                 "Người này sẽ bị xóa khỏi danh sách bạn bè và lời mời, không tìm thấy bạn và không gửi lời mời "
                         + "kết bạn được. Hai bên cũng không nhắn tin 1-1 được với nhau.",
-                "Trong nhóm chung hai bên vẫn chat bình thường. Bạn có thể bỏ chặn trong Bạn bè › Đã chặn.", "Chặn");
+                "Trong nhóm chung hai bên vẫn chat bình thường. Bạn có thể bỏ chặn trong Bạn bè › Đã chặn.", "Chặn",
+                onConfirm);
     }
 }
