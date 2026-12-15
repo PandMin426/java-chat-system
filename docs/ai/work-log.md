@@ -1328,6 +1328,48 @@ Trang
 [15/12/2026 16:31] | SESSION_START | group-management | Minh requested separate commits, a push and a described pull request into main. Confirmed all 42 planned paths and the c45a48d base.
 [15/12/2026 16:31] | VERIFIED | group-management | Committed the protocol, administration, device registration, history, group commands, UserApp and tests as nine focused commits. Each staged diff passed whitespace checks.
 [15/12/2026 16:31] | SESSION_END | group-management | Recorded plan, protocol, feature notes and tracker in the documentation commit for the M8/T13 pull request.
+[15/12/2026 16:35] | SESSION_START | group-e2ee | Checked the open PR #29 head against the clean checkout and created feature/group-e2ee from 8ebbe33 for planning only.
+[15/12/2026 16:35] | PLAN_CREATED | group-e2ee | Started docs/ai/group-e2ee/plan.md for group messaging, client-issued keys and the related M14 verification.
+[15/12/2026 16:35] | DECISION | group-e2ee | Use the instructor-confirmed Q8 and the approved M8 handoff. The server-generated key proposal in tracking and CryptoUtil is obsolete.
+[15/12/2026 16:37] | QUESTION | group-e2ee | Request review of independent fingerprint confirmation on the issuing device for new or changed keys, GROUP context fields, the existing push for both epoch states and the input limit.
+[15/12/2026 16:37] | VERIFIED | group-e2ee | Compared UC-27/28, baseline section 9.5, protocol v1, PR #29 and CryptoUtil. Verified all 11 plan sections, 31 unique planned paths, relative links and 12 not-run criteria. Only the plan and work log changed.
+[15/12/2026 16:37] | SESSION_END | group-e2ee | Branch feature/group-e2ee is ready for plan review. No implementation, test execution, commit or push in this planning session.
+[15/12/2026 16:48] | SESSION_START | group-e2ee | Revise the M9/T14 plan before final review on feature/group-e2ee.
+[15/12/2026 16:48] | DECISION | group-e2ee | Minh chose automatic device key handling with no fingerprint prompts and the existing private-chat limit of 2,000 characters per message.
+[15/12/2026 16:48] | PLAN_UPDATED | group-e2ee | Iteration 1 removes manual verification and fingerprint storage. Reuse ChatRules.textError for S05 and align payload bounds and criteria 2 and 3 with the private composer.
+[15/12/2026 16:49] | VERIFIED | group-e2ee | Checked ChatRules.textError and the private composer, 2,000-character byte bounds, 11 plan sections, 29 distinct planned paths, links and 12 pending test criteria.
+[15/12/2026 16:49] | SESSION_END | group-e2ee | Both decisions recorded for final plan review. No application code, tests or commits changed.
+[15/12/2026 16:50] | SESSION_START | group-e2ee | Implement M9 and T14 on feature/group-e2ee with the approved M14 checks.
+[15/12/2026 16:50] | PLAN_APPROVED | group-e2ee | Minh approved iteration 1 with automatic distribution and private composer validation.
+[15/12/2026 16:50] | CODE_START | group-e2ee | Establish the baseline on a disposable PostgreSQL database and implement the cryptographic contract.
+[15/12/2026 16:50] | FILE_MODIFIED | group-e2ee | Added context-bound grant and message codecs to CryptoUtil and tests. Extended MessageType, GroupDto and ChatDto and adapted the S05 fixture.
+[15/12/2026 16:53] | VERIFIED | group-e2ee | The isolated PR #29 baseline passed 228 tests with zero skips.
+[15/12/2026 16:53] | FILE_MODIFIED | group-e2ee | Added device grant lifecycle, GROUP send and read authorization, registration and roster notifications and device-filtered delivery in the planned server files.
+[15/12/2026 16:54] | VERIFIED | group-e2ee | 13 CryptoUtil scenarios passed including v1 downgrade, nonce, tag and context rejection.
+[15/12/2026 16:54] | FILE_CREATED | group-e2ee | GroupKeyCache.java and GroupEncryption.java implement per-login grant access, local issuance and authenticated message handling.
+[15/12/2026 16:54] | FILE_MODIFIED | group-e2ee | Connected AppSession, ChatApi and GroupApi to the bound device socket and protocol v2 payloads.
+[15/12/2026 16:56] | VERIFIED | group-e2ee | All seven GroupFlowTest cases passed on PostgreSQL with real RSA and AES, competing upload, failure rollback, 51-message pagination and offline history.
+[15/12/2026 16:56] | FILE_MODIFIED | group-e2ee | Extended GroupFlowTest and connected GroupChatView.fxml, GroupChatController and ChatViews to automatic key setup, messaging and cursor paging.
+[15/12/2026 17:00] | VERIFIED | group-e2ee | 39 S05, FXML, navigation and session tests passed. Four JavaFX processes on loopback sent five encrypted messages across four epochs. Same-device history, private chat and membership gaps passed. Checked frames, logs and stored payloads for the test marker and key material.
+[15/12/2026 17:00] | FILE_MODIFIED | group-e2ee | Refresh the group if initial roster lookup overlaps registration. Check private participants on MARK_READ, current period on send and stale registration in SessionRaceTest.
+[15/12/2026 17:01] | FILE_CREATED | group-e2ee | GroupEncryptionTest covers recipient validation, grant races, cache lifetime, oversized frames and composer boundaries.
+[15/12/2026 17:01] | FILE_MODIFIED | group-e2ee | Added S05 tests for encrypted echo, composer boundaries, duplicate delivery, failed draft retention and read markers across damaged messages.
+[15/12/2026 17:03] | VERIFIED | group-e2ee | Five GroupEncryptionTest, seven SessionRaceTest and seven GroupScreensTest cases passed in focused runs. Added server recovery and device replacement tests and cross-epoch paging checks.
+[15/12/2026 17:04] | BUG_FOUND | group-e2ee | The added current-period check used a PRIVATE-only repository method. GroupFlowTest caught a NOT_FOUND response on a valid GROUP send.
+[15/12/2026 17:04] | BUG_FIXED | group-e2ee | Pass the conversation type explicitly to openPeriod. Retain both the original private rule and the active group period check.
+[15/12/2026 17:04] | FILE_MODIFIED | group-e2ee | Updated docs/backend/protocol.md for the v2 grant and message formats, group summary, command coverage, rotation notifications and recovery.
+[15/12/2026 17:05] | FILE_MODIFIED | group-e2ee | GroupKeyCache retains the authenticated period for the live composer. Bound grant timeouts allow a fresh lookup. S05 counts paged incoming messages separately from new pushes and tests recovery after a missing notification and a group switch.
+[15/12/2026 17:07] | VERIFIED | group-e2ee | 238 module tests passed with zero skips. The next focused run passed all 14 client tests including late grant after navigation and manual refresh. Repeated the four-process smoke check, decoding the UTF-16LE server log and comparing all four private keys and all four epoch secrets.
+[15/12/2026 17:07] | CODE_DONE | group-e2ee | Completed M9, T14 and related M14 coverage. Added explicit lost send ACK reconciliation coverage before clean verification.
+[15/12/2026 17:09] | VERIFIED | group-e2ee | Maven clean verify passed all 282 tests with zero errors, failures or skips. Parsed 91 JSON examples. A final four-client run covered six messages across five epochs, automatic replacement, no history backfill and five private key checks.
+[15/12/2026 17:09] | DOC_CREATED | group-e2ee | docs/ai/group-e2ee/group-e2ee.md records the actual files, command sequence, protocol, 12 results and trust limitations.
+[15/12/2026 17:09] | FILE_MODIFIED | group-e2ee | Recorded the 12 passing criteria in docs/ai/group-e2ee/plan.md and updated the feature tracker. No repository commit was requested.
+[15/12/2026 17:09] | VERIFIED | group-e2ee | All 29 local paths match the plan and feature document. Local links, JSON examples and git diff --check passed. Stopped the temporary PostgreSQL server and removed its data, test logs, driver and disposable device keys.
+[15/12/2026 17:09] | COMMIT_REMINDER | group-e2ee | Keep grant handling, encrypted messaging, UI, tests and documentation in separate focused commits. Suggested message feat(group-e2ee): send and read encrypted group messages.
+[15/12/2026 17:09] | SESSION_END | group-e2ee | M9 and T14 with the associated M14 tests passed all 12 checks on feature/group-e2ee. Changes remain local and uncommitted.
+[15/12/2026 17:19] | SESSION_START | group-e2ee | Minh approved separate commits, push and a pull request for the tested M9 and T14 changes.
+[15/12/2026 17:19] | VERIFIED | group-e2ee | Confirmed all 29 paths against the plan and the open PR #29 head at 8ebbe33.
+[15/12/2026 17:19] | SESSION_END | group-e2ee | Split the approved changes by responsibility on feature/group-e2ee. Target feature/group-management to keep the review limited to M9 and T14.
 ```
 
 <!-- APPEND NEW ENTRIES -->
@@ -1363,6 +1405,7 @@ Trang
 | chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | chat-history-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| group-e2ee | ✅ | ✅ | ✅ | ✅ | ✅ |
 | group-management | ✅ | ✅ | ✅ | ✅ | ✅ |
 | friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
