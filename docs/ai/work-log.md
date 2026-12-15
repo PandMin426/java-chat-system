@@ -1274,6 +1274,62 @@ Trang
 [14/12/2026 16:30] | VERIFIED | admin-user-mgmt | Admin module verify on a disposable PostgreSQL 17.12 database: AdminDaoTest 13/13 (three new), AdminScreensTest 4/4, FxmlLoadTest 20/20, NavigationTest 4/4, three runs in a row. With the old UserDao the three new tests fail; without the group lock only the concurrent delete test fails
 ```
 
+### [15/12/2026]
+
+```
+[15/12/2026 15:51] | SESSION_START | group-management | Checked out feature/group-management from origin/main at c45a48d to plan M8 and T13 only.
+[15/12/2026 15:54] | PLAN_CREATED | group-management | Drafted docs/ai/group-management/plan.md for M8 and T13, including the server side of ADMIN_KICK, M14 tests and the M9/T14 boundary.
+[15/12/2026 15:54] | QUESTION | group-management | Confirm creator plus one invitee versus the earlier two-invitee minimum. Confirm whether the proposed server-issued Q8 model and its device and rotation prerequisites may precede M9.
+[15/12/2026 15:54] | VERIFIED | group-management | Checked the 11 plan sections, 41 unique planned paths, document links and 12 pending acceptance checks. Only planning documents changed.
+[15/12/2026 15:54] | SESSION_END | group-management | Awaiting approval. No implementation, build, commit or push.
+[15/12/2026 15:59] | SESSION_START | group-management | Review the M8 and T13 minimum creation size and Q8 grading scope.
+[15/12/2026 15:59] | DECISION | group-management | Minh retained the creator plus at least two distinct invitees at creation.
+[15/12/2026 15:59] | PLAN_UPDATED | group-management | Iteration 1 updates the D01 and server checks in docs/ai/group-management/plan.md and keeps D04 single additions.
+[15/12/2026 15:59] | VERIFIED | group-management | Compared USR-12 with the tracking summary for User 12.6 and 12.7. The brief does not prescribe key issuance. Checked 12 pending tests and one outstanding decision.
+[15/12/2026 15:59] | SESSION_END | group-management | Q8 recommendation presented for review. No implementation or approval recorded for Q8.
+[15/12/2026 16:03] | SESSION_START | group-management | Revise the M8/T13 plan after Minh relayed the instructor requirement for group E2EE.
+[15/12/2026 16:03] | DECISION | group-management | Q8 requires end-to-end encryption. Only member devices may generate and wrap group keys. The server-issued proposal is superseded.
+[15/12/2026 16:03] | PLAN_UPDATED | group-management | Iteration 2 restores client-issued group keys, the PENDING boundary for M8/T13 and the grant and activation workflow for M9/T14.
+[15/12/2026 16:03] | VERIFIED | group-management | Checked protocol commands, baseline section 9.5, schema states, 41 planned paths, links, two resolved decisions and 12 pending implementation checks.
+[15/12/2026 16:03] | SESSION_END | group-management | Planning only. The revised plan awaits approval. No code, tests, commits or pushes.
+[15/12/2026 16:05] | SESSION_START | group-management | Implement M8 and T13 on feature/group-management.
+[15/12/2026 16:05] | PLAN_APPROVED | group-management | Minh approved iteration 2 on 15/12/2026 with at least two invitees and mandatory client-issued E2EE.
+[15/12/2026 16:05] | CODE_START | group-management | Baseline on disposable PostgreSQL, then group management, device registration and pending epochs.
+[15/12/2026 16:09] | VERIFIED | group-management | The initial build overlapped handler edits. Ran an isolated archive of c45a48d against PostgreSQL 17 and passed all 215 common, user and server tests with zero skips.
+[15/12/2026 16:09] | FILE_CREATED | group-management | Added GroupDto, GroupHandler, AdminKickHandler, GroupService, GroupKeyService and the two group repositories.
+[15/12/2026 16:09] | FILE_MODIFIED | group-management | Wired command types, ChatDto, ChatHandler, ChatService, ChatRepository, ClientSession and SessionRegistry for group reads, device binding and revocation.
+[15/12/2026 16:12] | VERIFIED | group-management | All 65 existing common and server tests passed. GroupFlowTest passed four TCP/PostgreSQL cases including rollback, concurrent adds, history grants, session revocation and replacement.
+[15/12/2026 16:12] | FILE_CREATED | group-management | Added GroupFlowTest, GroupApi and the local DeviceKeyStore.
+[15/12/2026 16:12] | FILE_MODIFIED | group-management | Extended ChatApi, AppSession, LoginController and SessionRaceTest for device registration and force-logout reasons.
+[15/12/2026 16:14] | FILE_CREATED | group-management | Added DeviceKeyStoreTest for Windows local key reuse, isolation and corrupt file handling.
+[15/12/2026 16:14] | VERIFIED | group-management | Two DeviceKeyStoreTest and six SessionRaceTest cases passed, including revocation during device registration.
+[15/12/2026 16:14] | FILE_MODIFIED | group-management | Connected the group entry points, mixed sidebar, S05, D01, D04, MemberPicker, navigation and JavaFX controls. Updated NavigationTest to exercise real selections.
+[15/12/2026 16:17] | FILE_CREATED | group-management | GroupScreensTest.java covers selection, failed submission, group switching, roles and encrypted placeholders.
+[15/12/2026 16:17] | VERIFIED | group-management | Common and UserApp passed 174 tests before new group screen cases.
+[15/12/2026 16:20] | VERIFIED | group-management | GroupScreensTest and GroupFlowTest passed all eight tests. The first external S13 check had no admin session. Retried with a disposable admin signed in via AdminAuthDao. Three real UserApps passed creation, search, add, rename, promotion, removal, relogin, S13 counts and private send.
+[15/12/2026 16:20] | PLAN_UPDATED | group-management | Iteration 3 records SampleData.java in section 6 before removing only the fixtures and factory orphaned by the connected group screens.
+[15/12/2026 16:20] | FILE_MODIFIED | group-management | Removed orphaned S05/D01/D04 samples. Close owned dialogs on logout, guard the queued transition by session ticket and verify registration failure. Use a test-only repository to force membership and device rollback without DDL.
+[15/12/2026 16:21] | FILE_MODIFIED | group-management | Updated protocol.md for verified M8 commands, current Q8 behavior, future M9/T14 commands and the T11 handoff. Parsed all JSON examples.
+[15/12/2026 16:22] | VERIFIED | group-management | 17 focused tests passed. Covered all D01 entry points, the rejected upload path, tied summary order, read state after rejoin and rollback of both device and membership changes.
+[15/12/2026 16:22] | FILE_MODIFIED | group-management | Guard invalid device-directory configuration, support supplementary characters in group initials and add simultaneous admin demotions and loss-of-access UI tests.
+[15/12/2026 16:24] | BUG_FOUND | group-management | During the module suite SessionRaceTest timed out waiting for UPLOAD_PUBLIC_KEY on a first login with a 5 s socket deadline.
+[15/12/2026 16:24] | BUG_FIXED | group-management | Prepare a temporary device identity before timing session protocol tests. DeviceKeyStoreTest and real-client runs still cover first key generation.
+[15/12/2026 16:26] | CODE_DONE | group-management | Implemented the approved M8 server commands, T13 screens, local device identity and pending group epochs. No group key issuance or plaintext sending.
+[15/12/2026 16:26] | VERIFIED | group-management | The module rerun passed 228 tests with no skips (common 23, UserApp 157, server 48). Both admin demotions competed without leaving the group ownerless. Parsed 91 protocol examples and inspected the temporary key ACL.
+[15/12/2026 16:27] | VERIFIED | group-management | Reran final classes in three separate JavaFX processes. Verified the S05 rename dialog, D01 search and create, D04 add, promotion, confirmed removal, login recovery, S13 after JDBC admin sign-in and private delivery.
+[15/12/2026 16:27] | BUG_FOUND | group-management | The first clean verify overlapped the external smoke check on Windows. Its classpath held the common JAR open and Maven clean could not delete that file.
+[15/12/2026 16:27] | BUG_FIXED | group-management | Confirmed all three test clients exited, verified exclusive access to the JAR and reran clean verify.
+[15/12/2026 16:27] | DOC_CREATED | group-management | Created docs/ai/group-management/group-management.md from the feature template with the file inventory, run steps, management evidence and Q8 follow-up.
+[15/12/2026 16:28] | VERIFIED | group-management | All 12 M8/T13 criteria passed. Clean verify ran 269 tests (23 common, 157 UserApp, 41 AdminApp, 48 server) with no failures, errors or skips. M9/T14 E2EE delivery remains open.
+[15/12/2026 16:28] | FILE_MODIFIED | group-management | Completed docs/ai/group-management/plan.md and group-management.md with verified outcomes. Updated the tracker without marking commits.
+[15/12/2026 16:29] | VERIFIED | group-management | Both feature documents list exactly the 42 changed paths. Relative links, JSON examples and git diff --check passed. Stopped disposable PostgreSQL and removed its data, temporary device keys and smoke clients.
+[15/12/2026 16:29] | COMMIT_REMINDER | group-management | Keep commits separate for the group server, UI, devices, admin revocation, tests and documentation.
+[15/12/2026 16:29] | SESSION_END | group-management | M8/T13 ready on feature/group-management. No commit, push or PR in this implementation session.
+[15/12/2026 16:31] | SESSION_START | group-management | Minh requested separate commits, a push and a described pull request into main. Confirmed all 42 planned paths and the c45a48d base.
+[15/12/2026 16:31] | VERIFIED | group-management | Committed the protocol, administration, device registration, history, group commands, UserApp and tests as nine focused commits. Each staged diff passed whitespace checks.
+[15/12/2026 16:31] | SESSION_END | group-management | Recorded plan, protocol, feature notes and tracker in the documentation commit for the M8/T13 pull request.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -1307,6 +1363,7 @@ Trang
 | chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | chat-history-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| group-management | ✅ | ✅ | ✅ | ✅ | ✅ |
 | friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
