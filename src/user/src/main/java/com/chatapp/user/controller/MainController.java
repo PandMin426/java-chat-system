@@ -61,6 +61,14 @@ public class MainController {
         chatsButton.setSelected(true);
     }
 
+    public void showGroup(long id) {
+        FXMLLoader loader = Navigator.loader("GroupChatView");
+        Parent view = Navigator.load(loader);
+        root.setCenter(view);
+        ((GroupChatController) loader.getController()).open(id);
+        chatsButton.setSelected(true);
+    }
+
     /** D9 link: S09 opened on the Đổi mật khẩu tab (UC-06). */
     @FXML
     private void onChangePassword() {

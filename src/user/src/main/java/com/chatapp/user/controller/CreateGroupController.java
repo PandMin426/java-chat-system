@@ -1,14 +1,19 @@
 package com.chatapp.user.controller;
 
+import com.chatapp.user.AppSession;
 import com.chatapp.user.Navigator;
-import com.chatapp.user.sample.SampleData;
+import com.chatapp.user.api.FriendApi.PublicUser;
+import com.chatapp.user.api.GroupApi;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 
-/** D01 Tạo nhóm chat. V1: picking members moves them between the suggestion list and the chips; nothing is saved. */
+import java.util.Set;
+
 public class CreateGroupController {
 
     @FXML
@@ -21,10 +26,26 @@ public class CreateGroupController {
     private Button createButton;
 
     @FXML
+    private TextField searchField;
+    @FXML
+    private Label errorLabel;
+    private MemberPicker picker;
+
+    @FXML
+    private TextField nameField;
+
+    @FXML
     private void initialize() {
-        // D31 (DB baseline): at least 3 people including the creator, so at least 2 others.
-        new MemberPicker(2, memberLabel, "Thành viên", chipPane, suggestionBox, createButton,
-                SampleData.GROUP_PICKED, SampleData.GROUP_SUGGESTIONS);
+        picker = new MemberPicker(2, memberLabel, chipPane, suggestionBox, createButton, searchField,
+                Set.of(), () -> !nameField.getText().isBlank() && nameField.getText().strip().codePoints().count() <= 50);
+        nameField.textProperty().addListener((obs, old, value) -> {
+            picker.updateButton();
+            errorLabel.setText(value.strip().codePoints().count() > 50 ? "Tên nhóm tối đa 50 ký tự." : "");
+        });
+    }
+
+    public void select(PublicUser user) {
+        picker.select(user);
     }
 
     @FXML
@@ -34,7 +55,21 @@ public class CreateGroupController {
 
     @FXML
     private void onCreate() {
-        Navigator.close(createButton);
-        Navigator.showMain("GroupChatView");
+        picker.setBusy(true);
+        nameField.setDisable(true);
+        long ticket = AppSession.ticket();
+        GroupApi.create(nameField.getText().strip(), picker.ids()).whenComplete((result, error) -> Platform.runLater(() -> {
+            if (!AppSession.isCurrent(ticket) || !createButton.getScene().getWindow().isShowing()) {
+                return;
+            }
+            if (error != null) {
+                picker.setBusy(false);
+                nameField.setDisable(false);
+                errorLabel.setText(GroupApi.error(error));
+                return;
+            }
+            Navigator.close(createButton);
+            Navigator.showGroup(result.group().conversationId());
+        }));
     }
 }
