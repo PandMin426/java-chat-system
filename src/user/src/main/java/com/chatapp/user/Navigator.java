@@ -1,6 +1,7 @@
 package com.chatapp.user;
 
 import com.chatapp.user.controller.ConfirmController;
+import com.chatapp.user.controller.LoginController;
 import com.chatapp.user.controller.MainController;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -70,6 +71,15 @@ public final class Navigator {
         stage.getScene().setRoot(load(view));
     }
 
+    /** S01 with the username filled in and a note on top; either may be {@code null}. */
+    public static void showLogin(String username, String notice) {
+        FXMLLoader loader = loader("LoginView");
+        Parent root = load(loader);
+        LoginController controller = loader.getController();
+        controller.prefill(username, notice);
+        stage.getScene().setRoot(root);
+    }
+
     /** Swaps the content if the main window is on screen, otherwise replaces the auth screen with it. */
     public static void showMain(String view) {
         if (stage.getScene().getRoot().getUserData() instanceof MainController main) {
@@ -79,20 +89,37 @@ public final class Navigator {
         }
     }
 
+    /** From inside the main window: opens the 1-1 chat with this person. */
+    public static void showChat(long peerUserId) {
+        ((MainController) stage.getScene().getRoot().getUserData()).showChat(peerUserId);
+    }
+
     public static void openDialog(String view, String title) {
         show(load(view), title);
     }
 
     public static Parent buildConfirm(String title, String message, String note, String confirmText) {
+        return buildConfirm(title, message, note, confirmText, null);
+    }
+
+    /** {@code onConfirm} runs on the FX thread after the dialog closes; {@code null} = just close. */
+    public static Parent buildConfirm(String title, String message, String note, String confirmText,
+                                      Runnable onConfirm) {
         FXMLLoader loader = loader("ConfirmDialog");
         Parent root = load(loader);
         ConfirmController controller = loader.getController();
         controller.setup(title, message, note, confirmText);
+        controller.setOnConfirm(onConfirm);
         return root;
     }
 
     public static void openConfirm(String title, String message, String note, String confirmText) {
-        show(buildConfirm(title, message, note, confirmText), title);
+        openConfirm(title, message, note, confirmText, null);
+    }
+
+    public static void openConfirm(String title, String message, String note, String confirmText,
+                                   Runnable onConfirm) {
+        show(buildConfirm(title, message, note, confirmText, onConfirm), title);
     }
 
     public static void close(Node node) {
