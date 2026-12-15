@@ -51,13 +51,19 @@
                 <tooltip><Tooltip text="Thông tin nhóm"/></tooltip>
             </Button>
         </HBox>
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+        <Button fx:id="olderButton" text="Tải tin cũ hơn" visible="false" managed="false"
+                styleClass="ghost,sm" onAction="#onOlder"/>
+        <ScrollPane fx:id="historyScroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
             <VBox fx:id="messageBox" styleClass="messages"/>
         </ScrollPane>
-        <Label fx:id="status" styleClass="note,warn" wrapText="true"/>
-        <HBox styleClass="composer" disable="true">
-            <TextArea promptText="Nhắn tin tới nhóm…" prefRowCount="1" wrapText="true" HBox.hgrow="ALWAYS"/>
-            <Button text="Gửi" styleClass="primary" defaultButton="true" minWidth="-Infinity">
+        <HBox alignment="CENTER_LEFT" spacing="6">
+            <Label fx:id="status" styleClass="note,warn" wrapText="true"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Tải lại" onAction="#refresh" styleClass="ghost,sm"/>
+        </HBox>
+        <HBox fx:id="composer" styleClass="composer" disable="true">
+            <TextArea fx:id="composerField" promptText="Nhắn tin tới nhóm…" prefRowCount="1" wrapText="true" HBox.hgrow="ALWAYS"/>
+            <Button fx:id="sendButton" onAction="#onSend" disable="true" text="Gửi" styleClass="primary" defaultButton="true" minWidth="-Infinity">
                 <graphic><FontIcon iconLiteral="fth-send"/></graphic>
             </Button>
         </HBox>
