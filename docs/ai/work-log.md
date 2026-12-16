@@ -1317,6 +1317,19 @@ Trang
 [15/12/2026 15:44] | SESSION_END | admin-stats | Five implementation and test commits plus a separate documentation commit on feature/admin-stats. Kept the original plan commit. No push.
 ```
 
+### [16/12/2026]
+
+[16/12/2026 22:40] | SESSION_START | reset-ai-spam-server | Trang took over M7 (reset, LLM, spam) on 12/12; Gmail App Password and LLM key are in the local config.properties.
+[16/12/2026 22:45] | PLAN_CREATED | reset-ai-spam-server | Created docs/backend/ai/reset-ai-spam-server/plan.md from the M7 Làm/Không làm row in docs/tracking.md.
+[16/12/2026 22:45] | PLAN_APPROVED | reset-ai-spam-server | Trang asked to complete M7 within the tracking.md scope (no RATE_LIMITED, no mail retry, one LLM provider).
+[16/12/2026 22:50] | CODE_START | reset-ai-spam-server | Branch feature/reset-ai-spam from main 1c15b03.
+[16/12/2026 23:05] | CODE_DONE | reset-ai-spam-server | Added RESET_PASSWORD (mail first, then hash + must_change_password), LLM_REWRITE/LLM_SUGGEST via one OpenAI-compatible client, REPORT_SPAM with optional block in one transaction, and ResetAiSpamFlowTest with fake SMTP and LLM.
+[16/12/2026 23:11] | VERIFIED | reset-ai-spam-server | ResetAiSpamFlowTest 6/6 on PostgreSQL 17 database chat_m7_test.
+[16/12/2026 23:13] | VERIFIED | reset-ai-spam-server | mvnw clean verify with -Dchat.config: common 23, user 150, admin 51, server 48 tests, no failures, errors or skips.
+[16/12/2026 23:14] | VERIFIED | reset-ai-spam-server | Packaged server sent a real RESET_PASSWORD mail through Gmail SMTP to a +alias of the SMTP account; the row got must_change_password = true.
+[16/12/2026 23:14] | BLOCKED | reset-ai-spam-server | Real LLM_REWRITE/LLM_SUGGEST returned UNAVAILABLE: Google answers HTTP 403 'The Gemini API free tier is not available for this project' for every model on the configured key. Needs a new key; no code change.
+[16/12/2026 23:16] | DOC_CREATED | reset-ai-spam-server | docs/backend/ai/reset-ai-spam-server/reset-ai-spam-server.md; protocol.md coverage marks the four M7 commands done.
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -1349,6 +1362,7 @@ Trang
 | chat-1-1 (→ tách thành chat-1-1-server / chat-1-1-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | chat-history-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| reset-ai-spam-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
