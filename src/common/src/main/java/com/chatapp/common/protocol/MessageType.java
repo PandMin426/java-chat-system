@@ -6,6 +6,7 @@ public enum MessageType {
     LOGOUT,
     UPDATE_PROFILE,
     CHANGE_PASSWORD,
+    RESET_PASSWORD,
     FORCE_LOGOUT,
     GET_FRIENDS,
     SEARCH_USERS,
@@ -28,5 +29,8 @@ public enum MessageType {
     CLEAR_HISTORY,
     SEARCH_MESSAGES,
     LOAD_AROUND,
+    LLM_REWRITE,
+    LLM_SUGGEST,
+    REPORT_SPAM,
     MESSAGE_NEW
 }

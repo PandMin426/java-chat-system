@@ -13,6 +13,10 @@ public final class ChatDto {
         PRIVATE, GROUP
     }
 
+    public enum RewriteStyle {
+        SPELLING, POLITE, SHORTER
+    }
+
     public record Conversation(long conversationId, ConversationType conversationType, PublicUser peer,
                                Instant createdAt, Long lastMessageId, Instant lastMessageAt,
                                String privatePreviewText, long unreadCount, boolean peerIsFriend,
@@ -46,5 +50,11 @@ public final class ChatDto {
     }
 
     public record ReadState(long lastReadMessageId, long unreadCount) {
+    }
+
+    public record Rewrite(String text) {
+    }
+
+    public record Suggestions(List<String> suggestions) {
     }
 }
