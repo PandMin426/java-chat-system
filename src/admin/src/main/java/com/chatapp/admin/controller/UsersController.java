@@ -96,6 +96,8 @@ public class UsersController {
     /** Answers to an older request are dropped, so fast typing never shows stale rows. */
     private int request;
     private Long keepSelected;
+    /** A failed ADMIN_KICK after "Khóa", shown again once the reloaded page arrives. */
+    private String keepWarning;
 
     @FXML
     private void initialize() {
@@ -182,6 +184,10 @@ public class UsersController {
 
     private void showPage(Page<UserRow> result) {
         hideError();
+        if (keepWarning != null) {
+            showError(keepWarning);
+            keepWarning = null;
+        }
         Long selected = keepSelected != null ? keepSelected
                 : table.getSelectionModel().getSelectedItem() == null ? null
                 : table.getSelectionModel().getSelectedItem().userId();
@@ -329,7 +335,13 @@ public class UsersController {
             reason = answer.get();
         }
         boolean lock = !u.locked();
-        act(() -> new UserDao(AdminSession.db()).setLocked(AdminSession.admin(), u.userId(), lock, reason));
+        Async.run(() -> {
+            new UserDao(AdminSession.db()).setLocked(AdminSession.admin(), u.userId(), lock, reason);
+            return lock ? SpamController.kickAfterLock(u.userId(), u.username()) : null;
+        }, warning -> {
+            keepWarning = warning;
+            reload();
+        }, error -> showError(Async.message(error)));
     }
 
     /** UC-34: confirm by typing the username again; soft delete (D11). */
