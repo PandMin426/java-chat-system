@@ -22,7 +22,7 @@
 
 <!-- S04 Trò chuyện 1-1 (UC-13, UC-15..21) -->
 <HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.chatapp.user.controller.ChatController">
+      fx:controller="com.chatapp.user.controller.ChatController" onKeyPressed="#onKey">
 
     <!-- Conversation column -->
     <VBox styleClass="column">
@@ -60,7 +60,7 @@
                     <Label fx:id="peerStatusLabel" styleClass="small,muted"/>
                 </HBox>
             </VBox>
-            <ToggleButton styleClass="ghost,icon" selected="true">
+            <ToggleButton fx:id="findToggle" styleClass="ghost,icon" onAction="#onFindToggle">
                 <graphic><FontIcon iconLiteral="fth-search"/></graphic>
                 <tooltip><Tooltip text="Tìm trong cuộc trò chuyện (Ctrl+F)"/></tooltip>
             </ToggleButton>
@@ -71,7 +71,7 @@
             <MenuButton fx:id="chatMenu" styleClass="ghost,icon">
                 <graphic><FontIcon iconLiteral="fth-more-horizontal"/></graphic>
                 <items>
-                    <MenuItem text="Tìm trong cuộc trò chuyện"/>
+                    <MenuItem text="Tìm trong cuộc trò chuyện" onAction="#onFind"/>
                     <MenuItem text="Chọn tin nhắn để xóa" onAction="#onSelectMessages"/>
                     <MenuItem text="Xóa toàn bộ lịch sử…" onAction="#onClearHistory"/>
                     <SeparatorMenuItem/>
@@ -82,23 +82,24 @@
             </MenuButton>
         </HBox>
 
-        <!-- In-conversation search (UC-19) -->
-        <HBox fx:id="findBar" styleClass="find-bar">
+        <!-- In-conversation search (UC-19): Enter searches; up = older match, down = newer match -->
+        <HBox fx:id="findBar" styleClass="find-bar" visible="false" managed="false">
             <StackPane styleClass="search" alignment="CENTER_LEFT" maxWidth="360" HBox.hgrow="ALWAYS">
-                <TextField text="giao diện" styleClass="sm"/>
+                <TextField fx:id="findField" promptText="Tìm trong cuộc trò chuyện" styleClass="sm"
+                           onAction="#onFindSearch"/>
                 <FontIcon iconLiteral="fth-search" translateX="10" mouseTransparent="true"/>
             </StackPane>
-            <Label text="2/3 kết quả" styleClass="small,muted,mono"/>
-            <Button styleClass="ghost,sm,icon">
+            <Label fx:id="findCountLabel" styleClass="small,muted,mono"/>
+            <Button fx:id="findOlderButton" styleClass="ghost,sm,icon" disable="true" onAction="#onFindOlder">
                 <graphic><FontIcon iconLiteral="fth-chevron-up"/></graphic>
                 <tooltip><Tooltip text="Kết quả trước"/></tooltip>
             </Button>
-            <Button styleClass="ghost,sm,icon">
+            <Button fx:id="findNewerButton" styleClass="ghost,sm,icon" disable="true" onAction="#onFindNewer">
                 <graphic><FontIcon iconLiteral="fth-chevron-down"/></graphic>
                 <tooltip><Tooltip text="Kết quả sau"/></tooltip>
             </Button>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="Đóng" styleClass="ghost,sm"/>
+            <Button text="Đóng" styleClass="ghost,sm" onAction="#onCloseFind"/>
         </HBox>
 
         <!-- Select-and-delete mode (UC-18): each message gets a check box; hidden until chosen in the "⋯" menu -->
@@ -112,6 +113,14 @@
         <ScrollPane fx:id="messageScroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
             <VBox fx:id="messageBox" styleClass="messages"/>
         </ScrollPane>
+
+        <!-- Shown after jumping to a search result (LOAD_AROUND): newer messages are loaded only from here -->
+        <HBox fx:id="latestBar" styleClass="find-bar" alignment="CENTER" visible="false" managed="false">
+            <Label text="Đang xem tin nhắn cũ." styleClass="small,muted"/>
+            <Button text="Về tin mới nhất" styleClass="sm" onAction="#onLatest">
+                <graphic><FontIcon iconLiteral="fth-arrow-down"/></graphic>
+            </Button>
+        </HBox>
 
         <!-- Send errors and the 2000-character warning (UC-15 2a, 3a) -->
         <Label fx:id="composerError" styleClass="error-text" wrapText="true" visible="false" managed="false">

@@ -97,8 +97,9 @@ class NavigationTest {
         clickRail(0);
         assertShows("Trợ lý AI");
         click("Tìm tin nhắn trong mọi cuộc trò chuyện");
+        // "Mở cuộc trò chuyện" waits for a result (ChatScreenTest); the rail leads back.
         assertShows("Mở cuộc trò chuyện");
-        click("Mở cuộc trò chuyện");
+        clickRail(0);
         assertShows("Trợ lý AI");
         clickRail(4);
         assertShows("Đăng nhập ChatApp");

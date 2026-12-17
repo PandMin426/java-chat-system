@@ -94,6 +94,11 @@ public final class Navigator {
         ((MainController) stage.getScene().getRoot().getUserData()).showChat(peerUserId);
     }
 
+    /** From S08: opens the 1-1 chat with this person at this message. */
+    public static void showChatAt(long peerUserId, long messageId) {
+        ((MainController) stage.getScene().getRoot().getUserData()).showChatAt(peerUserId, messageId);
+    }
+
     public static void openDialog(String view, String title) {
         openDialog(load(view), title);
     }

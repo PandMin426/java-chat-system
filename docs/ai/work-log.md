@@ -1356,6 +1356,10 @@ Trang
 [17/12/2026 19:53] | COMMIT_REMINDER | reset-ai-spam-ui | Reminded Trang: separate commit feat(reset-ai-spam-ui): connect S03, the S04 AI panel and D02 to M7.
 [17/12/2026 19:53] | SESSION_END | reset-ai-spam-ui | T9 code, tests, real-server check and docs done; nothing committed or pushed; code/config.properties still names the retired Groq model.
 
+[17/12/2026 20:11] | DECISION | reset-ai-spam-ui | Trang asked PR #33 to merge after #32 (T8): merged origin/feature/chat-advanced-ui (1aef4c3) into feature/reset-ai-spam with a merge commit, no rebase.
+[17/12/2026 20:11] | FILE_MODIFIED | reset-ai-spam-ui | Resolved add/add conflicts: ChatApi (T8 records and methods first, then T9), MockChat imports, ChatController imports, class Javadoc and fields (T8 selection/find fields plus aiRequest/asking); ChatApi Javadoc now names S04, S08, D02.
+[17/12/2026 20:11] | VERIFIED | reset-ai-spam-ui | mvnw clean verify on chat_t9_test after the merge: common 23, user 168, admin 51, server 48 tests, no failures, errors or skips.
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
