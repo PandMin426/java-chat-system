@@ -1,5 +1,6 @@
 package com.chatapp.user.controller;
 
+import com.chatapp.common.protocol.dto.ChatDto.RewriteStyle;
 import com.chatapp.user.AppSession;
 import com.chatapp.user.Navigator;
 import com.chatapp.user.api.ChatApi;
@@ -19,9 +20,11 @@ import com.chatapp.user.sample.SampleData.Kind;
 import com.chatapp.user.sample.SampleData.Message;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Hyperlink;
@@ -32,6 +35,8 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -49,9 +54,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * S04 Trò chuyện 1-1 (UC-12, UC-13, UC-15, UC-16). Data comes from {@link ChatApi} and {@link FriendApi}; like S06,
- * the conversation list simply reloads after every change. Find in chat, deleting messages, clearing history,
- * the AI panel and the spam report are still the V1 sample (protocol round 2).
+ * S04 Trò chuyện 1-1 (UC-12..16, UC-21). Data comes from {@link ChatApi} and {@link FriendApi}; like S06,
+ * the conversation list simply reloads after every change. Find in chat, deleting messages and clearing history
+ * are still the V1 sample (T8).
  */
 public class ChatController {
 
@@ -80,6 +85,8 @@ public class ChatController {
     @FXML
     private MenuItem blockItem;
     @FXML
+    private MenuItem reportItem;
+    @FXML
     private HBox findBar;
     @FXML
     private HBox selectBar;
@@ -102,7 +109,35 @@ public class ChatController {
     @FXML
     private Button sendButton;
     @FXML
+    private ToggleButton aiToggle;
+    @FXML
+    private VBox aiPanel;
+    @FXML
+    private ToggleGroup aiModeGroup;
+    @FXML
+    private ToggleButton suggestTab;
+    @FXML
+    private VBox suggestPane;
+    @FXML
     private VBox suggestionBox;
+    @FXML
+    private Button suggestButton;
+    @FXML
+    private VBox rewritePane;
+    @FXML
+    private ToggleGroup styleGroup;
+    @FXML
+    private Button rewriteButton;
+    @FXML
+    private VBox rewriteResult;
+    @FXML
+    private Label originalLabel;
+    @FXML
+    private Label rewrittenLabel;
+    @FXML
+    private Button useRewriteButton;
+    @FXML
+    private Label aiStatus;
 
     private final ServerConnection connection = AppSession.connection();
     private final Consumer<Object> onMessage = p -> Platform.runLater(() -> receive(((MessageNew) p).message()));
@@ -121,6 +156,9 @@ public class ChatController {
     private long draftVersion;
     private boolean selecting;
     private int selectedCount;
+    /** Goes up on every AI request and every chat change, so only the answer to the latest request is shown. */
+    private long aiRequest;
+    private boolean asking;
 
     @FXML
     private void initialize() {
@@ -145,13 +183,7 @@ public class ChatController {
                 loadOlder();
             }
         });
-        for (String suggestion : SampleData.AI_SUGGESTIONS) {
-            Button card = new Button(suggestion);
-            card.getStyleClass().add("ai-card");
-            card.setWrapText(true);
-            card.setMaxWidth(Double.MAX_VALUE);
-            suggestionBox.getChildren().add(card);
-        }
+        setUpAiPanel();
         connection.onPush("MESSAGE_NEW", onMessage);
         connection.onPush("FRIEND_STATUS", onStatus);
         // Stop listening once the main window swaps this screen out, or every visit would add listeners.
@@ -298,6 +330,7 @@ public class ChatController {
         nextBefore = null;
         composerField.clear();
         showSelectBar(false);
+        resetAi();
         updateHeader();
         updateLock();
         render();
@@ -326,6 +359,8 @@ public class ChatController {
         peerStatusLabel.setText(friend == null ? "" : friend.online() ? "· Đang online" : "· Offline");
         unfriendItem.setDisable(friend == null);
         blockItem.setDisable(current.blockedByMe());
+        // UC-14: only someone who has written to me can be reported.
+        reportItem.setDisable(!current.canReportSpam());
     }
 
     /**
@@ -540,6 +575,7 @@ public class ChatController {
         String error = ChatRules.textError(composerField.getText());
         sendButton.setDisable(current == null || sending || error != null);
         showError(error == null || error.isEmpty() ? null : error);
+        updateAi();
     }
 
     @FXML
@@ -716,8 +752,160 @@ public class ChatController {
         ChatViews.confirmClearHistory(current.peer().fullName());
     }
 
+    /** D02 for the open chat; reporting with "Chặn luôn" changes the friend list and locks the composer. */
     @FXML
     private void onReportSpam() {
-        Navigator.openDialog("ReportSpamDialog", "Báo cáo spam");
+        FXMLLoader loader = Navigator.loader("ReportSpamDialog");
+        Parent root = Navigator.load(loader);
+        ReportSpamController dialog = loader.getController();
+        dialog.setup(current.conversationId(), current.peer().fullName(), blocked -> {
+            if (blocked) {
+                afterFriendChange(CompletableFuture.completedFuture(null));
+            }
+        });
+        Navigator.openDialog(root, "Báo cáo spam");
+    }
+
+    // ---- AI panel (UC-21) ----
+
+    private void setUpAiPanel() {
+        aiPanel.managedProperty().bind(aiPanel.visibleProperty());
+        aiToggle.selectedProperty().bindBidirectional(aiPanel.visibleProperty());
+        keepOneSelected(aiModeGroup);
+        keepOneSelected(styleGroup);
+        aiModeGroup.selectedToggleProperty().addListener((obs, old, mode) -> {
+            boolean suggest = mode == suggestTab;
+            suggestPane.setVisible(suggest);
+            suggestPane.setManaged(suggest);
+            rewritePane.setVisible(!suggest);
+            rewritePane.setManaged(!suggest);
+        });
+    }
+
+    /** A segmented control always has one choice: clicking the selected button again keeps it selected. */
+    private static void keepOneSelected(ToggleGroup group) {
+        group.selectedToggleProperty().addListener((obs, old, now) -> {
+            if (now == null && old != null) {
+                group.selectToggle(old);
+            }
+        });
+    }
+
+    @FXML
+    private void onOpenAi() {
+        aiPanel.setVisible(true);
+    }
+
+    @FXML
+    private void onCloseAi() {
+        aiPanel.setVisible(false);
+    }
+
+    /** A new chat starts with an empty panel; an answer still on its way for the old chat is dropped. */
+    private void resetAi() {
+        aiRequest++;
+        asking = false;
+        suggestionBox.getChildren().clear();
+        suggestButton.setText("Tạo gợi ý");
+        rewriteResult.setVisible(false);
+        rewriteResult.setManaged(false);
+        showAiStatus(null, false);
+        updateAi();
+    }
+
+    /** Buttons are locked while a request waits, with no open chat, or while I block the person. */
+    private void updateAi() {
+        boolean usable = current != null && !current.blockedByMe() && !asking;
+        suggestButton.setDisable(!usable);
+        suggestionBox.setDisable(!usable);
+        rewriteButton.setDisable(!usable || ChatRules.textError(composerField.getText()) != null);
+        useRewriteButton.setDisable(!usable);
+    }
+
+    @FXML
+    private void onSuggest() {
+        long id = current.conversationId();
+        long ticket = startAi();
+        ChatApi.suggest(id).whenComplete((suggestions, error) -> Platform.runLater(() -> {
+            if (!finishAi(ticket, error)) {
+                return;
+            }
+            suggestionBox.getChildren().setAll(suggestions.stream().map(this::suggestionCard).toList());
+            suggestButton.setText("Tạo gợi ý khác");
+        }));
+    }
+
+    /** UC-21 step 4: a click puts the text in the composer; it is not sent. */
+    private Button suggestionCard(String text) {
+        Button card = new Button(text);
+        card.getStyleClass().add("ai-card");
+        card.setWrapText(true);
+        card.setMaxWidth(Double.MAX_VALUE);
+        card.setOnAction(e -> putInComposer(text));
+        return card;
+    }
+
+    @FXML
+    private void onRewrite() {
+        long id = current.conversationId();
+        String draft = composerField.getText().strip();
+        RewriteStyle style = RewriteStyle.valueOf((String) styleGroup.getSelectedToggle().getUserData());
+        long ticket = startAi();
+        ChatApi.rewrite(id, draft, style).whenComplete((text, error) -> Platform.runLater(() -> {
+            if (!finishAi(ticket, error)) {
+                return;
+            }
+            originalLabel.setText(draft);
+            rewrittenLabel.setText(text);
+            rewriteResult.setVisible(true);
+            rewriteResult.setManaged(true);
+        }));
+    }
+
+    @FXML
+    private void onUseRewrite() {
+        putInComposer(rewrittenLabel.getText());
+    }
+
+    private void putInComposer(String text) {
+        composerField.setText(text);
+        composerField.requestFocus();
+        composerField.positionCaret(text.length());
+    }
+
+    private long startAi() {
+        asking = true;
+        showAiStatus("Đang hỏi trợ lý AI…", false);
+        updateAi();
+        return ++aiRequest;
+    }
+
+    /** {@code false} when the answer is stale or failed (the error is then shown); unlocks the panel either way. */
+    private boolean finishAi(long ticket, Throwable error) {
+        if (ticket != aiRequest) {
+            return false;
+        }
+        asking = false;
+        updateAi();
+        if (error != null) {
+            showAiStatus(aiErrorText(error), true);
+            return false;
+        }
+        showAiStatus(null, false);
+        return true;
+    }
+
+    /** The server words its own AI failures ("Trợ lý AI chưa phản hồi, thử lại sau."). */
+    private static String aiErrorText(Throwable error) {
+        ServerException e = ErrorText.server(error);
+        boolean own = e != null && ("UNAVAILABLE".equals(e.code()) || "VALIDATION".equals(e.code()));
+        return own ? e.getMessage() : ErrorText.of(error);
+    }
+
+    private void showAiStatus(String text, boolean error) {
+        aiStatus.setText(text);
+        aiStatus.getStyleClass().setAll("label", "small", error ? "error-text" : "muted");
+        aiStatus.setVisible(text != null);
+        aiStatus.setManaged(text != null);
     }
 }

@@ -1,5 +1,6 @@
 package com.chatapp.user.net;
 
+import com.chatapp.common.protocol.dto.ChatDto.RewriteStyle;
 import com.chatapp.user.api.ChatApi;
 import com.chatapp.user.api.ChatApi.ChatMessage;
 import com.chatapp.user.api.ChatApi.Conversation;
@@ -13,23 +14,32 @@ import com.chatapp.user.api.ChatApi.Opened;
 import com.chatapp.user.api.ChatApi.PageRequest;
 import com.chatapp.user.api.ChatApi.PublicUser;
 import com.chatapp.user.api.ChatApi.ReadState;
+import com.chatapp.user.api.ChatApi.ReportRequest;
+import com.chatapp.user.api.ChatApi.Rewrite;
+import com.chatapp.user.api.ChatApi.RewriteRequest;
 import com.chatapp.user.api.ChatApi.SendRequest;
 import com.chatapp.user.api.ChatApi.Sent;
+import com.chatapp.user.api.ChatApi.SuggestRequest;
+import com.chatapp.user.api.ChatApi.Suggestions;
 import com.chatapp.user.api.ChatRules;
+import com.chatapp.user.sample.SampleData;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Mock answers for the 1-1 chat commands, seen from {@code an_nguyen}. Conversations follow the V1 sample list;
  * people and blocks come from {@link MockFriends}, so blocking in S06 also blocks the chat (BR-06).
  * {@code MOCK_RECEIVE} exists only here: it plays the other person sending me a message, then pushes
- * {@code MESSAGE_NEW}, which the real server does when someone else sends. Changes live only while the app runs.
+ * {@code MESSAGE_NEW}, which the real server does when someone else sends. The AI commands answer canned texts
+ * instead of calling an LLM. Changes live only while the app runs.
  */
 public final class MockChat {
 
@@ -54,6 +64,8 @@ public final class MockChat {
 
     // Handlers all run on the mock's single thread, so plain collections are enough.
     private final Map<Long, Conv> conversations = new LinkedHashMap<>();
+    /** People I reported whose report is still PENDING (one per person, UC-14). */
+    private final Set<Long> reported = new HashSet<>();
     private final MockFriends people;
     private final PublicUser me;
     private long nextMessageId = 500;
@@ -190,6 +202,44 @@ public final class MockChat {
             mock.push("MESSAGE_NEW", new MessageNew(add(c, false, receive.text(), Instant.now())));
             return null;
         });
+        mock.handle("LLM_SUGGEST", payload -> {
+            conversation(((SuggestRequest) payload).conversationId());
+            return new Suggestions(SampleData.AI_SUGGESTIONS);
+        });
+        mock.handle("LLM_REWRITE", payload -> {
+            RewriteRequest request = (RewriteRequest) payload;
+            conversation(request.conversationId());
+            if (ChatRules.textError(request.draft()) != null) {
+                throw new ServerException("VALIDATION", "Bản nháp cần từ 1 đến 2000 ký tự hợp lệ và có nội dung.",
+                        "draft");
+            }
+            return new Rewrite(rewrite(request.draft().strip(), request.style()));
+        });
+        mock.handle("REPORT_SPAM", payload -> {
+            ReportRequest request = (ReportRequest) payload;
+            Conv c = conversation(request.conversationId());
+            if (c.messages.stream().noneMatch(m -> m.sender().userId() == c.peer)) {
+                throw new ServerException("VALIDATION", "Chỉ báo cáo được người đã nhắn tin cho bạn.",
+                        "conversationId");
+            }
+            if (!reported.add(c.peer)) {
+                throw new ServerException("CONFLICT", "Bạn đã báo cáo người này, báo cáo đang chờ xử lý.");
+            }
+            if (request.blockUser()) {
+                people.block(c.peer);
+            }
+            return null;
+        });
+    }
+
+    /** A visible stand-in for the LLM: each style changes the draft in its own simple way. */
+    private static String rewrite(String draft, RewriteStyle style) {
+        return switch (style) {
+            case SPELLING -> Character.toUpperCase(draft.charAt(0)) + draft.substring(1)
+                    + (draft.matches(".*[.!?]$") ? "" : ".");
+            case POLITE -> "Bạn ơi, " + draft + " Cảm ơn bạn nhiều!";
+            case SHORTER -> draft.split("(?<=[.!?])\\s+")[0];
+        };
     }
 
     private Conversation view(Conv c) {

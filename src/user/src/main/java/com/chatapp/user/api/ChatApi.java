@@ -1,5 +1,7 @@
 package com.chatapp.user.api;
 
+import com.chatapp.common.protocol.dto.ChatDto.RewriteStyle;
+import com.chatapp.common.protocol.dto.SpamDto.Reason;
 import com.chatapp.user.AppSession;
 
 import java.time.Instant;
@@ -9,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 1-1 chat commands for S04 (UC-15, UC-16). Screens call only this class.
+ * 1-1 chat commands for S04 and D02 (UC-14..16, UC-21). Screens call only this class.
  * The records copy the shape of Minh's {@code ChatDto} (PR #24) until it is merged into {@code common}; then only
  * this class and {@code MockChat} change.
  */
@@ -82,6 +84,22 @@ public final class ChatApi {
     public record MessageNew(ChatMessage message) {
     }
 
+    public record SuggestRequest(long conversationId) {
+    }
+
+    public record Suggestions(List<String> suggestions) {
+    }
+
+    public record RewriteRequest(long conversationId, String draft, RewriteStyle style) {
+    }
+
+    public record Rewrite(String text) {
+    }
+
+    /** {@code reasons} come from {@link Reason}; the server joins their labels with "; " (D37). */
+    public record ReportRequest(long conversationId, List<Reason> reasons, boolean blockUser) {
+    }
+
     private ChatApi() {
     }
 
@@ -132,5 +150,28 @@ public final class ChatApi {
 
     public static CompletableFuture<ReadState> markRead(long conversationId, long messageId) {
         return AppSession.connection().send("MARK_READ", new MarkRead(conversationId, messageId), ReadState.class);
+    }
+
+    /** UC-21: up to three replies from the last 10 messages; {@code UNAVAILABLE} when the AI service fails. */
+    public static CompletableFuture<List<String>> suggest(long conversationId) {
+        return AppSession.connection()
+                .send("LLM_SUGGEST", new SuggestRequest(conversationId), Suggestions.class)
+                .thenApply(Suggestions::suggestions);
+    }
+
+    /** UC-21: the draft rewritten in {@code style}; {@code UNAVAILABLE} when the AI service fails. */
+    public static CompletableFuture<String> rewrite(long conversationId, String draft, RewriteStyle style) {
+        return AppSession.connection()
+                .send("LLM_REWRITE", new RewriteRequest(conversationId, draft, style), Rewrite.class)
+                .thenApply(Rewrite::text);
+    }
+
+    /**
+     * UC-14: reports the other person of this 1-1 chat, blocking them too when asked. Errors: {@code VALIDATION}
+     * when they never wrote to me, {@code CONFLICT} when my earlier report on them is still pending.
+     */
+    public static CompletableFuture<Void> reportSpam(long conversationId, List<Reason> reasons, boolean blockUser) {
+        return AppSession.connection()
+                .send("REPORT_SPAM", new ReportRequest(conversationId, reasons, blockUser), Void.class);
     }
 }
