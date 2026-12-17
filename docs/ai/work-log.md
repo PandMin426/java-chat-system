@@ -1336,6 +1336,22 @@ Trang
 [17/12/2026 20:29] | DOC_CREATED | admin-spam | Created docs/frontend/ai/admin-spam/admin-spam.md (files, audit rows, ADMIN_KICK, 8 test rows, limits).
 [17/12/2026 20:29] | COMMIT_REMINDER | admin-spam | Reminded the user to commit separately as feat(admin-spam): handle spam reports on S14 and kick locked users, author JuliaTrang only, no co-author line.
 [17/12/2026 20:29] | SESSION_END | admin-spam | T11 ready for commit/PR; next per tracking: T19 (RESET_PASSWORD through KickClient) after #33.
+[17/12/2026 20:38] | SESSION_START | admin-reset-email | Started T19 (Excel admin 1.5: random password by email from S11c) on a new branch feature/admin-reset-email from feature/admin-spam (f1ae5c5, PR #34), worktree wt/admin-reset-email.
+[17/12/2026 20:38] | PLAN_CREATED | admin-reset-email | Created docs/frontend/ai/admin-reset-email/plan.md (KickClient.resetPassword, UserDao.logEmailReset, S11c email section); status AWAITING_APPROVAL.
+[17/12/2026 20:38] | QUESTION | admin-reset-email | Raised with the user: stacked on PR #34; RESET_PASSWORD sent without adminToken because M7's AuthHandler.checkFields rejects unknown fields; audit row written by AdminApp after ACK; which test account receives the real mail.
+[17/12/2026 20:50] | PLAN_APPROVED | admin-reset-email | User approved the plan: stacked on PR #34, RESET_PASSWORD without adminToken, audit after ACK; question 4: the real run uses the account with Trang's own email, Trang reads the mailed password from Gmail. Status IN_PROGRESS.
+[17/12/2026 20:50] | CODE_START | admin-reset-email | Step 1: KickClient.resetPassword, adminToken only on ADMIN_KICK, UserDao.logEmailReset.
+[17/12/2026 21:46] | FILE_MODIFIED | admin-reset-email | KickClient.resetPassword (RESET_PASSWORD with only email; adminToken now added by kick only); UserDao.logEmailReset (PASSWORD_RESET, detail 'Gửi qua email'); ResetPasswordController.onSendEmail + error mapping + disabled for locked users; ResetPasswordDialog.fxml email block; tests in KickClientTest, AdminDaoTest, AdminScreensTest.
+[17/12/2026 21:46] | VERIFIED | admin-reset-email | Criteria 1-5: KickClientTest 5/5, AdminDaoTest 14/14, AdminScreensTest 9/9 (3 new S11c cases), FxmlLoadTest 20/20, NavigationTest 4/4; ./mvnw -q -o -B clean verify exit 0, 282 tests (common 23, server 42, user 150, admin 67), 0 skipped.
+[17/12/2026 21:46] | BUG_FOUND | admin-reset-email | Real run against ChatServer from PR #33 (disposable DB chat_t19_test, port 9419, Gmail SMTP): SocketTimeoutException after the 5 s read limit; the server had already mailed the password and stored it, so no audit row was written.
+[17/12/2026 21:46] | PLAN_UPDATED | admin-reset-email | Iteration 1: read limit per command in KickClient (ADMIN_KICK 5 s, RESET_PASSWORD 30 s, server SMTP limit 10 s per step); email button shows 'Đang gửi email…' while waiting.
+[17/12/2026 21:46] | BUG_FIXED | admin-reset-email | Second real run: ACK in 4650 ms, password hash changed, must_change_password true, audit row PASSWORD_RESET 'Gửi qua email' SUCCESS; old password refused with UNAUTHENTICATED. Admin tests pass again.
+[17/12/2026 21:46] | DOC_CREATED | admin-reset-email | Created docs/frontend/ai/admin-reset-email/admin-reset-email.md (files, RESET_PASSWORD line, error lines, 6 test rows; row 6 waits for the mailed password).
+[17/12/2026 21:47] | VERIFIED | admin-reset-email | After iteration 1: ./mvnw -q -o -B clean verify exit 0, 282 tests (common 23, server 42, user 150, admin 67), 0 skipped. Criterion 6 waits only for the sign-in with the mailed password.
+[17/12/2026 21:48] | VERIFIED | admin-reset-email | Criterion 6 PASS: Trang read the second mail; LOGIN t19_mail_db25c8 with the mailed password returned ok with mustChangePassword true. All criteria 1-6 PASS.
+[17/12/2026 21:48] | CODE_DONE | admin-reset-email | T19 done; plan.md Status DONE, feature doc row 6 updated.
+[17/12/2026 21:48] | COMMIT_REMINDER | admin-reset-email | Reminded the user to commit separately as feat(admin-reset-email): send a random password by email from S11, author JuliaTrang only, no co-author line; PR base feature/admin-spam (#34), retarget to main after #34 merges.
+[17/12/2026 21:48] | SESSION_END | admin-reset-email | T19 ready for commit/PR. Test server stopped; disposable DB chat_t19_test kept.
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -1375,6 +1391,7 @@ Trang
 | admin-user-mgmt | ✅ | ✅ | ✅ | ✅ | ✅ |
 | admin-stats | ✅ | ✅ | ✅ | ✅ | ✅ |
 | admin-spam | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| admin-reset-email | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | email-reset-pw | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | llm-integration | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-encryption | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
