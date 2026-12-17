@@ -1337,6 +1337,9 @@ Trang
 [17/12/2026 22:09] | CODE_DONE | demo-data | M11 done within the tracking scope; group messages, keys, blocks and hidden messages are left to the app.
 [17/12/2026 22:09] | COMMIT_REMINDER | demo-data | feat(demo-data): seed full demo data and add create_db.sql, author JuliaTrang only, no co-author line.
 [17/12/2026 22:09] | SESSION_END | demo-data | M11 ready for commit/PR on feature/demo-data. Dev chatdb must be dropped and recreated to load it.
+[17/12/2026 22:25] | VERIFIED | demo-data | T15 found admin clean verify red on this branch: AdminDaoTest (audit count 6 vs 2), StatsDaoTest (duplicate conversation_members), StatsScreensTest (2026 activity chart) because TestDb loaded script/demo_data.sql, which M11 rewrote
+[17/12/2026 22:25] | DECISION | demo-data | TestDb loads its own copy of the four pre-M11 demo accounts (ACCOUNTS) instead of script/demo_data.sql, so video data changes no longer move test counts
+[17/12/2026 22:25] | VERIFIED | demo-data | ./mvnw -o -pl src/admin -am verify -Dchat.config=<PostgreSQL 17 local> exit 0: admin 51 tests, 0 failures/errors/skipped
 ```
 
 <!-- APPEND NEW ENTRIES -->
