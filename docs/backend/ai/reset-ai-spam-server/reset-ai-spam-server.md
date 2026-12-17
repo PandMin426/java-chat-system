@@ -4,7 +4,7 @@
 |---|---|
 | Feature name | `reset-ai-spam-server` |
 | Created | 16/12/2026 |
-| Last updated | 16/12/2026 |
+| Last updated | 17/12/2026 |
 | Owner(s) | Trang |
 | Related plan | [plan.md](./plan.md) |
 
@@ -101,7 +101,7 @@ java "-Dchat.config=$testConfig" -jar src/server/target/server-1.0.0-SNAPSHOT.ja
 | 6 | `reportWithBlockRemovesTheFriendshipAndPushesTheListChange` | Block row added, friendship removed, `FRIEND_LIST_CHANGED` to both, peer's next message → `BLOCKED` | PASS |
 | 7 | `mvnw clean verify` with `-Dchat.config` on `chat_m7_test` (16/12/2026 23:12) | common 23, user 150, admin 51, server 48 tests; no failures, errors or skips | PASS |
 | 8 | Packaged server + TCP: `REGISTER` an account whose email is the SMTP account's own `+alias`, then `RESET_PASSWORD` | SMTP accepted the mail and the row got `must_change_password = true` | PASS |
-| 9 | Packaged server + TCP: `LLM_REWRITE` (three styles) and `LLM_SUGGEST` with the configured Gemini key | Server answered `UNAVAILABLE` in under 1 s and logged `LLM returned HTTP 403`; Google replies "The Gemini API free tier is not available for this project" for every model on that key | NOT RUN - needs a key whose project has free-tier access (or a Groq key); no code change |
+| 9 | Packaged server + TCP: `LLM_REWRITE` (three styles) and `LLM_SUGGEST` | Gemini key (16/12): `UNAVAILABLE`, HTTP 403 free tier. Groq key with `llm.model=openai/gpt-oss-120b` (17/12, through T9's client API): three suggestions in 3.8 s, each rewrite ≈1 s (`llama-3.3-70b-versatile` answers HTTP 404 for this key) | PASS |
 
 ---
 
@@ -122,7 +122,7 @@ None - implemented as planned.
 
 ## 7. KNOWN ISSUES / LIMITATIONS
 
-- The configured Gemini key belongs to a Google project without free-tier access, so the real LLM check (row 9) is pending a new key.
+- Groq no longer offers `llama-3.3-70b-versatile` to the configured key (HTTP 404); use `llm.model=openai/gpt-oss-120b`.
 - No `RATE_LIMITED`, mail queue or retry (cut on 12/12/2026 in tracking.md).
 - A reset does not log out a session that is already open with the old password; that session ends normally on logout or password change.
 - UserApp screens (T9) and the AdminApp button (T19) are separate jobs.
