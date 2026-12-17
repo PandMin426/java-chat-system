@@ -275,7 +275,7 @@ Thầy chấm chỉ cần sửa `db.*` trong `config.properties` (và `smtp.*`, 
 ### 7. Dựng môi trường dev (mỗi người làm 1 lần)
 
 1. Cài PostgreSQL 17, tạo DB dev: `createdb -U postgres chatdb`
-2. Nạp schema và dữ liệu dev: `psql -U postgres -d chatdb -f script/schema.sql` rồi `-f script/demo_data.sql` (có từ 27/11). **Không** chạy `seed.sql` vào `chatdb`: file đó tự chặn nếu tên DB không phải `jcs_schema_test_*`.
+2. Nạp schema và dữ liệu dev: `psql -U postgres -d chatdb -f script/schema.sql` rồi `-f script/demo_data.sql` (có từ 27/11). Từ 17/12 (M11) `demo_data.sql` chỉ chạy trên DB trống: muốn nạp lại thì `dropdb -U postgres chatdb` rồi làm lại bước 1–2 (hoặc chỉ chạy `script/create_db.sql`). **Không** chạy `seed.sql` vào `chatdb`: file đó tự chặn nếu tên DB không phải `jcs_schema_test_*`.
 3. Copy `config.example.properties` → `config.properties` ở gốc repo, sửa `db.*`.
 4. Build 1 lần: `mvnw -q install -DskipTests`.
 5. Chạy server: Run configuration của `ServerApp` với **Working directory = gốc repo** (hoặc VM option `-Dchat.config=<đường dẫn>/config.properties`).

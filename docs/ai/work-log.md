@@ -1317,6 +1317,28 @@ Trang
 [15/12/2026 15:44] | SESSION_END | admin-stats | Five implementation and test commits plus a separate documentation commit on feature/admin-stats. Kept the original plan commit. No push.
 ```
 
+### [17/12/2026]
+
+```
+[17/12/2026 21:58] | SESSION_START | demo-data | Started M11 (moved from Minh 12/12) on a new branch feature/demo-data from main 1c15b03, worktree wt/demo-data.
+[17/12/2026 22:00] | PLAN_CREATED | demo-data | Created docs/database/ai/demo-data/plan.md (full demo_data.sql with explicit IDs, empty-DB guard, fixture checks; create_db.sql = schema.sql + demo_data.sql); status AWAITING_APPROVAL.
+[17/12/2026 22:00] | QUESTION | demo-data | Raised with the user: demo_data.sql refuses a non-empty users table instead of ON CONFLICT DO NOTHING; fixed dates instead of now()-relative ones.
+[17/12/2026 22:02] | PLAN_APPROVED | demo-data | User approved the plan: empty database only, fixed dates. Status IN_PROGRESS.
+[17/12/2026 22:02] | CODE_START | demo-data | Step 1: BCrypt hashes for 10 new accounts with jBCrypt 0.4 (cost 10, same as Passwords.hash).
+[17/12/2026 22:04] | FILE_MODIFIED | demo-data | script/demo_data.sql: 14 users (1 LOCKED, 1 soft-deleted, 1 INTERNAL) over 2025-2026, generated monthly logins, 15 friendships, 3 PENDING invitations, 10 PRIVATE + 2 GROUP conversations, 36 messages, read pointers, 6 spam reports, 10 audit rows, setval, DO check block.
+[17/12/2026 22:05] | VERIFIED | demo-data | Fresh chat_m11_test: schema.sql + demo_data.sql exit 0; second run refused by the guard. Registrations 6 in 2025 and 6 in 2026; distinct active users every month from 03/2025.
+[17/12/2026 22:05] | BUG_FOUND | demo-data | demo_hai, demo_tam and demo_an (25/03/2025) had messages on days without any login, which S17 would show as activity without a login.
+[17/12/2026 22:06] | BUG_FIXED | demo-data | Added one login 5 minutes before each sender's first message of a day and a check that no message precedes its sender's first login; setval moved into a DO block so psql prints nothing.
+[17/12/2026 22:06] | FILE_CREATED | demo-data | script/create_db.sql = header + schema.sql + demo_data.sql (919 lines).
+[17/12/2026 22:06] | VERIFIED | demo-data | create_db.sql alone on chat_m11_full gives the same counts as the split load in all 11 tables checked (users 14, login_history 235, messages 36, epochs 0); 14/14 documented passwords pass BCrypt.checkpw.
+[17/12/2026 22:08] | VERIFIED | demo-data | ChatServer built from main on chat_m11_full, port 9411, raw socket client: demo_an LOGIN ok, 4 chats (unread 3 from demo_dung, 2 from demo_tam, canReportSpam true), 4 friends, 2 incoming + 1 outgoing invitations, SEARCH_MESSAGES 'báo cáo' 4 hits; demo_hai LOCKED, demo_quan UNAUTHENTICATED. SQL spot-check: 2 groups with admins, friends of friends for all but demo_tam, reports 3/2/1.
+[17/12/2026 22:09] | DOC_CREATED | demo-data | Created docs/database/ai/demo-data/demo-data.md (load steps, accounts, Excel row to data map, limits, 6 checks).
+[17/12/2026 22:09] | FILE_MODIFIED | demo-data | docs/project_roadmap.md section 7 step 2: demo_data.sql runs only on an empty DB, how to reload. plan.md Status DONE, criteria 1-6 PASS.
+[17/12/2026 22:09] | CODE_DONE | demo-data | M11 done within the tracking scope; group messages, keys, blocks and hidden messages are left to the app.
+[17/12/2026 22:09] | COMMIT_REMINDER | demo-data | feat(demo-data): seed full demo data and add create_db.sql, author JuliaTrang only, no co-author line.
+[17/12/2026 22:09] | SESSION_END | demo-data | M11 ready for commit/PR on feature/demo-data. Dev chatdb must be dropped and recreated to load it.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -1355,6 +1377,7 @@ Trang
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | admin-user-mgmt | ✅ | ✅ | ✅ | ✅ | ✅ |
 | admin-stats | ✅ | ✅ | ✅ | ✅ | ✅ |
+| demo-data | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | email-reset-pw | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | llm-integration | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-encryption | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
