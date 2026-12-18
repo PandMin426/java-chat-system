@@ -10,13 +10,13 @@
 
 ## 1. DESCRIPTION
 
-S14 Báo cáo spam of AdminApp now reads `spam_reports` from PostgreSQL. The admin filters reports by date range and by the reported username, sorts them by time or by the reported username (in the database, across pages) and pages through them 50 at a time. "Bỏ qua" closes one report. "Khóa tài khoản" locks the reported account and closes every pending report about that user in one transaction, then asks ChatServer to end that user's session with `ADMIN_KICK`. "Khóa" on S11 sends the same `ADMIN_KICK`. If ChatServer does not acknowledge, the screen shows one warning line; nothing is retried or logged for the kick.
+S14 Báo cáo spam of AdminApp now reads `spam_reports` from PostgreSQL. The admin filters reports by date range and by the reported username or email, sorts them by time or by the reported username (in the database, across pages) and pages through them 50 at a time. "Bỏ qua" closes one report. "Khóa tài khoản" locks the reported account and closes every pending report about that user in one transaction, then asks ChatServer to end that user's session with `ADMIN_KICK`. "Khóa" on S11 sends the same `ADMIN_KICK`. If ChatServer does not acknowledge, the screen shows one warning line; nothing is retried or logged for the kick.
 
 ## 2. PURPOSE / USE CASE
 
 Sign in as an administrator and open **Báo cáo spam** (UC-41, UC-35, D38).
 
-- **Lọc (4.2).** Pick **Từ** and **Đến** (Vietnam-local days, default: first day of this month → today) and type part of the reported username. The count label shows "n báo cáo"; the pager shows "Hiển thị a–b / n".
+- **Lọc (4.2).** Pick **Từ** and **Đến** (Vietnam-local days, default: first day of this month → today) and type part of the reported username or email (the email is shown after the full name). The count label shows "n báo cáo"; the pager shows "Hiển thị a–b / n".
 - **Sắp xếp (4.1).** Click **Thời gian** (default newest first) or **Người bị báo cáo** (username A→Z / Z→A, then newest first).
 - **Bỏ qua.** The report becomes "Đã bỏ qua". Other reports about the same user stay pending.
 - **Khóa tài khoản (4.3).** Confirm, with an optional reason. Every pending report about that user becomes "Đã xử lý · đã khóa". If ChatServer is not running or answers with an error, the line "Đã khóa <username> nhưng chưa ngắt được phiên đang mở (<lý do>). Người này bị chặn ở lệnh kế tiếp hoặc lần đăng nhập sau." appears above the table.
@@ -27,7 +27,7 @@ Sign in as an administrator and open **Báo cáo spam** (UC-41, UC-35, D38).
 | Action | File path | Role |
 |---|---|---|
 | CREATED | `src/admin/src/main/java/com/chatapp/admin/model/SpamRow.java` | One S14 row: report id, time, reporter, reported user, reason, status. |
-| CREATED | `src/admin/src/main/java/com/chatapp/admin/dao/SpamDao.java` | `page` (Q07 date window, reported-username filter, four sorts, count + `LIMIT/OFFSET`) and `dismiss` (PENDING → DISMISSED + `SPAM_DISMISSED`, refused when already handled). |
+| CREATED | `src/admin/src/main/java/com/chatapp/admin/dao/SpamDao.java` | `page` (Q07 date window, reported username-or-email filter, four sorts, count + `LIMIT/OFFSET`) and `dismiss` (PENDING → DISMISSED + `SPAM_DISMISSED`, refused when already handled). |
 | MODIFIED | `src/admin/src/main/java/com/chatapp/admin/dao/AuditDao.java` | Overload of `append` with `targetReportId`; the old signature calls it with null. |
 | MODIFIED | `src/admin/src/main/java/com/chatapp/admin/dao/UserDao.java` | `setLocked`: the resolve `UPDATE` returns the report ids and writes one `SPAM_RESOLVED` per report after `USER_LOCKED`; comment points to `KickClient`. |
 | CREATED | `src/admin/src/main/java/com/chatapp/admin/net/KickClient.java` | `kick(userId)`: new `java.net.Socket` per call (3 s connect, 5 s read), one `Request` JSON line with `userId` + `adminToken`, one response line; `ok: false` → `IOException` with the error code. `fromConfig` reads `chat.host`, `chat.port`, `admin.token`. |
@@ -77,7 +77,7 @@ No schema change. Rows written through existing tables:
 
 | # | Test steps | Expected result | Result |
 |---|---|---|---|
-| 1 | `SpamDaoTest.pageFiltersByVietnamDatesAndReportedUsername`, `sortsByTimeAndByUsernameInTheDatabase`, `pagesFiftyAtATime` | Reports at 00:00 on 01/09 and 23:59 on 30/09 are in, 23:59 on 31/08 and 00:00 on 01/10 are out; " MINH " finds 2; the reporter name is not searched; 4 sort orders; 52 rows → pages of 50 + 2, "Hiển thị 51–52 / 52" | PASS |
+| 1 | `SpamDaoTest.pageFiltersByVietnamDatesAndReportedUsernameOrEmail`, `sortsByTimeAndByUsernameInTheDatabase`, `pagesFiftyAtATime` | Reports at 00:00 on 01/09 and 23:59 on 30/09 are in, 23:59 on 31/08 and 00:00 on 01/10 are out; " MINH " finds 2; "TRANLAN.WORK" (email only) finds sp_lan; the reporter name is not searched; 4 sort orders; 52 rows → pages of 50 + 2, "Hiển thị 51–52 / 52" | PASS |
 | 2 | `SpamDaoTest.dismissClosesOnlyThatReportOnce` | Only that report is DISMISSED, `SPAM_DISMISSED` row with `target_report_id`, second dismiss refused with "Báo cáo đã được xử lý. Tải lại danh sách." | PASS |
 | 3 | `SpamDaoTest.lockResolvesEveryPendingReportAboutThatUserInOneTransaction` + `AdminDaoTest` (13) | User LOCKED; its 2 PENDING reports RESOLVED, its DISMISSED one unchanged, another user's report still PENDING; 1 `USER_LOCKED` + 2 `SPAM_RESOLVED` | PASS |
 | 4 | `KickClientTest` (3) | Request line has `type`, `userId`, `adminToken`; ACK returns; `FORBIDDEN` answer throws "FORBIDDEN"; closed port throws | PASS |

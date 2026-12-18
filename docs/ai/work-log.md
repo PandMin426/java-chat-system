@@ -1656,6 +1656,11 @@ Trang
 [18/12/2026 18:17] | FILE_MODIFIED | m12-database-design | Updated docs/database/reports/m12-database-design.md, docs/ai/m12-database-design/m12-database-design.md and docs/tracking.md with the printed cursor names, admin removal and M12 completion.
 [18/12/2026 18:17] | VERIFIED | m12-database-design | Confirmed all 15 report rows against CREATE TABLE, counted 33 FK references, checked the image path and compared src, script and pom.xml with the tested #36 tree.
 [18/12/2026 18:17] | SESSION_END | m12-database-design | M12 ready for the final merge. Only report and tracking content changed relative to main.
+[18/12/2026 19:40] | SESSION_START | admin-spam | Excel admin 4.2 asks to filter spam reports by time/username/email; S14 matched only the username (found while writing the T17 video script). New branch feature/admin-spam-email from main b6ba664, worktree wt/admin-spam-email.
+[18/12/2026 19:42] | PLAN_UPDATED | admin-spam | Iteration 1 in docs/frontend/ai/admin-spam/plan.md: the S14 search box matches the reported username or email, email shown after the full name.
+[18/12/2026 19:55] | FILE_MODIFIED | admin-spam | SpamDao.page (username OR email, selects t.email), SpamRow.reportedEmail, SpamController reported cell, SpamView prompt text; SpamDaoTest + AdminScreensTest search by an email that does not contain the username.
+[18/12/2026 20:05] | VERIFIED | admin-spam | ./mvnw -o clean verify -Dchat.config=<local PostgreSQL> exit 0: 333 tests (common 24, user 185, admin 67, server 57), 0 failures/errors/skipped.
+[18/12/2026 20:05] | SESSION_END | admin-spam | Ready for PR: fix(admin-spam): filter S14 spam reports by reported email, author JuliaTrang only.
 ```
 
 <!-- APPEND NEW ENTRIES -->

@@ -39,7 +39,7 @@ public final class SpamDao {
         this.db = db;
     }
 
-    /** Reports between two dates (both included); {@code query} matches the reported username. */
+    /** Reports between two dates (both included); {@code query} matches the reported username or email (Excel 4.2). */
     public Page<SpamRow> page(LocalDate from, LocalDate to, String query, Sort sort, int page) throws SQLException {
         StringBuilder where = new StringBuilder("""
                 WHERE r.reported_at >= (?::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
@@ -47,7 +47,8 @@ public final class SpamDao {
                 """);
         List<Object> args = new ArrayList<>(List.of(from, to));
         if (query != null && !query.isBlank()) {
-            where.append(" AND strpos(lower(t.username), lower(?)) > 0");
+            where.append(" AND (strpos(lower(t.username), lower(?)) > 0 OR strpos(lower(t.email), lower(?)) > 0)");
+            args.add(query.strip());
             args.add(query.strip());
         }
         return db.read(c -> {
@@ -57,7 +58,7 @@ public final class SpamDao {
             pageArgs.add((page - 1) * Page.SIZE);
             List<SpamRow> rows = Db.query(c, """
                     SELECT r.report_id, r.reported_at, s.username AS reporter, r.reported_user_id,
-                           t.username, t.full_name, r.reason, r.status
+                           t.username, t.full_name, t.email, r.reason, r.status
                     """ + FROM + where + " ORDER BY " + sort.orderBy + " LIMIT ? OFFSET ?",
                     SpamDao::report, pageArgs.toArray());
             return new Page<>(rows, page, Page.SIZE, total);
@@ -85,6 +86,6 @@ public final class SpamDao {
     private static SpamRow report(ResultSet row) throws SQLException {
         return new SpamRow(row.getLong("report_id"), Db.localDateTime(row, "reported_at"), row.getString("reporter"),
                 row.getLong("reported_user_id"), row.getString("username"), row.getString("full_name"),
-                row.getString("reason"), row.getString("status"));
+                row.getString("email"), row.getString("reason"), row.getString("status"));
     }
 }
