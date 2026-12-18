@@ -69,36 +69,37 @@ public class ChatService {
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public FriendDto.Page<ChatDto.Conversation> list(long actor, Long conversation, ConversationType type,
+    public FriendDto.Page<ChatDto.Conversation> list(ClientSession session, long actor, Long conversation, ConversationType type,
                                                    long page, int size) {
-        if (type == ConversationType.GROUP) {
-            if (conversation != null) {
+        String filter = type == null ? null : type.name();
+        Long device = session.deviceId();
+        if (conversation != null) {
+            var rows = chat.conversations(actor, device, conversation, filter, 1, 0, sessions.onlineUserIds());
+            if (rows.isEmpty()) {
                 throw notFound();
             }
-            return new FriendDto.Page<>(List.of(), page, size, 0);
+            return new FriendDto.Page<>(rows, 1, size, 1);
         }
-        if (conversation != null) {
-            return new FriendDto.Page<>(List.of(summary(actor, conversation)), 1, size, 1);
-        }
-
-        long total = chat.countConversations(actor);
+        long total = chat.countConversations(actor, device, filter);
         if (total == 0 || page - 1 > (total - 1) / size) {
             return new FriendDto.Page<>(List.of(), page, size, total);
         }
-        return new FriendDto.Page<>(chat.conversations(actor, null, size, (page - 1) * size,
+        return new FriendDto.Page<>(chat.conversations(actor, device, null, filter, size, (page - 1) * size,
                 sessions.onlineUserIds()), page, size, total);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public ChatDto.History history(long actor, long conversation, Long before, Long after, int limit) {
-        requireConversation(actor, conversation);
+    public ChatDto.History history(ClientSession session, long actor, long conversation,
+                                   Long before, Long after, int limit) {
+        Long device = session.deviceId();
+        list(session, actor, conversation, null, 1, 1);
         Long cursor = before == null ? after : before;
-        if (cursor != null && !chat.isVisible(actor, conversation, cursor)) {
+        if (cursor != null && !chat.isVisible(actor, device, conversation, cursor)) {
             throw notFound();
         }
 
-        List<ChatDto.Message> items = chat.history(actor, conversation, before, after, limit);
-        long unread = chat.unreadCount(actor, conversation);
+        List<ChatDto.Message> items = chat.history(actor, device, conversation, before, after, limit);
+        long unread = chat.unreadCount(actor, device, conversation);
         if (items.isEmpty()) {
             return new ChatDto.History(items, null, null, unread);
         }
@@ -107,8 +108,8 @@ public class ChatService {
         long oldest = Math.min(first, last);
         long newest = Math.max(first, last);
         return new ChatDto.History(items,
-                chat.hasMessagesBeyond(actor, conversation, oldest, false) ? oldest : null,
-                chat.hasMessagesBeyond(actor, conversation, newest, true) ? newest : null,
+                chat.hasMessagesBeyond(actor, device, conversation, oldest, false) ? oldest : null,
+                chat.hasMessagesBeyond(actor, device, conversation, newest, true) ? newest : null,
                 unread);
     }
 
@@ -116,7 +117,7 @@ public class ChatService {
     public ChatDto.ReadState markRead(long actor, long conversation, long message) {
         requireConversation(actor, conversation);
         long marker = chat.markRead(actor, conversation, message).orElseThrow(ChatService::notFound);
-        return new ChatDto.ReadState(marker, chat.unreadCount(actor, conversation));
+        return new ChatDto.ReadState(marker, chat.unreadCount(actor, null, conversation));
     }
 
     @Transactional
@@ -166,11 +167,11 @@ public class ChatService {
         int newerLimit = limit - 1 - olderLimit;
         List<ChatDto.Message> items = new ArrayList<>(limit);
         if (olderLimit > 0) {
-            items.addAll(chat.history(actor, conversation, anchorId, null, olderLimit).reversed());
+            items.addAll(chat.history(actor, null, conversation, anchorId, null, olderLimit).reversed());
         }
         items.add(anchor);
         if (newerLimit > 0) {
-            items.addAll(chat.history(actor, conversation, null, anchorId, newerLimit));
+            items.addAll(chat.history(actor, null, conversation, null, anchorId, newerLimit));
         }
         return new ChatDto.Around(anchorId, items);
     }
@@ -185,11 +186,11 @@ public class ChatService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<ChatDto.Message> recent(long actor, long conversation, int limit) {
         requireConversation(actor, conversation);
-        return chat.history(actor, conversation, null, null, limit).reversed();
+        return chat.history(actor, null, conversation, null, null, limit).reversed();
     }
 
     private ChatDto.Conversation summary(long actor, long conversation) {
-        return chat.conversations(actor, conversation, 1, 0, sessions.onlineUserIds())
+        return chat.conversations(actor, null, conversation, "PRIVATE", 1, 0, sessions.onlineUserIds())
                 .stream().findFirst().orElseThrow(ChatService::notFound);
     }
 
@@ -236,7 +237,7 @@ public class ChatService {
     public static final class Rejected extends RuntimeException {
         private final ErrorInfo error;
 
-        private Rejected(ErrorCode code, String message, String field) {
+        Rejected(ErrorCode code, String message, String field) {
             super(message);
             this.error = new ErrorInfo(code, message, field);
         }

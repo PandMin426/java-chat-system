@@ -155,7 +155,8 @@ public class FriendsController {
         Button chat = button("Nhắn tin", "sm");
         chat.setOnAction(e -> Navigator.showChat(f.userId()));
         Button group = button("Tạo nhóm", "sm");
-        group.setOnAction(e -> Navigator.openDialog("CreateGroupDialog", "Tạo nhóm chat"));
+        group.setOnAction(e -> Navigator.createGroup(
+                new FriendApi.PublicUser(f.userId(), f.username(), f.fullName())));
         MenuItem unfriend = new MenuItem("Hủy kết bạn");
         unfriend.setOnAction(e -> ChatViews.confirmUnfriend(f.fullName(), () -> run(FriendApi.unfriend(f.userId()))));
         // No "Báo cáo spam" here: only someone who sent you messages can be reported, from that chat (D37).

@@ -8,7 +8,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.RadioButton;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TabPane;
 import javafx.stage.Stage;
@@ -129,21 +129,19 @@ class NavigationTest {
         click("Hủy");
     }
 
+    /** D01 requires a valid name and at least one invitee. */
     @Test
-    void groupAdminMenuOpensConfirm() throws Exception {
-        enterMain();
-        openGroup();
-        click("Thêm thành viên");
-        assertDialog("Thêm thành viên");
-        menu("Xóa khỏi nhóm…");
-        assertDialog("Xóa khỏi nhóm?");
-    }
-
-    /** D31: at least 3 people including the creator; the sample has exactly 2 others picked. */
-    @Test
-    void createGroupNeedsThreeMembers() throws Exception {
+    void createGroupNeedsOneInvitee() throws Exception {
         enterMain();
         click("Nhóm mới");
+        assertTrue(dialogButton("Tạo nhóm").isDisabled());
+        assertTrue(FxTestSupport.waitFor(() -> dialogRoot().lookup(".suggestion") != null));
+        FxTestSupport.onFx(() -> {
+            ((TextField) dialogRoot().lookup("#nameField")).setText("Nhóm Java");
+            assertTrue(dialogRoot().lookup("#createButton").isDisabled());
+            pickFirst();
+            return null;
+        });
         assertFalse(dialogButton("Tạo nhóm").isDisabled());
         FxTestSupport.onFx(() -> {
             ((ButtonBase) dialogRoot().lookup(".chip .button")).fire();
@@ -152,19 +150,9 @@ class NavigationTest {
         assertTrue(dialogButton("Tạo nhóm").isDisabled());
     }
 
-    /** D33: the only admin leaving must pick a new admin first. */
-    @Test
-    void lastAdminLeavingPicksNewAdmin() throws Exception {
-        enterMain();
-        openGroup();
-        click("Rời nhóm");
-        assertTrue(dialogButton("Chuyển quyền và rời nhóm").isDisabled());
-        FxTestSupport.onFx(() -> {
-            ((RadioButton) dialogRoot().lookup(".radio-button")).setSelected(true);
-            return null;
-        });
-        assertFalse(dialogButton("Chuyển quyền và rời nhóm").isDisabled());
-        assertDialog("Chuyển quyền admin");
+    private static void pickFirst() {
+        var box = (Parent) dialogRoot().lookup("#suggestionBox");
+        box.getChildrenUnmodifiable().getFirst().getOnMouseClicked().handle(null);
     }
 
     /** D37: a report needs at least one reason and is only offered from a chat, not from the friend list. */
@@ -197,13 +185,6 @@ class NavigationTest {
 
     private Parent root() {
         return stage.getScene().getRoot();
-    }
-
-    private void openGroup() throws Exception {
-        FxTestSupport.onFx(() -> {
-            Navigator.showMain("GroupChatView");
-            return null;
-        });
     }
 
     /** Root of the last opened window (a dialog). */

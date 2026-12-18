@@ -28,6 +28,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -179,6 +180,7 @@ public class ChatController {
     private boolean awayFromLatest;
     /** The message with the focus border: the search result being looked at. */
     private Long focused;
+    private boolean detached;
     private boolean selecting;
     private final Set<Long> selected = new LinkedHashSet<>();
     private boolean finding;
@@ -225,13 +227,18 @@ public class ChatController {
         // Stop listening once the main window swaps this screen out, or every visit would add listeners.
         composerField.sceneProperty().addListener((obs, old, scene) -> {
             if (old != null && scene == null) {
+                detached = true;
                 connection.offPush("MESSAGE_NEW", onMessage);
                 connection.offPush("FRIEND_STATUS", onStatus);
             }
         });
         show(null);
         loadFriends();
+        long ticket = AppSession.ticket();
         ChatApi.conversations().whenComplete((items, error) -> Platform.runLater(() -> {
+            if (detached || !AppSession.isCurrent(ticket)) {
+                return;
+            }
             if (error != null) {
                 showError(ErrorText.of(error));
                 return;
@@ -240,7 +247,8 @@ public class ChatController {
             if (requestedPeer != null) {
                 open(requestedPeer, requestedMessage);
             } else {
-                conversationList.getItems().stream().findFirst().ifPresent(c -> open(c.peer().userId()));
+                conversationList.getItems().stream().filter(c -> c.closedAt() == null)
+                        .findFirst().ifPresent(this::openConversation);
             }
         }));
     }
@@ -268,9 +276,8 @@ public class ChatController {
         }));
     }
 
-    /** GROUP rows belong to the group feature (M8); this 1-1 list shows PRIVATE ones only. */
     private void setConversations(List<Conversation> items) {
-        conversationList.getItems().setAll(items.stream().filter(c -> !c.group()).toList());
+        conversationList.getItems().setAll(items);
         selectCurrent();
     }
 
@@ -291,12 +298,23 @@ public class ChatController {
             return;
         }
         if (!isOpen(c.conversationId())) {
+            openConversation(c);
+        }
+    }
+
+    private void openConversation(Conversation c) {
+        if (c.group()) {
+            Navigator.showGroup(c.conversationId());
+        } else {
             open(c.peer().userId());
         }
     }
 
     /** The V1 row look: dots only for friends (BR-07 allows strangers), "Người lạ" / "Đã chặn" tags. */
     private SampleData.Conversation row(Conversation c) {
+        if (c.group()) {
+            return ChatViews.groupRow(c);
+        }
         Instant at = c.lastMessageAt() != null ? c.lastMessageAt() : c.createdAt();
         String time = ChatRules.listTime(ChatRules.local(at), LocalDate.now());
         int unread = (int) c.unreadCount();
@@ -337,7 +355,16 @@ public class ChatController {
             StackPane avatar = ChatViews.avatar(ChatViews.initials(f.fullName()), true);
             Tooltip.install(avatar, new Tooltip(f.fullName()));
             avatar.setCursor(Cursor.HAND);
-            avatar.setOnMouseClicked(e -> open(f.userId()));
+            avatar.setOnMouseClicked(e -> {
+                if (!e.isPopupTrigger() && e.getButton() != javafx.scene.input.MouseButton.SECONDARY) {
+                    open(f.userId());
+                }
+            });
+            MenuItem create = new MenuItem("Tạo nhóm");
+            create.setOnAction(e -> Navigator.createGroup(
+                    new FriendApi.PublicUser(f.userId(), f.username(), f.fullName())));
+            ContextMenu actions = new ContextMenu(create);
+            avatar.setOnContextMenuRequested(e -> actions.show(avatar, e.getScreenX(), e.getScreenY()));
             onlineStrip.getChildren().add(index++, avatar);
         }
         updateHeader();
@@ -882,7 +909,7 @@ public class ChatController {
 
     @FXML
     private void onNewGroup() {
-        Navigator.openDialog("CreateGroupDialog", "Tạo nhóm chat");
+        Navigator.createGroup(null);
     }
 
     @FXML

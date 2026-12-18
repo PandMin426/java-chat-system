@@ -26,7 +26,9 @@ public final class ClientSession implements AutoCloseable {
     private Runnable disconnectAction;
     private boolean loginReplyPending;
     private boolean dispatchInFlight;
-    private boolean replacementPending;
+    private String pendingLogoutReason;
+    private volatile Long deviceId;
+
     private BooleanSupplier currentSession;
     private Runnable afterResponse;
     private boolean closeAfterResponse;
@@ -111,9 +113,17 @@ public final class ClientSession implements AutoCloseable {
         if (MessageType.LOGIN.name().equals(request.type())) {
             finishLoginReply();
         }
-        if (replacementPending) {
-            forceReplacement();
+        if (pendingLogoutReason != null) {
+            forceLogout(pendingLogoutReason);
         }
+    }
+
+    public Long deviceId() {
+        return deviceId;
+    }
+
+    public void bindDevice(long deviceId) {
+        this.deviceId = deviceId;
     }
 
     public Long userId() {
@@ -153,16 +163,20 @@ public final class ClientSession implements AutoCloseable {
         closeAfterResponse = true;
     }
 
-    synchronized void forceReplacement() {
+    void forceReplacement() {
+        forceLogout("REPLACED");
+    }
+
+    synchronized void forceLogout(String reason) {
         if (dispatchInFlight) {
             // Reply to the accepted request before notifying the replaced socket.
-            replacementPending = true;
+            pendingLogoutReason = reason;
             return;
         }
         try {
-            writeFrame(new Push(MessageType.FORCE_LOGOUT.name(), Map.of("reason", "REPLACED")));
+            writeFrame(new Push(MessageType.FORCE_LOGOUT.name(), Map.of("reason", reason)));
         } catch (IOException ignored) {
-            // Ownership has already moved to the replacement session.
+            // The session has already been revoked.
         } finally {
             close();
         }

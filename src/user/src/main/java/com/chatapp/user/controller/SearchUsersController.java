@@ -82,7 +82,8 @@ public class SearchUsersController {
             Button chat = button("Nhắn tin", "sm");
             chat.setOnAction(e -> Navigator.showChat(u.userId()));
             Button group = button("Tạo nhóm", "sm");
-            group.setOnAction(e -> Navigator.openDialog("CreateGroupDialog", "Tạo nhóm chat"));
+            group.setOnAction(e -> Navigator.createGroup(
+                new FriendApi.PublicUser(u.userId(), u.username(), u.fullName())));
             row.getChildren().addAll(chat, group);
         }
         row.getStyleClass().add("person-row");

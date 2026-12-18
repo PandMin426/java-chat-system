@@ -38,6 +38,13 @@ public class SessionRegistry {
         return Set.copyOf(active.keySet());
     }
 
+    public void revoke(long userId, ClientSession expected, String reason) {
+        if (expected != null && active.remove(userId, expected)) {
+            expected.forceLogout(reason);
+            events.publishEvent(new PresenceChanged(userId, false));
+        }
+    }
+
     public boolean logout(ClientSession session) {
         Long userId = session.userId();
         if (userId == null || !active.remove(userId, session)) {

@@ -10,11 +10,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-/**
- * 1-1 chat commands for S04, S08 and D02 (UC-14..UC-21). Screens call only this class.
- * The records copy the shape of Minh's {@code ChatDto} (PR #24) until it is merged into {@code common}; then only
- * this class and {@code MockChat} change.
- */
+/** S04/S05 conversation and history reads, plus PRIVATE chat actions for S04, S08 and D02. */
 public final class ChatApi {
 
     public static final String PRIVATE = "PRIVATE";
@@ -27,13 +23,16 @@ public final class ChatApi {
     public record PublicUser(long userId, String username, String fullName) {
     }
 
-    /**
-     * One PRIVATE row of the conversation list. {@code peerOnline} is {@code null} unless the peer is a friend.
-     * GROUP rows come with the group feature (M8); the server sends none yet.
-     */
     public record Conversation(long conversationId, String conversationType, PublicUser peer, Instant createdAt,
                                Long lastMessageId, Instant lastMessageAt, String privatePreviewText, long unreadCount,
-                               boolean peerIsFriend, Boolean peerOnline, boolean blockedByMe, boolean canReportSpam) {
+                               boolean peerIsFriend, Boolean peerOnline, boolean blockedByMe, boolean canReportSpam,
+                               String groupName, Instant closedAt, String myGroupRole, Integer memberCount,
+                               String epochStatus, Boolean canSend) {
+        public Conversation(long id, String type, PublicUser peer, Instant createdAt, Long lastId, Instant lastAt,
+                            String preview, long unread, boolean friend, Boolean online, boolean blocked, boolean report) {
+            this(id, type, peer, createdAt, lastId, lastAt, preview, unread, friend, online, blocked, report,
+                    null, null, null, null, null, null);
+        }
 
         public boolean group() {
             return GROUP.equals(conversationType);
@@ -41,7 +40,11 @@ public final class ChatApi {
     }
 
     public record ChatMessage(long messageId, long conversationId, String conversationType, PublicUser sender,
-                              Instant sentAt, String text) {
+                              Instant sentAt, String text, byte[] ciphertext, Integer payloadVersion, Long epochId,
+                              Long senderDeviceId, Long senderPeriodId) {
+        public ChatMessage(long id, long conversation, String type, PublicUser sender, Instant time, String text) {
+            this(id, conversation, type, sender, time, text, null, null, null, null, null);
+        }
     }
 
     public record PageRequest(long page, int pageSize) {
