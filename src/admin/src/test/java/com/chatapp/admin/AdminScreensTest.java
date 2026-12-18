@@ -149,7 +149,7 @@ class AdminScreensTest {
         test.execute("""
                 INSERT INTO users (username, email, password_hash, full_name, registration_source)
                 VALUES ('s14_bad', 's14_bad@example.test', 'x', 'Người Gửi Rác', 'SELF_REGISTERED'),
-                       ('s14_ok', 's14_ok@example.test', 'x', 'Người Bị Báo Nhầm', 'SELF_REGISTERED');
+                       ('s14_ok', 'baonham@example.test', 'x', 'Người Bị Báo Nhầm', 'SELF_REGISTERED');
                 INSERT INTO spam_reports (reporter_id, reported_user_id, reason)
                 SELECT r.user_id, t.user_id, v.reason
                 FROM (VALUES ('fx_an', 's14_bad', 'Quảng cáo'), ('fx_chi', 's14_bad', 'Lừa đảo'),
@@ -160,11 +160,13 @@ class AdminScreensTest {
         useNoChatServer();
         signIn();
         click(root(), "Báo cáo spam");
-        type(root(), "Tên đăng nhập người bị báo cáo", "s14_");
+        type(root(), "Tên đăng nhập hoặc email người bị báo cáo", "s14_");
         waitShows("3 báo cáo");
 
-        type(root(), "Tên đăng nhập người bị báo cáo", "s14_ok");
+        // Excel 4.2: s14_ok found by its email, which does not contain the username.
+        type(root(), "Tên đăng nhập hoặc email người bị báo cáo", "baonham@");
         waitShows("1 báo cáo");
+        FxTestSupport.waitUntil("email under the name", () -> cells("Người Bị Báo Nhầm · baonham@example.test") == 1);
         FxTestSupport.waitUntil("one dismiss button", () -> buttons("Bỏ qua").size() == 1);
         FxTestSupport.onFx(() -> {
             buttons("Bỏ qua").get(0).fire();
@@ -176,7 +178,7 @@ class AdminScreensTest {
                 WHERE u.username = 's14_ok' AND r.status = 'DISMISSED'
                 """));
 
-        type(root(), "Tên đăng nhập người bị báo cáo", "s14_bad");
+        type(root(), "Tên đăng nhập hoặc email người bị báo cáo", "s14_bad");
         waitShows("2 báo cáo");
         FxTestSupport.waitUntil("two lock buttons", () -> buttons("Khóa tài khoản").size() == 2);
         fireAndConfirm("Khóa tài khoản");

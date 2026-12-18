@@ -145,7 +145,7 @@ The 12/12 version of this plan (CONTROL_* audit chain, kick retry, kick note rea
 
 | # | Criterion (observable behavior) | How to verify | Result |
 |---|---|---|---|
-| 1 | S14 filters by date range and reported username, sorts by time and by username across pages (Excel 4.1, 4.2) | `SpamDaoTest` + `AdminScreensTest` on the throw-away schema | PASS 17/12: SpamDaoTest 3 page/sort cases, S14 screen case |
+| 1 | S14 filters by date range and reported username or email, sorts by time and by username across pages (Excel 4.1, 4.2) | `SpamDaoTest` + `AdminScreensTest` on the throw-away schema | PASS 17/12: SpamDaoTest 3 page/sort cases, S14 screen case; PASS 18/12 with email (iteration 1): SpamDaoTest email-only search, S14 finds `baonham@` and shows the email, `clean verify` 333 tests (common 24, user 185, admin 67, server 57), 0 failures/skipped |
 | 2 | "Bỏ qua" closes only that report and writes `SPAM_DISMISSED`; a second dismiss is refused | `SpamDaoTest` | PASS 17/12 |
 | 3 | "Khóa tài khoản" locks the user, resolves all that user's PENDING reports, writes `USER_LOCKED` + `SPAM_RESOLVED` in one transaction (Excel 4.3, D38) | `SpamDaoTest` | PASS 17/12 (AdminDaoTest 13/13 still pass) |
 | 4 | `KickClient` sends the protocol.md request and reports ACK vs. no server | `KickClientTest` | PASS 17/12, 3/3 (plus an error-answer case) |
@@ -156,6 +156,12 @@ The 12/12 version of this plan (CONTROL_* audit chain, kick retry, kick note rea
 ---
 
 ## 10. ITERATION LOG
+
+## [ITERATION 1 - 18/12]
+**Reason for change:** T17 video script check: Excel admin 4.2 reads "Lọc theo thời gian/tên đăng nhập/email", but `SpamDao.page` matched only the reported username, so the email part of 4.2 was missing.
+**Old approach:** the S14 search box matches `lower(t.username)` only.
+**New approach:** the same box matches the reported user's username **or** email (`strpos` on both, one parameter each); `SpamRow` carries `reportedEmail`, shown next to the full name in "Người bị báo cáo" so the match is visible; prompt text "Tên đăng nhập hoặc email người bị báo cáo". `SpamDaoTest` gives `sp_lan` an email without the username and searches it. Reporter fields stay unsearched.
+**Impact:** no file added or removed; criterion 1 now covers email (re-verified 18/12).
 
 <!-- ADD NEW ITERATIONS DIRECTLY ABOVE THIS LINE -->
 

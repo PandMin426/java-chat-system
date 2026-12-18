@@ -32,8 +32,8 @@
         <DatePicker fx:id="fromDate" onAction="#onFilter"/>
         <Label text="Đến" styleClass="small,muted"/>
         <DatePicker fx:id="toDate" onAction="#onFilter"/>
-        <StackPane styleClass="search" alignment="CENTER_LEFT" prefWidth="280">
-            <TextField fx:id="searchField" promptText="Tên đăng nhập người bị báo cáo" styleClass="sm"/>
+        <StackPane styleClass="search" alignment="CENTER_LEFT" prefWidth="320">
+            <TextField fx:id="searchField" promptText="Tên đăng nhập hoặc email người bị báo cáo" styleClass="sm"/>
             <FontIcon iconLiteral="fth-search" translateX="10" mouseTransparent="true"/>
         </StackPane>
         <Region HBox.hgrow="ALWAYS"/>
