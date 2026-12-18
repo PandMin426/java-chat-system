@@ -42,7 +42,7 @@ class SpamDaoTest {
                 SELECT 'sp_r' || n, 'sp_r' || n || '@example.test', 'x', 'Người Báo Cáo ' || n, 'SELF_REGISTERED'
                 FROM generate_series(1, 70) AS n;
                 INSERT INTO users (username, email, password_hash, full_name, registration_source)
-                VALUES ('sp_lan', 'sp_lan@example.test', 'x', 'Trần Lan', 'SELF_REGISTERED'),
+                VALUES ('sp_lan', 'tranlan.work@example.test', 'x', 'Trần Lan', 'SELF_REGISTERED'),
                        ('sp_minh', 'sp_minh@example.test', 'x', 'Đỗ Minh', 'SELF_REGISTERED'),
                        ('sp_lock', 'sp_lock@example.test', 'x', 'Bị Khóa', 'SELF_REGISTERED'),
                        ('sp_other', 'sp_other@example.test', 'x', 'Người Khác', 'SELF_REGISTERED'),
@@ -72,7 +72,7 @@ class SpamDaoTest {
     }
 
     @Test
-    void pageFiltersByVietnamDatesAndReportedUsername() throws Exception {
+    void pageFiltersByVietnamDatesAndReportedUsernameOrEmail() throws Exception {
         Page<SpamRow> all = spam.page(SEP_1, SEP_30, null, SpamDao.Sort.TIME_DESC, 1);
         assertEquals(3, all.total());
         assertEquals(List.of("cuối tháng", "-", "đầu tháng"), reasons(all));
@@ -85,7 +85,12 @@ class SpamDaoTest {
         Page<SpamRow> minh = spam.page(SEP_1, SEP_30, " MINH ", SpamDao.Sort.TIME_DESC, 1);
         assertEquals(2, minh.total());
         assertEquals(List.of("sp_minh", "sp_minh"), minh.items().stream().map(SpamRow::reportedUsername).toList());
-        // The reporter's name is not searched.
+        // Excel 4.2: part of the reported user's email, which does not contain the username.
+        Page<SpamRow> lan = spam.page(SEP_1, SEP_30, "TRANLAN.WORK", SpamDao.Sort.TIME_DESC, 1);
+        assertEquals(1, lan.total());
+        assertEquals("sp_lan", lan.items().get(0).reportedUsername());
+        assertEquals("tranlan.work@example.test", lan.items().get(0).reportedEmail());
+        // The reporter's name and email are not searched.
         assertEquals(0, spam.page(SEP_1, SEP_30, "sp_r56", SpamDao.Sort.TIME_DESC, 1).total());
     }
 

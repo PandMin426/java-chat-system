@@ -158,7 +158,7 @@ public class SpamController {
     private static Node reportedCell(SpamRow r) {
         Label username = new Label(r.reportedUsername());
         username.getStyleClass().add("mono");
-        Label name = new Label(r.reportedFullName());
+        Label name = new Label(r.reportedFullName() + " · " + r.reportedEmail());
         name.getStyleClass().addAll("xs", "muted");
         return new VBox(username, name);
     }
