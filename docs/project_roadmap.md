@@ -275,7 +275,7 @@ Thầy chấm chỉ cần sửa `db.*` trong `config.properties` (và `smtp.*`, 
 ### 7. Dựng môi trường dev (mỗi người làm 1 lần)
 
 1. Cài PostgreSQL 17, tạo DB dev: `createdb -U postgres chatdb`
-2. Nạp schema và dữ liệu dev: `psql -U postgres -d chatdb -f script/schema.sql` rồi `-f script/demo_data.sql` (có từ 27/11). **Không** chạy `seed.sql` vào `chatdb`: file đó tự chặn nếu tên DB không phải `jcs_schema_test_*`.
+2. Nạp schema và dữ liệu dev: `psql -U postgres -d chatdb -f script/schema.sql` rồi `-f script/demo_data.sql` (có từ 27/11). Từ 17/12 (M11) `demo_data.sql` chỉ chạy trên DB trống: muốn nạp lại thì `dropdb -U postgres chatdb` rồi làm lại bước 1–2 (hoặc chỉ chạy `script/create_db.sql`). **Không** chạy `seed.sql` vào `chatdb`: file đó tự chặn nếu tên DB không phải `jcs_schema_test_*`.
 3. Copy `config.example.properties` → `config.properties` ở gốc repo, sửa `db.*`.
 4. Build 1 lần: `mvnw -q install -DskipTests`.
 5. Chạy server: Run configuration của `ServerApp` với **Working directory = gốc repo** (hoặc VM option `-Dchat.config=<đường dẫn>/config.properties`).
@@ -494,7 +494,7 @@ Lệnh AdminApp qua socket (kèm `adminToken` trong `config.properties`, chốt 
 *Chung:* viết `protocol.md` đợt 3 (các lệnh E2EE); chốt Q8 (phạm vi "E2EE tối thiểu").
 
 **🔵 Minh: quản lý nhóm phía server** (SD9, SD10)
-- Tạo nhóm: người tạo + ít nhất 2 người khác, không ai trong đó có quan hệ chặn với người tạo (`GROUP_CREATE`, D31, D20)
+- Tạo nhóm: người tạo + ít nhất 1 người khác, không ai trong đó có quan hệ chặn với người tạo (`GROUP_CREATE`, D31, D20)
 - Xem danh sách thành viên (`GET_GROUP_MEMBERS`)
 - Đổi tên nhóm, đặt admin, xóa thành viên: **chỉ admin nhóm** được làm (`GROUP_RENAME`, `GROUP_SET_ADMIN`, `GROUP_REMOVE_MEMBER`)
 - Thêm thành viên: **thành viên nào cũng** được thêm (`GROUP_ADD_MEMBER`, D32)
@@ -629,13 +629,13 @@ Dùng cho cả 3 việc: test ở checkpoint, bug bash, và kịch bản quay vi
 |---|---|---|
 | Checkpoint 1 | Chat 1-1 chưa chạy | Dời `UPDATE_PROFILE`/`CHANGE_PASSWORD` sang buffer 05/12; cả 2 dồn sức cho SD6 |
 | Checkpoint 2 | Chưa xong Admin hoặc ngoại vi | LLM chỉ làm chế độ "Sửa câu"; 2 biểu đồ A6, A9 gộp chung 1 màn hình có combobox |
-| 06/12 12h | E2EE chưa gửi/đọc được 1 tin nhóm | **Dự phòng**: server sinh khóa AES cho mỗi epoch nhóm, client mã hóa trước khi gửi. Không phải đổi schema, nhưng vẫn phải ghi đủ `e2ee_devices`, `group_key_epochs` (ACTIVE) và `group_key_grants` của người gửi, vì tin GROUP bắt buộc có `key_epoch_id`, `sender_device_id` và grant tương ứng (F22, F23). Ghi rõ trong báo cáo là "mã hóa lưu trữ, chưa đầu-cuối". Làm trong buffer 07/12 |
+| 06/12 12h | E2EE chưa gửi/đọc được 1 tin nhóm | Theo quyết định Q8 ngày 15/12, thiết bị thành viên sinh và bọc khóa nhóm. Server chỉ kích hoạt epoch khi đã lưu đủ khóa bọc. Xem M9/T14 trong [tracking.md](tracking.md). |
 | Luôn luôn | — | Mục "Làm thêm" ("đang gõ…", SystemTray, gửi file…) **chỉ làm sau 08/12** nếu còn thời gian. Bỏ chặn **không** phải làm thêm: đã có trong use case Chặn / bỏ chặn và tab Đã chặn ở S06 |
 
-**E2EE tối thiểu (đề xuất cho Q8, mục tiêu của Checkpoint 3):**
+**E2EE nhóm theo Q8 (M8/T13 và M9/T14)**
 - Mỗi tài khoản 1 thiết bị; thiết bị mới không nhận khóa của epoch cũ.
-- Xoay khóa khi thêm, xóa, rời nhóm; thành viên mới không đọc được tin cũ.
-- **Để sau nếu dư thời gian:** xoay khóa ngay khi một thành viên đổi thiết bị (bản tối thiểu: chỉ xoay ở lần thay đổi thành viên tiếp theo); xử lý epoch kẹt PENDING khi người đang sinh khóa bị mất kết nối giữa chừng.
+- Xoay khóa khi thêm, xóa thành viên hoặc đổi thiết bị. Thành viên mới không đọc được tin cũ.
+- Mở S05 trên một thiết bị đủ quyền để cấp khóa khi epoch đang `PENDING`. Chỉ gửi tin nhóm sau khi epoch chuyển sang `ACTIVE`.
 
 ---
 

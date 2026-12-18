@@ -61,6 +61,23 @@ public class MainController {
         chatsButton.setSelected(true);
     }
 
+    /** Shows S04 with the 1-1 chat with this person, at this message (UC-20 opened from S08). */
+    public void showChatAt(long peerUserId, long messageId) {
+        FXMLLoader loader = Navigator.loader("ChatView");
+        Parent view = Navigator.load(loader);
+        ((ChatController) loader.getController()).openPeerAt(peerUserId, messageId);
+        root.setCenter(view);
+        chatsButton.setSelected(true);
+    }
+
+    public void showGroup(long id) {
+        FXMLLoader loader = Navigator.loader("GroupChatView");
+        Parent view = Navigator.load(loader);
+        root.setCenter(view);
+        ((GroupChatController) loader.getController()).open(id);
+        chatsButton.setSelected(true);
+    }
+
     /** D9 link: S09 opened on the Đổi mật khẩu tab (UC-06). */
     @FXML
     private void onChangePassword() {

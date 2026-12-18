@@ -34,53 +34,56 @@
     </VBox>
 
     <!-- Chat area -->
-    <VBox HBox.hgrow="ALWAYS">
+    <VBox HBox.hgrow="ALWAYS" minWidth="0">
         <HBox styleClass="chat-header">
-            <Label text="ĐA" styleClass="avatar,group"/>
+            <Label fx:id="headerAvatar" styleClass="avatar,group"/>
             <VBox HBox.hgrow="ALWAYS" spacing="2" alignment="CENTER_LEFT">
-                <Label text="Đồ án Java" styleClass="strong"/>
+                <Label fx:id="headerName" styleClass="strong"/>
                 <HBox spacing="6" alignment="CENTER_LEFT">
-                    <Label text="Mã hóa đầu cuối" styleClass="badge,ok">
+                    <Label text="E2EE" styleClass="badge">
                         <graphic><FontIcon iconLiteral="fth-lock" styleClass="inline-icon"/></graphic>
                     </Label>
-                    <Label text="4 thành viên · 3 online" styleClass="small,muted"/>
+                    <Label fx:id="presence" styleClass="small,muted"/>
                 </HBox>
             </VBox>
-            <Button styleClass="ghost,icon">
+            <Button onAction="#onInfo" styleClass="ghost,icon">
                 <graphic><FontIcon iconLiteral="fth-info"/></graphic>
                 <tooltip><Tooltip text="Thông tin nhóm"/></tooltip>
             </Button>
         </HBox>
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+        <Button fx:id="olderButton" text="Tải tin cũ hơn" visible="false" managed="false"
+                styleClass="ghost,sm" onAction="#onOlder"/>
+        <ScrollPane fx:id="historyScroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
             <VBox fx:id="messageBox" styleClass="messages"/>
         </ScrollPane>
-        <!-- D33: hidden until V2 opens a group closed because no member could take over as admin -->
-        <HBox fx:id="closedNote" styleClass="note,warn" visible="false" managed="false">
-            <Label text="Nhóm đã đóng vì không còn thành viên nào nhận quyền admin. Bạn vẫn xem được tin nhắn cũ nhưng không gửi được tin mới." wrapText="true"/>
+        <HBox alignment="CENTER_LEFT" spacing="6">
+            <Label fx:id="status" styleClass="note,warn" wrapText="true"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Tải lại" onAction="#refresh" styleClass="ghost,sm"/>
         </HBox>
-        <HBox styleClass="composer">
-            <TextArea promptText="Nhắn tin tới nhóm…" prefRowCount="1" wrapText="true" HBox.hgrow="ALWAYS"/>
-            <Button text="Gửi" styleClass="primary" defaultButton="true" minWidth="-Infinity">
+        <HBox fx:id="composer" styleClass="composer" disable="true">
+            <TextArea fx:id="composerField" promptText="Nhắn tin tới nhóm…" prefRowCount="1" wrapText="true" HBox.hgrow="ALWAYS"/>
+            <Button fx:id="sendButton" onAction="#onSend" disable="true" text="Gửi" styleClass="primary" defaultButton="true" minWidth="-Infinity">
                 <graphic><FontIcon iconLiteral="fth-send"/></graphic>
             </Button>
         </HBox>
     </VBox>
 
     <!-- Group info panel -->
-    <VBox styleClass="side-panel">
+    <VBox fx:id="infoPanel" styleClass="side-panel">
         <HBox styleClass="side-head">
             <Label text="Thông tin nhóm" styleClass="h3"/>
         </HBox>
         <VBox styleClass="side-section" alignment="TOP_CENTER">
-            <Label text="ĐA" styleClass="avatar,lg,group"/>
+            <Label fx:id="infoAvatar" styleClass="avatar,lg,group"/>
             <HBox spacing="4" alignment="CENTER">
-                <Label text="Đồ án Java" styleClass="h3"/>
-                <Button styleClass="ghost,sm,icon">
+                <Label fx:id="infoName" styleClass="h3"/>
+                <Button fx:id="renameButton" onAction="#onRename" visible="false" managed="false" styleClass="ghost,sm,icon">
                     <graphic><FontIcon iconLiteral="fth-edit-2"/></graphic>
                     <tooltip><Tooltip text="Đổi tên nhóm"/></tooltip>
                 </Button>
             </HBox>
-            <Label text="Tạo ngày 02/11/2026" styleClass="xs,muted"/>
+            <Label fx:id="createdLabel" styleClass="xs,muted"/>
         </VBox>
         <VBox styleClass="side-section">
             <Label text="MÃ HÓA ĐẦU CUỐI" styleClass="section-label"/>
@@ -93,16 +96,13 @@
         </VBox>
         <VBox styleClass="side-section,last" VBox.vgrow="ALWAYS">
             <HBox alignment="CENTER_LEFT">
-                <Label text="THÀNH VIÊN · 4" styleClass="section-label"/>
+                <Label fx:id="countLabel" styleClass="section-label"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button text="Thêm thành viên" styleClass="sm" onAction="#onAddMember"/>
+                <Button fx:id="addButton" disable="true" text="Thêm thành viên" styleClass="sm" onAction="#onAddMember"/>
             </HBox>
-            <VBox fx:id="memberBox" spacing="10"/>
-        </VBox>
-        <VBox styleClass="side-section,border-top">
-            <Button text="Rời nhóm" styleClass="danger" maxWidth="Infinity" onAction="#onLeave">
-                <graphic><FontIcon iconLiteral="fth-log-out"/></graphic>
-            </Button>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+                <VBox fx:id="memberBox" spacing="10"/>
+            </ScrollPane>
         </VBox>
     </VBox>
 </HBox>

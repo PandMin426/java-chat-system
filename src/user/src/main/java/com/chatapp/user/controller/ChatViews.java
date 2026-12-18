@@ -1,7 +1,8 @@
 package com.chatapp.user.controller;
 
 import com.chatapp.user.Navigator;
-import com.chatapp.user.sample.SampleData;
+import com.chatapp.user.api.ChatApi;
+import com.chatapp.user.api.ChatRules;
 import com.chatapp.user.sample.SampleData.Conversation;
 import com.chatapp.user.sample.SampleData.Kind;
 import com.chatapp.user.sample.SampleData.Message;
@@ -20,6 +21,7 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /** Builders shared by the chat, group chat and message search views. */
@@ -51,8 +53,9 @@ final class ChatViews {
     /** Avatar letters of a full name: first letters of the first and last word, "Trần Thị Bích" → "TB". */
     static String initials(String fullName) {
         String[] words = fullName.trim().split("\\s+");
-        String first = words[0].substring(0, 1);
-        String last = words.length > 1 ? words[words.length - 1].substring(0, 1) : "";
+        String first = words[0].substring(0, words[0].offsetByCodePoints(0, 1));
+        String end = words[words.length - 1];
+        String last = words.length > 1 ? end.substring(0, end.offsetByCodePoints(0, 1)) : "";
         return (first + last).toUpperCase(Navigator.LOCALE);
     }
 
@@ -60,6 +63,13 @@ final class ChatViews {
         Region region = new Region();
         HBox.setHgrow(region, Priority.ALWAYS);
         return region;
+    }
+
+    static Conversation groupRow(ChatApi.Conversation group) {
+        var at = group.lastMessageAt() == null ? group.createdAt() : group.lastMessageAt();
+        String preview = group.lastMessageId() == null ? "Chưa có tin nhắn" : "Tin nhắn đã mã hóa";
+        return new Conversation(initials(group.groupName()), group.groupName(), preview,
+                ChatRules.listTime(ChatRules.local(at), LocalDate.now()), null, true, null, (int) group.unreadCount());
     }
 
     static Node conversationCell(Conversation c) {
@@ -165,37 +175,55 @@ final class ChatViews {
         box.getChildren().setAll(messages.stream().map(ChatViews::messageLine).toList());
     }
 
-    /** Fills the conversation list, selects row {@code selected}; clicking a row opens that chat. */
-    static void setupConversations(ListView<Conversation> list, int selected) {
+    /** S05 uses the same mixed list as S04. */
+    static void setupConversations(ListView<ChatApi.Conversation> list) {
         list.setCellFactory(view -> new ListCell<>() {
             @Override
-            protected void updateItem(Conversation c, boolean empty) {
+            protected void updateItem(ChatApi.Conversation c, boolean empty) {
                 super.updateItem(c, empty);
-                setText(null);
                 setPrefWidth(0);
-                setGraphic(empty || c == null ? null : conversationCell(c));
+                if (empty || c == null) {
+                    setGraphic(null);
+                } else if (c.group()) {
+                    setGraphic(conversationCell(groupRow(c)));
+                } else {
+                    var at = c.lastMessageAt() == null ? c.createdAt() : c.lastMessageAt();
+                    String preview = c.privatePreviewText() == null ? "Chưa có tin nhắn" : c.privatePreviewText();
+                    setGraphic(conversationCell(new Conversation(initials(c.peer().fullName()), c.peer().fullName(),
+                            preview.replace('\n', ' '), ChatRules.listTime(ChatRules.local(at), LocalDate.now()),
+                            c.peerOnline(), false, c.blockedByMe() ? "Đã chặn" : c.peerIsFriend() ? null : "Người lạ",
+                            (int) c.unreadCount())));
+                }
             }
         });
-        list.getItems().setAll(SampleData.CONVERSATIONS);
-        list.getSelectionModel().select(selected);
         list.setOnMouseClicked(event -> {
-            Conversation c = list.getSelectionModel().getSelectedItem();
-            if (c != null) {
-                Navigator.showMain(c.group() ? "GroupChatView" : "ChatView");
+            var selected = list.getSelectionModel().getSelectedItem();
+            if (selected != null && selected.group()) {
+                Navigator.showGroup(selected.conversationId());
+            } else if (selected != null) {
+                Navigator.showChat(selected.peer().userId());
             }
         });
     }
 
     static void confirmClearHistory(String name) {
+        confirmClearHistory(name, null);
+    }
+
+    static void confirmClearHistory(String name, Runnable onConfirm) {
         Navigator.openConfirm("Xóa toàn bộ lịch sử chat?",
                 "Toàn bộ tin nhắn với " + name + " sẽ bị xóa ở phía bạn. Người kia vẫn xem được cuộc trò chuyện.",
-                "Không thể hoàn tác.", "Xóa lịch sử");
+                "Không thể hoàn tác.", "Xóa lịch sử", onConfirm);
     }
 
     static void confirmDeleteSelected(int count) {
+        confirmDeleteSelected(count, null);
+    }
+
+    static void confirmDeleteSelected(int count, Runnable onConfirm) {
         Navigator.openConfirm("Xóa tin nhắn đã chọn?",
                 count + " tin nhắn đã chọn sẽ bị xóa ở phía bạn. Người kia vẫn xem được các tin này.",
-                "Không thể hoàn tác.", "Xóa");
+                "Không thể hoàn tác.", "Xóa", onConfirm);
     }
 
     static void confirmUnfriend(String name) {
@@ -217,5 +245,12 @@ final class ChatViews {
                         + "kết bạn được. Hai bên cũng không nhắn tin 1-1 được với nhau.",
                 "Trong nhóm chung hai bên vẫn chat bình thường. Bạn có thể bỏ chặn trong Bạn bè › Đã chặn.", "Chặn",
                 onConfirm);
+    }
+
+    static Node groupMessage(ChatApi.ChatMessage message, String text, boolean mine) {
+        String sender = message.sender().fullName();
+        String time = ChatRules.time(ChatRules.local(message.sentAt()));
+        return messageLine(new Message(mine ? Kind.OUT : Kind.IN, sender, mine ? null : initials(sender),
+                text, null, null, time, false));
     }
 }

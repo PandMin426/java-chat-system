@@ -20,8 +20,8 @@ Các cột cùng xuất hiện trong một ô **Khóa chính** tạo thành mộ
 | `friendships` | `user_low_id`, `user_high_id` | Lưu một cặp tài khoản đã kết bạn theo thứ tự mã tăng dần. |
 | `user_blocks` | `blocker_id`, `blocked_id` | Lưu quan hệ chặn có hướng từ người chặn đến người bị chặn. |
 | `conversations` | `conversation_id` | Xác định người tạo và loại hội thoại. Chat riêng lưu cặp tài khoản, chat nhóm lưu tên nhóm. |
-| `conversation_members` | `conversation_id`, `user_id` | Lưu mốc đã đọc và mốc xóa lịch sử của từng người trong hội thoại, kể cả khi người đó rời nhóm. |
-| `membership_periods` | `period_id` | Ghi từng lần tham gia của một thành viên, gồm vai trò, thời điểm vào và thời điểm rời. |
+| `conversation_members` | `conversation_id`, `user_id` | Lưu mốc đã đọc và mốc xóa lịch sử của từng người trong hội thoại, kể cả sau khi quản trị viên xóa người đó khỏi nhóm. |
+| `membership_periods` | `period_id` | Ghi từng lần tham gia của một thành viên, gồm vai trò, thời điểm bắt đầu và kết thúc lần tham gia. |
 | `messages` | `message_id` | Gắn tin với hội thoại, người gửi và lần tham gia của họ. Tin nhóm còn tham chiếu phiên khóa và quyền gửi của thiết bị. |
 | `message_hidden` | `message_id`, `user_id` | Ghi tin mà một người đã ẩn. Tin và người ẩn phải thuộc cùng hội thoại. |
 | `e2ee_devices` | `device_id` | Lưu khóa công khai của thiết bị, chủ sở hữu, thời điểm cấp quyền và thu hồi. |
@@ -42,13 +42,13 @@ Với hai tài khoản 12 và 27, `friendships` chỉ chấp nhận cặp (12, 2
 
 Mỗi cặp tài khoản chỉ có một hội thoại riêng (`PRIVATE`). Hai mã được lưu theo thứ tự tăng dần, nên cả hai người đều mở lại cùng hội thoại. Người tạo phải thuộc cặp này. Hội thoại nhóm (`GROUP`) phải có tên và để trống hai cột dành cho cặp tài khoản riêng.
 
-F24 và F25 gắn mốc đọc và mốc xóa với mã hội thoại. Nếu tin 58 thuộc hội thoại A thì không thể dùng tin này làm mốc trong hội thoại B. F26 và F27 yêu cầu tin bị ẩn và người ẩn thuộc cùng hội thoại. Ứng dụng áp dụng các mốc và danh sách tin ẩn khi trả lịch sử riêng cho từng người.
+Hai quan hệ “Đã đọc” và “Đã xóa đến” trên sơ đồ gắn từng mốc tin nhắn với đúng hội thoại. Nếu tin 58 thuộc hội thoại A thì không thể dùng tin này làm mốc trong hội thoại B. F26 và F27 yêu cầu tin bị ẩn và người ẩn thuộc cùng hội thoại. Ứng dụng áp dụng các mốc và danh sách tin ẩn khi trả lịch sử riêng cho từng người.
 
 ### Lần tham gia và quyền đọc tin nhóm
 
-Mỗi thành viên có tối đa một lần tham gia chưa kết thúc trong mỗi hội thoại. Khi người đó vào lại nhóm, hệ thống giữ bản ghi `conversation_members` và tạo một dòng `membership_periods` mới. Trạng thái cá nhân được giữ qua các lần tham gia.
+Mỗi thành viên có tối đa một lần tham gia chưa kết thúc trong mỗi hội thoại. Khi thành viên được thêm lại vào nhóm, hệ thống giữ bản ghi `conversation_members` và tạo một dòng `membership_periods` mới. Trạng thái cá nhân được giữ qua các lần tham gia.
 
-Ví dụ, An rời nhóm lúc 9 giờ và vào lại lúc 11 giờ. Khi thay đổi thành viên, ứng dụng mở phiên khóa mới. Thiết bị của An không được cấp khóa cho khoảng vắng mặt nên không thể đọc tin gửi lúc 10 giờ. Nếu dùng lại đúng thiết bị còn hiệu lực, An vẫn có thể đọc những tin đã được cấp quyền trước 9 giờ. Máy chủ kiểm tra thời gian và quyền truy cập khi trả lịch sử.
+Ví dụ, quản trị viên xóa An khỏi nhóm lúc 9 giờ. Lúc 11 giờ, An được thêm lại vào nhóm. Khi thay đổi thành viên, ứng dụng mở phiên khóa mới. Thiết bị của An không được cấp khóa cho khoảng vắng mặt nên không thể đọc tin gửi lúc 10 giờ. Nếu dùng lại đúng thiết bị còn hiệu lực, An vẫn có thể đọc những tin đã được cấp quyền trước 9 giờ. Máy chủ kiểm tra thời gian và quyền truy cập khi trả lịch sử.
 
 ### Dữ liệu tin nhắn và khóa mã hóa
 

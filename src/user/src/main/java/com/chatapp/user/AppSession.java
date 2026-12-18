@@ -1,18 +1,28 @@
 package com.chatapp.user;
 
 import com.chatapp.common.config.AppConfig;
+import com.chatapp.common.crypto.CryptoUtil;
+import com.chatapp.common.protocol.dto.GroupDto.Device;
+import com.chatapp.common.protocol.dto.GroupDto.Rotation;
 import com.chatapp.user.api.AuthApi.Profile;
 import com.chatapp.user.api.ChatApi;
 import com.chatapp.user.api.FriendApi;
+import com.chatapp.user.api.GroupApi;
+import com.chatapp.user.crypto.DeviceKeyStore;
+import com.chatapp.user.crypto.GroupEncryption;
 import com.chatapp.user.net.MockAuth;
 import com.chatapp.user.net.MockChat;
 import com.chatapp.user.net.MockFriends;
 import com.chatapp.user.net.MockServerConnection;
 import com.chatapp.user.net.ServerConnection;
 import com.chatapp.user.net.TcpServerConnection;
+import com.fasterxml.jackson.databind.JsonNode;
 import javafx.application.Platform;
 
+import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 /** Holds the connection to server.jar and the logged-in user for the whole app. */
 public final class AppSession {
@@ -20,7 +30,8 @@ public final class AppSession {
     /** Push type → payload record for {@link TcpServerConnection}; each UI feature adds the pushes it listens to. */
     private static final Map<String, Class<?>> PUSH_TYPES = Map.of(
             "FRIEND_STATUS", FriendApi.FriendStatus.class,
-            "MESSAGE_NEW", ChatApi.MessageNew.class);
+            "MESSAGE_NEW", ChatApi.MessageNew.class,
+            "GROUP_KEY_ROTATED", Rotation.class);
 
     private static AppConfig config;
     private static ServerConnection connection;
@@ -29,6 +40,57 @@ public final class AppSession {
     /** Bumped by every login, logout and session end, so a late {@code LOGIN} answer can tell it is stale. */
     private static long loginId;
     private static volatile Profile currentUser;
+    private static GroupEncryption encryption;
+    private static CompletableFuture<Boolean> deviceReady = CompletableFuture.completedFuture(false);
+
+    public static synchronized GroupEncryption encryption() {
+        return encryption;
+    }
+
+    private static void clearKeys() {
+        if (encryption != null) {
+            encryption.close();
+            encryption = null;
+        }
+    }
+
+    /** Keep S04 usable while generating the local key. Never submit an old login's key on a new socket. */
+    public static synchronized void registerDevice(long ticket) {
+        if (ticket != loginId || currentUser == null || sessionConnection instanceof MockServerConnection) {
+            return;
+        }
+        long user = currentUser.userId();
+        ServerConnection socket = sessionConnection;
+        String host = config.get("chat.host", "localhost") + ":" + config.getInt("chat.port", 9999);
+        String base = config.get("chat.deviceDir", System.getProperty("user.home") + "/.java-chat-system/devices");
+        deviceReady = CompletableFuture.supplyAsync(() -> {
+            try {
+                return DeviceKeyStore.loadForServer(base, host, user);
+            } catch (IOException | GeneralSecurityException e) {
+                throw new java.util.concurrent.CompletionException(e);
+            }
+        }).thenCompose(identity -> {
+            if (!isCurrent(ticket)) {
+                return CompletableFuture.completedFuture(false);
+            }
+            return GroupApi.register(socket, identity).thenApply(result -> bindDevice(ticket, socket, identity, result));
+        }).exceptionally(error -> false);
+    }
+
+    static synchronized boolean bindDevice(long ticket, ServerConnection socket, DeviceKeyStore.Identity identity,
+                                           Device result) {
+        if (!isCurrent(ticket) || currentUser == null || sessionConnection != socket || result.deviceId() <= 0
+                || !identity.uid().equals(result.deviceUid()) || result.keyFormatVersion() != CryptoUtil.KEY_FORMAT_VERSION) {
+            return false;
+        }
+        clearKeys();
+        encryption = new GroupEncryption(socket, currentUser.userId(), result.deviceId(), identity.keys());
+        return true;
+    }
+
+    public static synchronized CompletableFuture<Boolean> deviceReady() {
+        return deviceReady;
+    }
 
     private AppSession() {
     }
@@ -70,6 +132,8 @@ public final class AppSession {
 
     /** Call before sending {@code LOGIN}; the ticket stays valid until the next login, logout or session end. */
     public static synchronized long beginLogin() {
+        clearKeys();
+        deviceReady = CompletableFuture.completedFuture(connection() instanceof MockServerConnection);
         sessionConnection = connection();
         currentUser = null;
         return ++loginId;
@@ -133,7 +197,14 @@ public final class AppSession {
 
     /** Every new connection ends the session when the server kicks it or the link drops. */
     private static void watch(ServerConnection c) {
-        c.onPush("FORCE_LOGOUT", payload -> endSession(c, "Tài khoản của bạn vừa đăng nhập ở máy khác."));
+        c.onPush("FORCE_LOGOUT", payload -> {
+            String reason = payload instanceof JsonNode body ? body.path("reason").asText() : "";
+            endSession(c, switch (reason) {
+                case "LOCKED" -> "Tài khoản của bạn đã bị khóa.";
+                case "DELETED" -> "Tài khoản của bạn đã bị xóa.";
+                default -> "Tài khoản của bạn vừa đăng nhập ở máy khác.";
+            });
+        });
         c.onClosed(cause -> endSession(c, "Mất kết nối máy chủ. Hãy đăng nhập lại."));
     }
 
@@ -149,20 +220,28 @@ public final class AppSession {
      * one) are ignored. Before the user is set, S01 is still on screen and a waiting {@code LOGIN} shows its own error.
      */
     private static void endSession(ServerConnection from, String notice) {
+        long ended;
         synchronized (AppSession.class) {
             if (from != sessionConnection) {
                 return;
             }
             boolean loggedIn = currentUser != null;
             end();
+            ended = loginId;
             if (!loggedIn) {
                 return;
             }
         }
-        Platform.runLater(() -> Navigator.showLogin(null, notice));
+        Platform.runLater(() -> {
+            if (isCurrent(ended)) {
+                Navigator.showLogin(null, notice);
+            }
+        });
     }
 
     private static synchronized void end() {
+        clearKeys();
+        deviceReady = CompletableFuture.completedFuture(false);
         sessionConnection = null;
         currentUser = null;
         loginId++;

@@ -1,5 +1,9 @@
 package com.chatapp.user;
 
+import com.chatapp.common.protocol.dto.GroupDto.Roster;
+import com.chatapp.user.api.FriendApi.PublicUser;
+import com.chatapp.user.controller.AddMemberController;
+import com.chatapp.user.controller.CreateGroupController;
 import com.chatapp.user.controller.ConfirmController;
 import com.chatapp.user.controller.LoginController;
 import com.chatapp.user.controller.MainController;
@@ -9,9 +13,11 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.List;
 import java.util.Locale;
 
 /** Switches between the auth screens, the main window and dialogs. V1: navigation only, no business logic. */
@@ -73,6 +79,12 @@ public final class Navigator {
 
     /** S01 with the username filled in and a note on top; either may be {@code null}. */
     public static void showLogin(String username, String notice) {
+        // A forced logout can arrive with D01, D04 or a confirmation still open.
+        for (Window window : List.copyOf(Window.getWindows())) {
+            if (window instanceof Stage dialog && dialog.getOwner() == stage) {
+                dialog.close();
+            }
+        }
         FXMLLoader loader = loader("LoginView");
         Parent root = load(loader);
         LoginController controller = loader.getController();
@@ -94,8 +106,38 @@ public final class Navigator {
         ((MainController) stage.getScene().getRoot().getUserData()).showChat(peerUserId);
     }
 
+    /** From S08: opens the 1-1 chat with this person at this message. */
+    public static void showChatAt(long peerUserId, long messageId) {
+        ((MainController) stage.getScene().getRoot().getUserData()).showChatAt(peerUserId, messageId);
+    }
+
+    public static void showGroup(long id) {
+        ((MainController) stage.getScene().getRoot().getUserData()).showGroup(id);
+    }
+
+    public static void createGroup(PublicUser selected) {
+        FXMLLoader loader = loader("CreateGroupDialog");
+        Parent root = load(loader);
+        if (selected != null) {
+            ((CreateGroupController) loader.getController()).select(selected);
+        }
+        show(root, "Tạo nhóm chat");
+    }
+
+    public static void addMembers(Roster roster, Runnable refresh) {
+        FXMLLoader loader = loader("AddMemberDialog");
+        Parent root = load(loader);
+        ((AddMemberController) loader.getController()).setup(roster, refresh);
+        show(root, "Thêm thành viên");
+    }
+
     public static void openDialog(String view, String title) {
-        show(load(view), title);
+        openDialog(load(view), title);
+    }
+
+    /** For a dialog the caller has set up through its controller first. */
+    public static void openDialog(Parent root, String title) {
+        show(root, title);
     }
 
     public static Parent buildConfirm(String title, String message, String note, String confirmText) {

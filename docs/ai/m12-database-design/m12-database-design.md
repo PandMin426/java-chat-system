@@ -39,6 +39,8 @@ None. The model was checked against [schema.sql](../../../script/schema.sql) at 
 
 None. The report describes existing behavior without changing the wire protocol.
 
+On 18/12 the report adopted the printed cursor labels “Đã đọc” and “Đã xóa đến”. The example now uses admin removal and re-addition, reflecting the available group commands. The printed ERD and its Mermaid source are unchanged.
+
 ## 5. HOW TO RUN / TEST
 
 ### Prerequisites

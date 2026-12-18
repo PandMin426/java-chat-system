@@ -9,36 +9,48 @@ import com.chatapp.server.net.ClientSession;
 import com.chatapp.server.net.SessionRegistry;
 import com.chatapp.server.repository.LoginHistoryRepository;
 import com.chatapp.server.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.security.SecureRandom;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 @Service
 public class AuthService {
+    private static final Logger LOG = LoggerFactory.getLogger(AuthService.class);
     private static final Pattern USERNAME = Pattern.compile("[A-Za-z0-9_]{3,30}");
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+",
             Pattern.UNICODE_CHARACTER_CLASS);
     private static final Set<String> GENDERS = Set.of("Nam", "Nữ", "Khác");
+    // No 0/O, 1/l/I so the mailed password is easy to type.
+    private static final String RESET_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    private static final int RESET_LENGTH = 10;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserRepository users;
     private final LoginHistoryRepository history;
     private final SessionRegistry sessions;
     private final TransactionTemplate transactions;
+    private final PasswordMailer mailer;
 
     // Keep credential changes and login publication ordered without holding another socket's monitor.
     private final Object[] credentialLocks = IntStream.range(0, 64).mapToObj(index -> new Object()).toArray();
 
     public AuthService(UserRepository users, LoginHistoryRepository history, SessionRegistry sessions,
-                       TransactionTemplate transactions) {
+                       TransactionTemplate transactions, PasswordMailer mailer) {
         this.users = users;
         this.history = history;
         this.sessions = sessions;
         this.transactions = transactions;
+        this.mailer = mailer;
     }
 
     @Transactional
@@ -110,6 +122,44 @@ public class AuthService {
         }
     }
 
+    /** Mails a random password first; only a mail accepted by SMTP changes the stored hash. */
+    public void resetPassword(String email) {
+        if (!EMAIL.matcher(email).matches()) {
+            throw invalidResetEmail();
+        }
+        UserAccount account = users.findByEmail(email).filter(AuthService::resettable)
+                .orElseThrow(AuthService::invalidResetEmail);
+        String password = randomPassword();
+        try {
+            mailer.sendNewPassword(account.email(), account.fullName(), account.username(), password);
+        } catch (PasswordMailer.Unavailable unavailable) {
+            LOG.warn("Password reset mail for user {} failed: {}", account.userId(), unavailable.getMessage(),
+                    unavailable.getCause());
+            throw new Rejected(ErrorCode.UNAVAILABLE, "Không gửi được email, thử lại sau", null);
+        }
+
+        String hash = Passwords.hash(password);
+        synchronized (credentialLock(account.userId())) {
+            boolean updated;
+            try {
+                updated = Boolean.TRUE.equals(transactions.execute(status -> {
+                    UserAccount locked = users.lockById(account.userId()).orElse(null);
+                    if (locked == null || !resettable(locked) || !locked.email().equalsIgnoreCase(account.email())) {
+                        return false;
+                    }
+                    users.resetPassword(locked.userId(), hash);
+                    return true;
+                }));
+            } catch (DataAccessException | TransactionException failure) {
+                LOG.error("Password reset for user {} was mailed but not saved", account.userId(), failure);
+                throw new Rejected(ErrorCode.INTERNAL, "Máy chủ gặp lỗi.", null);
+            }
+            if (!updated) {
+                throw invalidResetEmail();
+            }
+        }
+    }
+
     public long requireCurrent(ClientSession session) {
         Long userId = session.userId();
         if (userId == null || sessions.currentSession(userId) != session) {
@@ -132,6 +182,24 @@ public class AuthService {
 
     private Object credentialLock(long userId) {
         return credentialLocks[Math.floorMod(userId, credentialLocks.length)];
+    }
+
+    private static boolean resettable(UserAccount account) {
+        return account.deletedAt() == null && "ACTIVE".equals(account.accountStatus())
+                && "USER".equals(account.systemRole());
+    }
+
+    private static String randomPassword() {
+        while (true) {
+            StringBuilder password = new StringBuilder(RESET_LENGTH);
+            for (int index = 0; index < RESET_LENGTH; index++) {
+                password.append(RESET_ALPHABET.charAt(RANDOM.nextInt(RESET_ALPHABET.length())));
+            }
+            String value = password.toString();
+            if (value.chars().anyMatch(Character::isLetter) && value.chars().anyMatch(Character::isDigit)) {
+                return value;
+            }
+        }
     }
 
     private static void validateRegistration(AuthDto.RegisterRequest request) {
@@ -174,6 +242,10 @@ public class AuthService {
             default -> "Tài khoản bị trùng dữ liệu.";
         };
         return new Rejected(ErrorCode.CONFLICT, message, field);
+    }
+
+    private static Rejected invalidResetEmail() {
+        return new Rejected(ErrorCode.VALIDATION, "Email không hợp lệ", "email");
     }
 
     private static Rejected invalidSession() {

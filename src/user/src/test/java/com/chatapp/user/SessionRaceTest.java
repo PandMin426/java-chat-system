@@ -1,7 +1,9 @@
 package com.chatapp.user;
 
 import com.chatapp.common.config.AppConfig;
+import com.chatapp.common.protocol.dto.GroupDto.Device;
 import com.chatapp.user.controller.MainController;
+import com.chatapp.user.crypto.DeviceKeyStore;
 import com.chatapp.user.net.ServerConnection;
 import javafx.application.Platform;
 import javafx.scene.Node;
@@ -24,6 +26,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -52,6 +55,8 @@ class SessionRaceTest {
 
     private static Stage stage;
     private ServerSocket server;
+    @org.junit.jupiter.api.io.TempDir
+    Path devices;
 
     @BeforeAll
     static void startToolkit() throws Exception {
@@ -68,8 +73,11 @@ class SessionRaceTest {
     void openSession() throws Exception {
         server = new ServerSocket(0);
         server.setSoTimeout(5000);
+        // Measure socket ordering independently of the time needed to generate an RSA key.
+        DeviceKeyStore.loadForServer(devices.toString(), "localhost:" + server.getLocalPort(), 2);
         Path config = Files.createTempFile("chat", ".properties");
-        Files.writeString(config, "chat.mock=false\nchat.host=localhost\nchat.port=" + server.getLocalPort() + "\n");
+        Files.writeString(config, "chat.mock=false\nchat.host=localhost\nchat.port=" + server.getLocalPort()
+                + "\nchat.deviceDir=" + devices.toString().replace('\\', '/') + "\n");
         System.setProperty("chat.config", config.toString());
         AppSession.open(AppConfig.load());
         System.clearProperty("chat.config");
@@ -94,6 +102,33 @@ class SessionRaceTest {
     @Test
     void eofRightAfterTheLoginAnswerEndsTheSession() throws Exception {
         sessionEndsBeforeTheMainWindow(Peer::close, LOST);
+    }
+
+    @Test
+    void revocationWhileDeviceRegistrationWaitsClearsTheSession() throws Exception {
+        try (Peer peer = logIn()) {
+            long ticket = AppSession.ticket();
+            var socket = AppSession.connection();
+            var identity = DeviceKeyStore.loadForServer(devices.toString(), "localhost:" + server.getLocalPort(), 2);
+            peer.readSkipping("UPLOAD_PUBLIC_KEY");
+            peer.send("{\"type\":\"FORCE_LOGOUT\",\"payload\":{\"reason\":\"LOCKED\"}}");
+            waitFor(() -> shows("Tài khoản của bạn đã bị khóa."));
+            assertNull(AppSession.currentUser());
+            assertFalse(AppSession.deviceReady().join());
+            var late = new Device(1, identity.uid(), Instant.now(), 1);
+            assertFalse(AppSession.bindDevice(ticket, socket, identity, late));
+            assertNull(AppSession.encryption());
+        }
+    }
+
+    @Test
+    void rejectedRegistrationPreservesTheAuthenticatedSession() throws Exception {
+        try (Peer peer = logIn()) {
+            peer.fail(peer.readSkipping("UPLOAD_PUBLIC_KEY"), "CONFLICT");
+            assertFalse(AppSession.deviceReady().get(5, TimeUnit.SECONDS));
+            assertNotNull(AppSession.currentUser());
+            assertTrue(FxTestSupport.onFx(SessionRaceTest::onMain));
+        }
     }
 
     @Test

@@ -132,7 +132,15 @@ Mark M12 complete only after the report artifacts pass all checks.
 
 ## 10. ITERATION LOG
 
-No changes to the initial approach.
+## [ITERATION 1 - 18/12]
+
+**Reason for change** — Match the printed ERD labels and the membership actions available in the integrated application.
+
+**Old approach** — Refer to the two message cursors by FK number and describe voluntary departure.
+
+**New approach** — Name the two cursors as printed, describe removal by a group admin followed by re-addition, and mark M12 in docs/tracking.md.
+
+**Impact** — Check docs/database/reports/m12-database-design.md against the SQL schema and unchanged ERD. Record verification in the feature notes and docs/ai/work-log.md. Application sources, dependencies and scripts must match the tested #36 merge.
 
 ## 11. FINAL RESULT
 
