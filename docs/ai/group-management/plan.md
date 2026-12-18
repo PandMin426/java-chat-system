@@ -266,6 +266,16 @@ git diff --check
 2. Update GroupHandler.java, GroupService.java, CreateGroupController.java, MemberPicker.java, AddMemberController.java and CreateGroupDialog.fxml. Verify the affected tests, real UserApp flow and PostgreSQL 17 Maven clean verify with no skipped tests.
 3. Align docs/backend/protocol.md, docs/database/design-baseline.md, docs/ai/requirements-analysis/use-case-specification.md, docs/project_roadmap.md, docs/tracking.md, both group-management documents and docs/ai/work-log.md. Check active rules and distinguish #29 from #30. Defer integration with other branches.
 
+## [ITERATION 5 - 18/12]
+
+**Reason for change** — Minh approved integration after #32–#35. Both branches add commands, navigation and screen state.
+
+**Old approach** — Verify the creation fix on the isolated #29 branch.
+
+**New approach** — Merge main while retaining search navigation and group actions in Navigator.java and MainController.java, both states in ChatController.java, shared reads in ChatApi.java and the combined command list in MessageType.java and docs/backend/protocol.md. Update ChatService.recent for the private history signature. Merge docs/ai/work-log.md with all entries.
+
+**Impact** — Run clean verify with PostgreSQL 17.12 before merging. Record results in the feature notes. Leave key distribution to #30.
+
 ## 11. FINAL RESULT
 
 | Field | Value |

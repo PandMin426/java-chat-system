@@ -176,6 +176,19 @@ public class ChatService {
         return new ChatDto.Around(anchorId, items);
     }
 
+    /** Checks that the caller belongs to this PRIVATE conversation. */
+    @Transactional(readOnly = true)
+    public void requirePrivate(long actor, long conversation) {
+        requireConversation(actor, conversation);
+    }
+
+    /** The newest messages the caller can still see, oldest first. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public List<ChatDto.Message> recent(long actor, long conversation, int limit) {
+        requireConversation(actor, conversation);
+        return chat.history(actor, null, conversation, null, null, limit).reversed();
+    }
+
     private ChatDto.Conversation summary(long actor, long conversation) {
         return chat.conversations(actor, null, conversation, "PRIVATE", 1, 0, sessions.onlineUserIds())
                 .stream().findFirst().orElseThrow(ChatService::notFound);

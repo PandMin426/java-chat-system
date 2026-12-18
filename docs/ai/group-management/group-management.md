@@ -117,6 +117,10 @@ $env:MAVEN_OPTS = '-XX:TieredStopAtLevel=1'
 git -c core.safecrlf=false diff --check
 ```
 
+### Integration after #32–#35
+
+On 18/12 the combined branch passed 320 tests on PostgreSQL 17.12 (23 common, 175 UserApp, 67 AdminApp and 55 ChatServer) with no skips. The private AI context now uses the same device-free history lookup as private search. Group history still checks the requesting device.
+
 ### How to test
 
 On 18/12/2026, `clean verify` passed 270 tests with zero failures, errors or skips (23 common, 157 UserApp, 41 AdminApp and 49 ChatServer). The new TCP test verified that a two-person group can coexist with an existing private chat and that adding a third person rotates the pending epoch.

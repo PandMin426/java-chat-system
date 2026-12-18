@@ -25,4 +25,7 @@ public final class AuthDto {
 
     public record Result(Profile profile) {
     }
+
+    public record ResetResult(String message) {
+    }
 }

@@ -2,12 +2,12 @@ package com.chatapp.admin;
 
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.chart.BarChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.ToggleButton;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
@@ -81,7 +81,7 @@ class NavigationTest {
         click("Đăng ký mới");
         assertShows("Người dùng đăng ký mới");
         click("Số lượng bạn bè");
-        assertShows("4 người phù hợp");
+        assertShows("Số bạn trực tiếp");
         click("Người dùng hoạt động");
         assertShows("Lượt mở ứng dụng");
         click("Người dùng");
@@ -98,14 +98,15 @@ class NavigationTest {
     }
 
     @Test
-    void chartsShowTwelveMonthsAndSwitchYear() throws Exception {
+    void bothChartsOfferThePrototypeYearsWithoutOpeningADatabase() throws Exception {
         enterMain();
-        click("Đăng ký mới");
-        assertEquals(11, barCount(), "2026 has data for T1–T11");
-        click("2025");
-        assertEquals(12, barCount(), "2025 has data for every month");
-        click("Người dùng hoạt động");
-        assertEquals(11, barCount());
+        for (String screen : List.of("Đăng ký mới", "Người dùng hoạt động")) {
+            click(screen);
+            click("2025");
+            assertTrue(yearSelected("2025"));
+            click("2026");
+            assertTrue(yearSelected("2026"));
+        }
     }
 
     private Parent root() {
@@ -124,13 +125,9 @@ class NavigationTest {
         });
     }
 
-    private int barCount() throws Exception {
-        return FxTestSupport.onFx(() -> all(root()).stream()
-                .filter(n -> n instanceof BarChart<?, ?>)
-                .map(n -> (BarChart<?, ?>) n)
-                .findFirst()
-                .map(chart -> chart.getData().stream().mapToInt(s -> s.getData().size()).sum())
-                .orElseThrow(() -> new AssertionError("no chart on screen")));
+    private boolean yearSelected(String year) throws Exception {
+        return FxTestSupport.onFx(() -> all(root()).stream().anyMatch(n ->
+                n instanceof ToggleButton b && year.equals(b.getText()) && b.isSelected()));
     }
 
     private void assertShows(String text) throws Exception {

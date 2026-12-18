@@ -207,15 +207,23 @@ final class ChatViews {
     }
 
     static void confirmClearHistory(String name) {
+        confirmClearHistory(name, null);
+    }
+
+    static void confirmClearHistory(String name, Runnable onConfirm) {
         Navigator.openConfirm("Xóa toàn bộ lịch sử chat?",
                 "Toàn bộ tin nhắn với " + name + " sẽ bị xóa ở phía bạn. Người kia vẫn xem được cuộc trò chuyện.",
-                "Không thể hoàn tác.", "Xóa lịch sử");
+                "Không thể hoàn tác.", "Xóa lịch sử", onConfirm);
     }
 
     static void confirmDeleteSelected(int count) {
+        confirmDeleteSelected(count, null);
+    }
+
+    static void confirmDeleteSelected(int count, Runnable onConfirm) {
         Navigator.openConfirm("Xóa tin nhắn đã chọn?",
                 count + " tin nhắn đã chọn sẽ bị xóa ở phía bạn. Người kia vẫn xem được các tin này.",
-                "Không thể hoàn tác.", "Xóa");
+                "Không thể hoàn tác.", "Xóa", onConfirm);
     }
 
     static void confirmUnfriend(String name) {

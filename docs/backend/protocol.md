@@ -1986,10 +1986,10 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 | 2 | `CLEAR_HISTORY` | ✅ PRIVATE |
 | 2 | `SEARCH_MESSAGES` | ✅ PRIVATE |
 | 2 | `LOAD_AROUND` | ✅ PRIVATE |
-| 2 | `RESET_PASSWORD` | ⬜ |
-| 2 | `LLM_REWRITE` | ⬜ |
-| 2 | `LLM_SUGGEST` | ⬜ |
-| 2 | `REPORT_SPAM` | ⬜ |
+| 2 | `RESET_PASSWORD` | ✅ |
+| 2 | `LLM_REWRITE` | ✅ |
+| 2 | `LLM_SUGGEST` | ✅ |
+| 2 | `REPORT_SPAM` | ✅ PRIVATE |
 | 2 | `GROUP_CREATE` | ✅ |
 | 2 | `GET_GROUP_MEMBERS` | ✅ |
 | 2 | `GROUP_RENAME` | ✅ |

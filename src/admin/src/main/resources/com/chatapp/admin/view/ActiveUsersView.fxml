@@ -30,7 +30,7 @@
     <HBox styleClass="page-head">
         <VBox spacing="4">
             <Label text="Người dùng hoạt động" styleClass="h1"/>
-            <Label text="Trong khoảng đã chọn: số lượt mở ứng dụng (= số lần đăng nhập thành công), số người khác nhau đã được gửi tin riêng và số nhóm đã gửi tin. Dữ liệu mẫu."
+            <Label text="Trong khoảng đã chọn: số lượt mở ứng dụng (= số lần đăng nhập thành công), số người khác nhau đã được gửi tin riêng và số nhóm đã gửi tin."
                    styleClass="small,muted" wrapText="true"/>
         </VBox>
     </HBox>
@@ -42,9 +42,9 @@
                     <DatePicker fx:id="fromDate"/>
                     <Label text="Đến" styleClass="small,muted"/>
                     <DatePicker fx:id="toDate"/>
-                    <Button text="Xem" styleClass="primary"/>
+                    <Button text="Xem" onAction="#onFilter" styleClass="primary"/>
                     <StackPane styleClass="search" alignment="CENTER_LEFT" prefWidth="200">
-                        <TextField promptText="Lọc theo tên" styleClass="sm"/>
+                        <TextField fx:id="searchField" promptText="Lọc theo tên" styleClass="sm"/>
                         <FontIcon iconLiteral="fth-search" translateX="10" mouseTransparent="true"/>
                     </StackPane>
                 </HBox>
@@ -56,9 +56,9 @@
                         <ToggleButton text="&lt;" toggleGroup="$operatorGroup"/>
                         <ToggleButton text="&gt;" styleClass="last" toggleGroup="$operatorGroup" selected="true"/>
                     </HBox>
-                    <Spinner editable="true" min="0" max="9999" initialValue="5"/>
+                    <Spinner fx:id="limit" editable="true" min="0" max="9999" initialValue="5"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="5 người" styleClass="small,muted"/>
+                    <Label fx:id="countLabel" styleClass="small,muted"/>
                 </HBox>
                 <StackPane styleClass="table-host" VBox.vgrow="ALWAYS">
                     <TableView fx:id="table">
@@ -69,12 +69,12 @@
                             <TableColumn fx:id="createdColumn" text="Ngày tạo" prefWidth="120"/>
                             <TableColumn fx:id="opensColumn" text="Mở ứng dụng" sortable="false" prefWidth="120"/>
                             <TableColumn fx:id="peopleColumn" text="Tin riêng (người)" sortable="false" prefWidth="170"/>
-                            <TableColumn fx:id="groupsColumn" text="Tin nhóm (nhóm)" sortable="false"/>
+                            <TableColumn fx:id="groupsColumn" text="Tin nhóm (nhóm)" sortable="false" minWidth="135"/>
                         </columns>
                     </TableView>
                 </StackPane>
                 <HBox styleClass="pager">
-                    <Label text="Khoảng 01/11/2026 – 08/11/2026"/>
+                    <Label fx:id="rangeLabel"/>
                 </HBox>
             </VBox>
         </Tab>

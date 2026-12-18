@@ -1,9 +1,15 @@
 package com.chatapp.user.net;
 
+import com.chatapp.common.protocol.dto.ChatDto.RewriteStyle;
 import com.chatapp.user.api.ChatApi;
+import com.chatapp.user.api.ChatApi.Around;
+import com.chatapp.user.api.ChatApi.AroundRequest;
 import com.chatapp.user.api.ChatApi.ChatMessage;
+import com.chatapp.user.api.ChatApi.ClearRequest;
+import com.chatapp.user.api.ChatApi.Cleared;
 import com.chatapp.user.api.ChatApi.Conversation;
 import com.chatapp.user.api.ChatApi.ConversationPage;
+import com.chatapp.user.api.ChatApi.HideRequest;
 import com.chatapp.user.api.ChatApi.HistoryRequest;
 import com.chatapp.user.api.ChatApi.History;
 import com.chatapp.user.api.ChatApi.MarkRead;
@@ -13,23 +19,35 @@ import com.chatapp.user.api.ChatApi.Opened;
 import com.chatapp.user.api.ChatApi.PageRequest;
 import com.chatapp.user.api.ChatApi.PublicUser;
 import com.chatapp.user.api.ChatApi.ReadState;
+import com.chatapp.user.api.ChatApi.ReportRequest;
+import com.chatapp.user.api.ChatApi.Rewrite;
+import com.chatapp.user.api.ChatApi.RewriteRequest;
+import com.chatapp.user.api.ChatApi.SearchMatch;
+import com.chatapp.user.api.ChatApi.SearchRequest;
+import com.chatapp.user.api.ChatApi.SearchResult;
 import com.chatapp.user.api.ChatApi.SendRequest;
 import com.chatapp.user.api.ChatApi.Sent;
+import com.chatapp.user.api.ChatApi.SuggestRequest;
+import com.chatapp.user.api.ChatApi.Suggestions;
 import com.chatapp.user.api.ChatRules;
+import com.chatapp.user.sample.SampleData;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Mock answers for the 1-1 chat commands, seen from {@code an_nguyen}. Conversations follow the V1 sample list;
  * people and blocks come from {@link MockFriends}, so blocking in S06 also blocks the chat (BR-06).
  * {@code MOCK_RECEIVE} exists only here: it plays the other person sending me a message, then pushes
- * {@code MESSAGE_NEW}, which the real server does when someone else sends. Changes live only while the app runs.
+ * {@code MESSAGE_NEW}, which the real server does when someone else sends. The AI commands answer canned texts
+ * instead of calling an LLM. Changes live only while the app runs.
  */
 public final class MockChat {
 
@@ -43,6 +61,9 @@ public final class MockChat {
         final long peer;
         final Instant createdAt;
         final List<ChatMessage> messages = new ArrayList<>();
+        /** My own view: hidden messages (UC-18) and everything up to the clear mark (UC-17) are gone. */
+        final Set<Long> hidden = new HashSet<>();
+        long clearedThrough;
         long lastRead;
 
         Conv(long id, long peer, Instant createdAt) {
@@ -54,6 +75,8 @@ public final class MockChat {
 
     // Handlers all run on the mock's single thread, so plain collections are enough.
     private final Map<Long, Conv> conversations = new LinkedHashMap<>();
+    /** People I reported whose report is still PENDING (one per person, UC-14). */
+    private final Set<Long> reported = new HashSet<>();
     private final MockFriends people;
     private final PublicUser me;
     private long nextMessageId = 500;
@@ -139,7 +162,7 @@ public final class MockChat {
             int limit = Math.min(Math.max(request.limit(), 1), ChatApi.PAGE_SIZE);
             if (request.afterMessageId() != null) {
                 // Newer than the mark, oldest first.
-                List<ChatMessage> newer = c.messages.stream()
+                List<ChatMessage> newer = visible(c).stream()
                         .filter(m -> m.messageId() > request.afterMessageId())
                         .sorted(Comparator.comparingLong(ChatMessage::messageId))
                         .toList();
@@ -147,7 +170,7 @@ public final class MockChat {
                 Long nextAfter = newer.size() > page.size() ? page.get(page.size() - 1).messageId() : null;
                 return new History(page, page.isEmpty() ? null : page.get(0).messageId(), nextAfter, unread(c));
             }
-            List<ChatMessage> older = c.messages.stream()
+            List<ChatMessage> older = visible(c).stream()
                     .filter(m -> request.beforeMessageId() == null || m.messageId() < request.beforeMessageId())
                     .sorted(Comparator.comparingLong(ChatMessage::messageId).reversed())
                     .toList();
@@ -178,6 +201,65 @@ public final class MockChat {
             c.lastRead = Math.max(c.lastRead, request.messageId());
             return new ReadState(c.lastRead, unread(c));
         });
+        mock.handle("HIDE_MESSAGES", payload -> {
+            HideRequest request = (HideRequest) payload;
+            Conv c = conversation(request.conversationId());
+            if (request.messageIds().isEmpty() || Set.copyOf(request.messageIds()).size() != request.messageIds().size()) {
+                throw new ServerException("VALIDATION", "Cần chọn ít nhất một tin nhắn, không trùng.", "messageIds");
+            }
+            // Hiding again is fine; one message from elsewhere and nothing is hidden.
+            if (!request.messageIds().stream().allMatch(id -> c.messages.stream().anyMatch(m -> m.messageId() == id))) {
+                throw new ServerException("NOT_FOUND", "Không tìm thấy tin nhắn.");
+            }
+            c.hidden.addAll(request.messageIds());
+            return null;
+        });
+        mock.handle("CLEAR_HISTORY", payload -> {
+            Conv c = conversation(((ClearRequest) payload).conversationId());
+            if (c.messages.isEmpty()) {
+                return new Cleared(Instant.now(), null);
+            }
+            c.clearedThrough = c.messages.get(c.messages.size() - 1).messageId();
+            return new Cleared(Instant.now(), c.clearedThrough);
+        });
+        mock.handle("SEARCH_MESSAGES", payload -> {
+            SearchRequest request = (SearchRequest) payload;
+            if (request.q() == null || request.q().isBlank()) {
+                throw new ServerException("VALIDATION", "Từ khóa tìm kiếm không hợp lệ.", "q");
+            }
+            List<Conv> scope = request.conversationId() == null
+                    ? List.copyOf(conversations.values()) : List.of(conversation(request.conversationId()));
+            List<SearchMatch> matches = scope.stream()
+                    .flatMap(c -> visible(c).stream().map(m -> new SearchMatch(m, publicUser(c.peer))))
+                    .filter(m -> ChatRules.hitParts(m.message().text(), request.q(), 0)[1] != null)
+                    .filter(m -> request.beforeMessageId() == null
+                            || m.message().messageId() < request.beforeMessageId())
+                    .sorted(Comparator.comparingLong((SearchMatch m) -> m.message().messageId()).reversed())
+                    .toList();
+            int limit = Math.min(Math.max(request.limit(), 1), ChatApi.PAGE_SIZE);
+            List<SearchMatch> page = matches.subList(0, Math.min(limit, matches.size()));
+            Long next = matches.size() > page.size() ? page.get(page.size() - 1).message().messageId() : null;
+            return new SearchResult(page, next, matches.size());
+        });
+        mock.handle("LOAD_AROUND", payload -> {
+            AroundRequest request = (AroundRequest) payload;
+            List<ChatMessage> items = visible(conversation(request.conversationId()));
+            int at = -1;
+            for (int i = 0; i < items.size(); i++) {
+                if (items.get(i).messageId() == request.messageId()) {
+                    at = i;
+                }
+            }
+            if (at < 0) {
+                throw new ServerException("NOT_FOUND", "Không tìm thấy tin nhắn.");
+            }
+            // The mark is one of the limit; the odd one out goes to the newer side; a short edge gives fewer.
+            int limit = Math.min(Math.max(request.limit(), 1), ChatApi.PAGE_SIZE);
+            int older = (limit - 1) / 2;
+            int from = Math.max(0, at - older);
+            int to = Math.min(items.size(), at + 1 + (limit - 1 - older));
+            return new Around(request.messageId(), List.copyOf(items.subList(from, to)));
+        });
         mock.handle("MOCK_RECEIVE", payload -> {
             Receive receive = (Receive) payload;
             if (blocked(receive.peerUserId())) {
@@ -190,10 +272,49 @@ public final class MockChat {
             mock.push("MESSAGE_NEW", new MessageNew(add(c, false, receive.text(), Instant.now())));
             return null;
         });
+        mock.handle("LLM_SUGGEST", payload -> {
+            conversation(((SuggestRequest) payload).conversationId());
+            return new Suggestions(SampleData.AI_SUGGESTIONS);
+        });
+        mock.handle("LLM_REWRITE", payload -> {
+            RewriteRequest request = (RewriteRequest) payload;
+            conversation(request.conversationId());
+            if (ChatRules.textError(request.draft()) != null) {
+                throw new ServerException("VALIDATION", "Bản nháp cần từ 1 đến 2000 ký tự hợp lệ và có nội dung.",
+                        "draft");
+            }
+            return new Rewrite(rewrite(request.draft().strip(), request.style()));
+        });
+        mock.handle("REPORT_SPAM", payload -> {
+            ReportRequest request = (ReportRequest) payload;
+            Conv c = conversation(request.conversationId());
+            if (c.messages.stream().noneMatch(m -> m.sender().userId() == c.peer)) {
+                throw new ServerException("VALIDATION", "Chỉ báo cáo được người đã nhắn tin cho bạn.",
+                        "conversationId");
+            }
+            if (!reported.add(c.peer)) {
+                throw new ServerException("CONFLICT", "Bạn đã báo cáo người này, báo cáo đang chờ xử lý.");
+            }
+            if (request.blockUser()) {
+                people.block(c.peer);
+            }
+            return null;
+        });
+    }
+
+    /** A visible stand-in for the LLM: each style changes the draft in its own simple way. */
+    private static String rewrite(String draft, RewriteStyle style) {
+        return switch (style) {
+            case SPELLING -> Character.toUpperCase(draft.charAt(0)) + draft.substring(1)
+                    + (draft.matches(".*[.!?]$") ? "" : ".");
+            case POLITE -> "Bạn ơi, " + draft + " Cảm ơn bạn nhiều!";
+            case SHORTER -> draft.split("(?<=[.!?])\\s+")[0];
+        };
     }
 
     private Conversation view(Conv c) {
-        ChatMessage last = c.messages.isEmpty() ? null : c.messages.get(c.messages.size() - 1);
+        List<ChatMessage> shown = visible(c);
+        ChatMessage last = shown.isEmpty() ? null : shown.get(shown.size() - 1);
         boolean blockedByMe = people.blockedByMe(c.peer);
         boolean peerWrote = c.messages.stream().anyMatch(m -> m.sender().userId() == c.peer);
         boolean friend = people.friend(c.peer);
@@ -201,6 +322,13 @@ public final class MockChat {
                 last == null ? null : last.messageId(), last == null ? null : last.sentAt(),
                 last == null ? null : last.text(), unread(c), friend, friend ? people.user(c.peer).online() : null,
                 blockedByMe, peerWrote);
+    }
+
+    /** The messages I still see, oldest first. */
+    private static List<ChatMessage> visible(Conv c) {
+        return c.messages.stream()
+                .filter(m -> m.messageId() > c.clearedThrough && !c.hidden.contains(m.messageId()))
+                .toList();
     }
 
     private Instant lastAt(Conv c) {
