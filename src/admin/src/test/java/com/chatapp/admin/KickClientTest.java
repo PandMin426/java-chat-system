@@ -17,7 +17,10 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** admin-spam plan step 2: KickClient against a fake ChatServer that answers one line like protocol.md. */
+/**
+ * admin-spam plan step 2 and admin-reset-email step 1: KickClient against a fake ChatServer that answers one line like
+ * protocol.md.
+ */
 class KickClientTest {
 
     @Test
@@ -40,6 +43,30 @@ class KickClientTest {
                     {"type":"ADMIN_KICK","reqId":1,"ok":false,"error":{"code":"FORBIDDEN","message":"x"}}""");
             KickClient client = new KickClient("localhost", server.getLocalPort(), "wrong");
             assertEquals("FORBIDDEN", assertThrows(IOException.class, () -> client.kick(102)).getMessage());
+        }
+    }
+
+    @Test
+    void resetPasswordSendsOnlyTheEmail() throws Exception {
+        try (ServerSocket server = new ServerSocket(0)) {
+            CompletableFuture<JsonNode> request = answerOnce(server, """
+                    {"type":"RESET_PASSWORD","reqId":1,"ok":true,"payload":{"message":"x"}}""");
+            new KickClient("localhost", server.getLocalPort(), "TestToken").resetPassword("an@example.test");
+            JsonNode sent = request.get(5, TimeUnit.SECONDS);
+            assertEquals("RESET_PASSWORD", sent.path("type").asText());
+            assertEquals(1, sent.path("payload").size());
+            assertEquals("an@example.test", sent.path("payload").path("email").asText());
+        }
+    }
+
+    @Test
+    void resetPasswordErrorThrowsItsCode() throws Exception {
+        try (ServerSocket server = new ServerSocket(0)) {
+            answerOnce(server, """
+                    {"type":"RESET_PASSWORD","reqId":1,"ok":false,"error":{"code":"UNAVAILABLE","message":"x"}}""");
+            KickClient client = new KickClient("localhost", server.getLocalPort(), "TestToken");
+            assertEquals("UNAVAILABLE",
+                    assertThrows(IOException.class, () -> client.resetPassword("an@example.test")).getMessage());
         }
     }
 

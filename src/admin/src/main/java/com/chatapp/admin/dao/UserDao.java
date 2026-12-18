@@ -119,6 +119,17 @@ public final class UserDao {
         });
     }
 
+    /** T19: ChatServer already mailed a random password (RESET_PASSWORD ACK); only the audit row is written here. */
+    public void logEmailReset(AdminUser actor, long userId) throws SQLException {
+        db.inTransaction(c -> {
+            requireFound(Db.query(c, """
+                    SELECT 1 FROM users WHERE user_id = ? AND system_role = 'USER' AND deleted_at IS NULL
+                    """, row -> 1, userId).size());
+            AuditDao.append(c, actor, "PASSWORD_RESET", userId, "Gửi qua email");
+            return null;
+        });
+    }
+
     /**
      * UC-35. Locking also resolves the PENDING spam reports about this user (D38), one SPAM_RESOLVED row each. The
      * caller ends the online session with {@code KickClient.kick} after this commits; the server already rechecks the

@@ -16,13 +16,16 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
 /**
- * AdminApp's commands to ChatServer (protocol.md): a new {@link Socket} per call with {@code adminToken} in the
- * request, one JSON line each way. Call it off the FX thread.
+ * AdminApp's commands to ChatServer (protocol.md): a new {@link Socket} per call, one JSON line each way.
+ * {@code ADMIN_KICK} carries {@code adminToken}; {@code RESET_PASSWORD} is a pre-login command and sends only the
+ * email. Call it off the FX thread.
  */
 public final class KickClient {
 
     private static final int CONNECT_MS = 3000;
     private static final int READ_MS = 5000;
+    /** ChatServer answers RESET_PASSWORD only after SMTP accepted the mail (10 s limit per SMTP step there). */
+    private static final int RESET_READ_MS = 30000;
 
     private final String host;
     private final int port;
@@ -45,14 +48,22 @@ public final class KickClient {
      * throws, with the error code (e.g. FORBIDDEN) as the message.
      */
     public void kick(long userId) throws IOException {
-        call("ADMIN_KICK", JsonNodeFactory.instance.objectNode().put("userId", userId));
+        call("ADMIN_KICK", JsonNodeFactory.instance.objectNode().put("userId", userId).put("adminToken", adminToken),
+                READ_MS);
     }
 
-    private void call(String type, ObjectNode payload) throws IOException {
-        payload.put("adminToken", adminToken);
+    /**
+     * RESET_PASSWORD (T19): ChatServer mails a random password to {@code email} and only then stores it. Returns on
+     * ACK; an error answer throws with its code (VALIDATION, UNAVAILABLE, INTERNAL).
+     */
+    public void resetPassword(String email) throws IOException {
+        call("RESET_PASSWORD", JsonNodeFactory.instance.objectNode().put("email", email), RESET_READ_MS);
+    }
+
+    private void call(String type, ObjectNode payload, int readMs) throws IOException {
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress(host, port), CONNECT_MS);
-            socket.setSoTimeout(READ_MS);
+            socket.setSoTimeout(readMs);
             OutputStream out = socket.getOutputStream();
             out.write(JsonCodec.encode(new Request(type, 1, payload)));
             out.write('\n');

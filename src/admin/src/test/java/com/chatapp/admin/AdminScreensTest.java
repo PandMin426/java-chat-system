@@ -20,12 +20,20 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** S10–S14 against a throw-away schema (see {@link TestDb}): real login, real rows, dialogs that write. */
 class AdminScreensTest {
@@ -197,6 +205,89 @@ class AdminScreensTest {
         waitShows("Mở khóa");
         assertEquals(1, test.count("SELECT count(*) FROM users WHERE username = 's11_lock' AND account_status = 'LOCKED'"));
         AdminSession.useKickClient(null);
+    }
+
+    /** T19: ChatServer ACKs RESET_PASSWORD, the dialog closes and AdminApp writes only the audit row. */
+    @Test
+    void resetDialogSendsTheEmailThroughChatServer() throws Exception {
+        addUser("s11c_mail", "ACTIVE");
+        try (ServerSocket server = new ServerSocket(0)) {
+            CompletableFuture<String> request = CompletableFuture.supplyAsync(() -> {
+                try (Socket socket = server.accept()) {
+                    String line = new BufferedReader(new InputStreamReader(socket.getInputStream(),
+                            StandardCharsets.UTF_8)).readLine();
+                    socket.getOutputStream().write("""
+                            {"type":"RESET_PASSWORD","reqId":1,"ok":true,"payload":{"message":"x"}}
+                            """.getBytes(StandardCharsets.UTF_8));
+                    return line;
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            AdminSession.useKickClient(new KickClient("localhost", server.getLocalPort(), "TestToken"));
+            Parent dialog = openResetDialog("s11c_mail");
+            click(dialog, "Gửi mật khẩu ngẫu nhiên qua email");
+            String sent = request.get(5, TimeUnit.SECONDS);
+            assertTrue(sent.contains("\"RESET_PASSWORD\"") && sent.contains("\"s11c_mail@example.test\"")
+                    && !sent.contains("adminToken"), sent);
+            FxTestSupport.waitUntil("dialog closed", () -> !shows("Hoặc gửi mật khẩu ngẫu nhiên qua email"));
+        } finally {
+            AdminSession.useKickClient(null);
+        }
+        assertEquals(1, test.count("""
+                SELECT count(*) FROM admin_audit_log a JOIN users u ON u.user_id = a.target_user_id
+                WHERE u.username = 's11c_mail' AND a.event_type = 'PASSWORD_RESET' AND a.detail = 'Gửi qua email'
+                """));
+    }
+
+    /** No ChatServer: one line in the dialog and no audit row. */
+    @Test
+    void resetDialogEmailShowsTheErrorWithoutAChatServer() throws Exception {
+        addUser("s11c_nosrv", "ACTIVE");
+        useNoChatServer();
+        try {
+            Parent dialog = openResetDialog("s11c_nosrv");
+            click(dialog, "Gửi mật khẩu ngẫu nhiên qua email");
+            waitShows("Không kết nối được ChatServer. Mật khẩu chưa đổi.");
+        } finally {
+            AdminSession.useKickClient(null);
+        }
+        assertEquals(0, test.count("""
+                SELECT count(*) FROM admin_audit_log a JOIN users u ON u.user_id = a.target_user_id
+                WHERE u.username = 's11c_nosrv' AND a.event_type = 'PASSWORD_RESET'
+                """));
+    }
+
+    /** A locked account cannot get the mail (the server would answer VALIDATION). */
+    @Test
+    void resetDialogDisablesEmailForALockedUser() throws Exception {
+        addUser("s11c_locked", "LOCKED");
+        Parent dialog = openResetDialog("s11c_locked");
+        waitShows("Tài khoản đang khóa nên không gửi mật khẩu qua email được.");
+        assertTrue(FxTestSupport.onFx(() -> FxTestSupport.nodes(dialog).stream()
+                .anyMatch(n -> n instanceof ButtonBase b && "Gửi mật khẩu ngẫu nhiên qua email".equals(b.getText())
+                        && b.isDisabled())));
+    }
+
+    private static void addUser(String username, String status) throws Exception {
+        test.execute("""
+                INSERT INTO users (username, email, password_hash, full_name, registration_source, account_status)
+                VALUES ('%1$s', '%1$s@example.test', 'x', 'Người Thử S11c', 'SELF_REGISTERED', '%2$s')
+                """.formatted(username, status));
+    }
+
+    /** Signs in, finds the user on S11, selects the row and opens "Đặt lại mật khẩu". */
+    private Parent openResetDialog(String username) throws Exception {
+        signIn();
+        type(root(), "Họ tên hoặc tên đăng nhập", username);
+        waitShows("1 tài khoản · không gồm tài khoản đã xóa");
+        FxTestSupport.onFx(() -> {
+            table(root()).getSelectionModel().select(0);
+            return null;
+        });
+        click(root(), "Đặt lại mật khẩu");
+        FxTestSupport.waitUntil("reset dialog", () -> shows("Hoặc gửi mật khẩu ngẫu nhiên qua email"));
+        return lastDialog();
     }
 
     /** KickClient aimed at a port nobody listens on. */

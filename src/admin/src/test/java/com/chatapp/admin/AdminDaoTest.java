@@ -156,6 +156,22 @@ class AdminDaoTest {
     }
 
     @Test
+    void emailResetOnlyWritesTheAuditRow() throws Exception {
+        long id = users.create(admin, form("new_mail", "new_mail@example.test"), "Initial2026");
+        test.execute("UPDATE users SET must_change_password = false WHERE user_id = " + id);
+        users.logEmailReset(admin, id);
+        String hash = test.db.read(c -> Db.query(c,
+                "SELECT password_hash FROM users WHERE user_id = ? AND NOT must_change_password",
+                row -> row.getString(1), id).get(0));
+        assertTrue(Passwords.matches("Initial2026", hash));
+        assertEquals(1, test.count("""
+                SELECT count(*) FROM admin_audit_log
+                WHERE event_type = 'PASSWORD_RESET' AND target_user_id = ? AND detail = 'Gửi qua email'
+                """, id));
+        refused("Người dùng không còn tồn tại. Tải lại danh sách.", () -> users.logEmailReset(admin, -1));
+    }
+
+    @Test
     void lockResolvesPendingReportsAndUnlockRestores() throws Exception {
         long id = users.create(admin, form("new_lock", "new_lock@example.test"), "Initial2026");
         test.execute("""
