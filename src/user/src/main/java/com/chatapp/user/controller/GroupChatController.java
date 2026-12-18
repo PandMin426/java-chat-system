@@ -2,13 +2,15 @@ package com.chatapp.user.controller;
 
 import com.chatapp.common.protocol.dto.GroupDto.Member;
 import com.chatapp.common.protocol.dto.GroupDto.Roster;
+import com.chatapp.common.protocol.dto.GroupDto.Rotation;
 import com.chatapp.user.AppSession;
 import com.chatapp.user.Navigator;
-import com.chatapp.user.api.ChatApi;
 import com.chatapp.user.api.ChatApi.ChatMessage;
 import com.chatapp.user.api.ChatApi.Conversation;
+import com.chatapp.user.api.ChatApi;
 import com.chatapp.user.api.ChatRules;
 import com.chatapp.user.api.GroupApi;
+import com.chatapp.user.crypto.GroupEncryption;
 import com.chatapp.user.net.ErrorText;
 import com.chatapp.user.net.ServerConnection;
 import javafx.application.Platform;
@@ -20,20 +22,24 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.time.format.DateTimeFormatter;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/** S05. No group plaintext is sent or rendered before the device grant flow is available. */
+/** S05. Enable sending only with the current grant and authenticate history one epoch at a time. */
 public class GroupChatController {
     @FXML private ListView<Conversation> conversationList;
     @FXML private VBox messageBox, memberBox, infoPanel;
@@ -45,7 +51,21 @@ public class GroupChatController {
     private int revision;
     private int listRevision;
     private final long ticket = AppSession.ticket();
-    private final Set<Long> displayed = new HashSet<>();
+    @FXML private HBox composer;
+    @FXML private TextArea composerField;
+    @FXML private ScrollPane historyScroll;
+    @FXML private Button sendButton, olderButton;
+    private final TreeMap<Long, Line> lines = new TreeMap<>();
+    private GroupEncryption encryption;
+    private Long before;
+    private long marked, unread, loadedIncoming;
+    private boolean sending, marking, loading;
+    private String notice = "";
+    private final Consumer<Object> rotation = payload -> Platform.runLater(() -> {
+        if (active() && ((Rotation) payload).conversationId() == id) {
+            refresh();
+        }
+    });
     private final Consumer<Object> incoming = payload -> Platform.runLater(() -> {
         if (!active()) {
             return;
@@ -61,9 +81,24 @@ public class GroupChatController {
         id = group;
         ServerConnection socket = AppSession.connection();
         socket.onPush("MESSAGE_NEW", incoming);
+        socket.onPush("GROUP_KEY_ROTATED", rotation);
+        composerField.textProperty().addListener((obs, old, value) -> {
+            notice = "";
+            updateComposer();
+        });
+        composerField.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ENTER && !event.isShiftDown()) {
+                event.consume();
+                onSend();
+            }
+        });
         conversationList.sceneProperty().addListener((obs, old, scene) -> {
             if (old != null && scene == null) {
                 socket.offPush("MESSAGE_NEW", incoming);
+                socket.offPush("GROUP_KEY_ROTATED", rotation);
+                lines.clear();
+                messageBox.getChildren().clear();
+                encryption = null;
             }
         });
         ChatViews.setupConversations(conversationList);
@@ -90,14 +125,22 @@ public class GroupChatController {
         }));
     }
 
+    @FXML
     private void refresh() {
+        refresh(true);
+    }
+
+    private void refresh(boolean retryConflict) {
         if (!active()) {
             return;
         }
         int request = ++revision;
+        composer.setDisable(true);
         reloadList();
         setBusy(true);
         status.setText("Đang tải nhóm…");
+        var registration = AppSession.deviceReady();
+        boolean registering = !registration.isDone();
         GroupApi.members(id).whenComplete((data, error) -> Platform.runLater(() -> {
             if (!active() || request != revision) {
                 return;
@@ -115,7 +158,8 @@ public class GroupChatController {
             roster = data;
             render();
             setBusy(false);
-            AppSession.deviceReady().thenAccept(ready -> Platform.runLater(() -> {
+            status.setText("Đang chờ thiết lập khóa nhóm");
+            registration.thenAccept(ready -> Platform.runLater(() -> {
                 if (!active() || request != revision) {
                     return;
                 }
@@ -123,34 +167,199 @@ public class GroupChatController {
                     status.setText("Chưa đăng ký được khóa thiết bị. Hãy đăng nhập lại.");
                     return;
                 }
-                status.setText("PENDING".equals(data.group().epochStatus())
-                        ? "Đang chờ thiết lập khóa nhóm" : "Chưa có khóa để gửi tin nhắn.");
-                loadHistory(request);
+                // A roster queried before binding may have canSend=false even for an existing device.
+                if (registering) {
+                    refresh(retryConflict);
+                    return;
+                }
+                encryption = AppSession.encryption();
+                loadHistory(request, null);
+                if (encryption == null) {
+                    return;
+                }
+                boolean pending = "PENDING".equals(data.group().epochStatus());
+                CompletableFuture<?> setup = pending ? encryption.issue(data) : encryption.ready(data);
+                setup.orTimeout(15, TimeUnit.SECONDS).whenComplete((result, failure) -> Platform.runLater(() -> {
+                    if (!active() || request != revision) {
+                        return;
+                    }
+                    var rejected = ErrorText.server(failure);
+                    if (failure != null) {
+                        if (retryConflict && rejected != null && "CONFLICT".equals(rejected.code())) {
+                            refresh(false);
+                        } else {
+                            status.setText("Chưa lấy được khóa nhóm. Hãy tải lại.");
+                        }
+                    } else if (pending) {
+                        refresh(false);
+                    } else {
+                        composer.setDisable(false);
+                        updateComposer();
+                    }
+                }));
             }));
         }));
     }
 
-    private void loadHistory(int request) {
-        ChatApi.history(id, null).whenComplete((page, error) -> Platform.runLater(() -> {
+    private void updateComposer() {
+        String warning = ChatRules.textError(composerField.getText());
+        sendButton.setDisable(sending || warning != null);
+        if (!composer.isDisabled()) {
+            status.setText(warning != null && !warning.isEmpty() ? warning : notice);
+        }
+    }
+
+    @FXML
+    private void onSend() {
+        String draft = composerField.getText();
+        if (sending || composer.isDisabled() || ChatRules.textError(draft) != null || !active()) {
+            return;
+        }
+        sending = true;
+        notice = "";
+        updateComposer();
+        encryption.send(roster, draft).whenComplete((message, failure) -> Platform.runLater(() -> {
+            if (!active()) {
+                return;
+            }
+            sending = false;
+            if (failure == null) {
+                if (draft.equals(composerField.getText())) {
+                    composerField.clear();
+                }
+                append(message);
+                reloadList();
+            } else {
+                var rejected = ErrorText.server(failure);
+                if (rejected == null) {
+                    notice = "Chưa xác nhận gửi. Kiểm tra lịch sử trước khi gửi lại.";
+                } else if ("CONFLICT".equals(rejected.code())) {
+                    notice = "Khóa nhóm vừa thay đổi. Hãy bấm Gửi lại.";
+                } else {
+                    notice = GroupApi.error(failure);
+                }
+                refresh();
+            }
+            updateComposer();
+        }));
+    }
+
+    @FXML
+    private void onOlder() {
+        if (before != null) {
+            loadHistory(revision, before);
+        }
+    }
+
+    private void loadHistory(int request, Long cursor) {
+        loading = true;
+        if (cursor == null) {
+            before = null;
+            loadedIncoming = 0;
+            olderButton.setManaged(false);
+            olderButton.setVisible(false);
+            lines.clear();
+            messageBox.getChildren().clear();
+        }
+        olderButton.setDisable(true);
+        ChatApi.history(id, cursor).whenComplete((page, error) -> Platform.runLater(() -> {
             if (!active() || request != revision) {
                 return;
             }
+            olderButton.setDisable(false);
             if (error != null) {
                 status.setText(GroupApi.error(error));
                 return;
             }
+            if (cursor == null) {
+                unread = page.unreadCount();
+            }
+            loading = false;
+            before = page.nextBeforeMessageId();
+            olderButton.setVisible(before != null);
+            olderButton.setManaged(before != null);
             for (ChatMessage message : page.items().reversed()) {
                 append(message);
+                Line line = lines.get(message.messageId());
+                if (line != null && line.incoming && !line.inHistory) {
+                    line.inHistory = true;
+                    loadedIncoming++;
+                }
             }
+            markRead();
         }));
     }
 
     private void append(ChatMessage message) {
-        if (message.conversationId() == id && displayed.add(message.messageId())) {
-            Label line = new Label(message.sender().fullName() + " · Tin nhắn đã mã hóa · "
-                    + ChatRules.time(ChatRules.local(message.sentAt())));
-            line.getStyleClass().addAll("small", "muted");
-            messageBox.getChildren().add(line);
+        if (message.conversationId() != id || !ChatApi.GROUP.equals(message.conversationType())
+                || lines.containsKey(message.messageId())) {
+            return;
+        }
+        long mid = message.messageId();
+        Label placeholder = new Label(message.sender().fullName() + " · Tin nhắn đã mã hóa · "
+                + ChatRules.time(ChatRules.local(message.sentAt())));
+        placeholder.getStyleClass().addAll("small", "muted");
+        Line line = new Line(placeholder, message.sender().userId() != AppSession.currentUser().userId());
+        lines.put(mid, line);
+        int index = lines.headMap(mid).size();
+        messageBox.getChildren().add(index, placeholder);
+        if (encryption == null) {
+            return;
+        }
+        encryption.decrypt(message).whenComplete((text, error) -> Platform.runLater(() -> {
+            if (!active() || lines.get(mid) != line) {
+                return;
+            }
+            if (error != null) {
+                placeholder.setText("Không đọc được tin này");
+                return;
+            }
+            int position = messageBox.getChildren().indexOf(line.placeholder);
+            messageBox.getChildren().set(position, ChatViews.groupMessage(message, text, !line.incoming));
+            line.verified = true;
+            if (mid == lines.lastKey()) {
+                Platform.runLater(() -> historyScroll.setVvalue(1));
+            }
+            markRead();
+        }));
+    }
+
+    private void markRead() {
+        if (loading || marking || (before != null && loadedIncoming < unread)) {
+            return;
+        }
+        long latest = marked;
+        for (var entry : lines.entrySet()) {
+            if (!entry.getValue().verified) {
+                break;
+            }
+            if (entry.getValue().incoming && entry.getKey() > latest) {
+                latest = entry.getKey();
+            }
+        }
+        if (latest == marked) {
+            return;
+        }
+        marking = true;
+        ChatApi.markRead(id, latest).whenComplete((state, error) -> Platform.runLater(() -> {
+            marking = false;
+            if (active() && error == null) {
+                marked = state.lastReadMessageId();
+                unread = state.unreadCount();
+                reloadList();
+                markRead();
+            }
+        }));
+    }
+
+    private static final class Line {
+        private final Label placeholder;
+        private final boolean incoming;
+        private boolean verified, inHistory;
+
+        Line(Label placeholder, boolean incoming) {
+            this.placeholder = placeholder;
+            this.incoming = incoming;
         }
     }
 
@@ -216,7 +425,6 @@ public class GroupChatController {
 
     private void submit(CompletableFuture<?> command) {
         setBusy(true);
-        ++revision;
         command.whenComplete((ignored, error) -> Platform.runLater(() -> {
             if (!active()) {
                 return;

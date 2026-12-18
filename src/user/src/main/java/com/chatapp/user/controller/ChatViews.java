@@ -246,4 +246,11 @@ final class ChatViews {
                 "Trong nhóm chung hai bên vẫn chat bình thường. Bạn có thể bỏ chặn trong Bạn bè › Đã chặn.", "Chặn",
                 onConfirm);
     }
+
+    static Node groupMessage(ChatApi.ChatMessage message, String text, boolean mine) {
+        String sender = message.sender().fullName();
+        String time = ChatRules.time(ChatRules.local(message.sentAt()));
+        return messageLine(new Message(mine ? Kind.OUT : Kind.IN, sender, mine ? null : initials(sender),
+                text, null, null, time, false));
+    }
 }

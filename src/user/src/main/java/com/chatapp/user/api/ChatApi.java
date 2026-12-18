@@ -3,6 +3,7 @@ package com.chatapp.user.api;
 import com.chatapp.common.protocol.dto.ChatDto.RewriteStyle;
 import com.chatapp.common.protocol.dto.SpamDto.Reason;
 import com.chatapp.user.AppSession;
+import com.chatapp.user.net.ServerConnection;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -10,7 +11,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-/** S04/S05 conversation and history reads, plus PRIVATE chat actions for S04, S08 and D02. */
+/** Shared S04/S05 history, sends and read receipts, plus private search, AI and spam reports. */
 public final class ChatApi {
 
     public static final String PRIVATE = "PRIVATE";
@@ -27,11 +28,11 @@ public final class ChatApi {
                                Long lastMessageId, Instant lastMessageAt, String privatePreviewText, long unreadCount,
                                boolean peerIsFriend, Boolean peerOnline, boolean blockedByMe, boolean canReportSpam,
                                String groupName, Instant closedAt, String myGroupRole, Integer memberCount,
-                               String epochStatus, Boolean canSend) {
+                               String epochStatus, Boolean canSend, Long epochId, Long myPeriodId) {
         public Conversation(long id, String type, PublicUser peer, Instant createdAt, Long lastId, Instant lastAt,
                             String preview, long unread, boolean friend, Boolean online, boolean blocked, boolean report) {
             this(id, type, peer, createdAt, lastId, lastAt, preview, unread, friend, online, blocked, report,
-                    null, null, null, null, null, null);
+                    null, null, null, null, null, null, null, null);
         }
 
         public boolean group() {
@@ -229,5 +230,14 @@ public final class ChatApi {
     public static CompletableFuture<Void> reportSpam(long conversationId, List<Reason> reasons, boolean blockUser) {
         return AppSession.connection()
                 .send("REPORT_SPAM", new ReportRequest(conversationId, reasons, blockUser), Void.class);
+    }
+
+    public record EncryptedSend(long conversationId, String conversationType, byte[] ciphertext, int payloadVersion,
+                                long epochId, long senderDeviceId, long senderPeriodId) {
+    }
+
+    public static CompletableFuture<ChatMessage> sendGroup(ServerConnection socket, EncryptedSend payload) {
+        return socket.send("SEND_MESSAGE", payload, Sent.class)
+                .orTimeout(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS).thenApply(Sent::message);
     }
 }

@@ -1,11 +1,15 @@
 package com.chatapp.user;
 
 import com.chatapp.common.config.AppConfig;
+import com.chatapp.common.crypto.CryptoUtil;
+import com.chatapp.common.protocol.dto.GroupDto.Device;
+import com.chatapp.common.protocol.dto.GroupDto.Rotation;
 import com.chatapp.user.api.AuthApi.Profile;
 import com.chatapp.user.api.ChatApi;
 import com.chatapp.user.api.FriendApi;
 import com.chatapp.user.api.GroupApi;
 import com.chatapp.user.crypto.DeviceKeyStore;
+import com.chatapp.user.crypto.GroupEncryption;
 import com.chatapp.user.net.MockAuth;
 import com.chatapp.user.net.MockChat;
 import com.chatapp.user.net.MockFriends;
@@ -26,7 +30,8 @@ public final class AppSession {
     /** Push type → payload record for {@link TcpServerConnection}; each UI feature adds the pushes it listens to. */
     private static final Map<String, Class<?>> PUSH_TYPES = Map.of(
             "FRIEND_STATUS", FriendApi.FriendStatus.class,
-            "MESSAGE_NEW", ChatApi.MessageNew.class);
+            "MESSAGE_NEW", ChatApi.MessageNew.class,
+            "GROUP_KEY_ROTATED", Rotation.class);
 
     private static AppConfig config;
     private static ServerConnection connection;
@@ -35,7 +40,19 @@ public final class AppSession {
     /** Bumped by every login, logout and session end, so a late {@code LOGIN} answer can tell it is stale. */
     private static long loginId;
     private static volatile Profile currentUser;
+    private static GroupEncryption encryption;
     private static CompletableFuture<Boolean> deviceReady = CompletableFuture.completedFuture(false);
+
+    public static synchronized GroupEncryption encryption() {
+        return encryption;
+    }
+
+    private static void clearKeys() {
+        if (encryption != null) {
+            encryption.close();
+            encryption = null;
+        }
+    }
 
     /** Keep S04 usable while generating the local key. Never submit an old login's key on a new socket. */
     public static synchronized void registerDevice(long ticket) {
@@ -56,9 +73,19 @@ public final class AppSession {
             if (!isCurrent(ticket)) {
                 return CompletableFuture.completedFuture(false);
             }
-            return GroupApi.register(socket, identity).thenApply(result -> isCurrent(ticket)
-                    && result.deviceId() > 0 && identity.uid().equals(result.deviceUid()));
+            return GroupApi.register(socket, identity).thenApply(result -> bindDevice(ticket, socket, identity, result));
         }).exceptionally(error -> false);
+    }
+
+    static synchronized boolean bindDevice(long ticket, ServerConnection socket, DeviceKeyStore.Identity identity,
+                                           Device result) {
+        if (!isCurrent(ticket) || currentUser == null || sessionConnection != socket || result.deviceId() <= 0
+                || !identity.uid().equals(result.deviceUid()) || result.keyFormatVersion() != CryptoUtil.KEY_FORMAT_VERSION) {
+            return false;
+        }
+        clearKeys();
+        encryption = new GroupEncryption(socket, currentUser.userId(), result.deviceId(), identity.keys());
+        return true;
     }
 
     public static synchronized CompletableFuture<Boolean> deviceReady() {
@@ -105,6 +132,7 @@ public final class AppSession {
 
     /** Call before sending {@code LOGIN}; the ticket stays valid until the next login, logout or session end. */
     public static synchronized long beginLogin() {
+        clearKeys();
         deviceReady = CompletableFuture.completedFuture(connection() instanceof MockServerConnection);
         sessionConnection = connection();
         currentUser = null;
@@ -212,6 +240,7 @@ public final class AppSession {
     }
 
     private static synchronized void end() {
+        clearKeys();
         deviceReady = CompletableFuture.completedFuture(false);
         sessionConnection = null;
         currentUser = null;

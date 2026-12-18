@@ -1,6 +1,9 @@
 package com.chatapp.server;
 
 import com.chatapp.common.crypto.CryptoUtil;
+import com.chatapp.common.protocol.dto.GroupDto.Grant;
+import javax.crypto.SecretKey;
+import java.security.KeyPair;
 import com.chatapp.common.protocol.ErrorCode;
 import com.chatapp.common.protocol.Request;
 import com.chatapp.common.security.Passwords;
@@ -50,6 +53,15 @@ class GroupFlowTest {
     @Primary
     static class FailingKeys extends GroupKeyRepository {
         private static volatile long failGroup;
+        private static volatile long failActivation;
+
+        @Override
+        public java.time.Instant activate(long group, long epoch) {
+            if (group == failActivation) {
+                throw new IllegalStateException("Simulated activation failure");
+            }
+            return super.activate(group, epoch);
+        }
 
         FailingKeys(JdbcTemplate jdbc) {
             super(jdbc);
@@ -308,7 +320,7 @@ class GroupFlowTest {
         }
     }
 
-    // Simulate a completed M9 batch without implementing key issuance on ChatServer.
+    // Historical v1 fixtures remain visible to the correct device even though new writes require v2.
     private static void seedEncrypted(long g, User sender) {
         long epoch = pending(g);
         jdbc.update("""
@@ -452,4 +464,255 @@ class GroupFlowTest {
 
     private record User(long id, String username) {
     }
+
+    @Test
+    void atomicIssuanceOfflineHistoryAndCutover() throws Exception {
+        User a = user("e_a"), b = user("e_b"), c = user("e_c"), d = user("e_d");
+        var aKey = CryptoUtil.generateDeviceKeyPair();
+        var bKey = CryptoUtil.generateDeviceKeyPair();
+        var cKey = CryptoUtil.generateDeviceKeyPair();
+        var cLogin = registration(cKey);
+        try (TestClient alice = login(a); TestClient bob = login(b); TestClient outside = login(d);
+             var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            long group = createGroup(alice, b, c);
+            assertError(outside.request("GET_MEMBER_KEYS", id(group)), "NOT_FOUND");
+            assertError(alice.request("GET_MEMBER_KEYS", id(group)), "NOT_FOUND");
+            long device = ok(alice.request("UPLOAD_PUBLIC_KEY", registration(aKey))).path("deviceId").asLong();
+            long bDevice = ok(bob.request("UPLOAD_PUBLIC_KEY", registration(bKey))).path("deviceId").asLong();
+            try (TestClient third = login(c)) {
+                ok(third.request("UPLOAD_PUBLIC_KEY", cLogin));
+                ok(third.request("LOGOUT", Map.of()));
+            }
+            var directory = ok(alice.request("GET_MEMBER_KEYS", id(group)));
+            long epoch = directory.path("epochId").asLong();
+            long period = summary(alice, group).path("myPeriodId").asLong();
+            assertEquals(3, directory.path("recipients").size());
+            assertEquals(epoch, summary(bob, group).path("epochId").asLong());
+            var lookup = Map.of("conversationId", group, "epochId", epoch);
+            var ctx = new CryptoUtil.Context(group, epoch, a.id(), device, period);
+            var firstKey = CryptoUtil.generateGroupKey();
+            var first = wrap(group, directory, firstKey);
+            var second = wrap(group, directory, CryptoUtil.generateGroupKey());
+            var firstBatch = batch(group, epoch, first);
+            var secondBatch = batch(group, epoch, second);
+            var early = encrypted(ctx, firstKey, "early");
+            assertError(alice.request("SEND_MESSAGE", early), "CONFLICT");
+            assertError(outside.request("UPLOAD_KEY_GRANTS", firstBatch), "NOT_FOUND");
+            assertError(alice.request("UPLOAD_KEY_GRANTS", batch(group, epoch, first.subList(1, 3))), "CONFLICT");
+            assertError(alice.request("UPLOAD_KEY_GRANTS", batch(group, epoch,
+                    List.of(first.getFirst(), first.getFirst(), first.getLast()))), "VALIDATION");
+            var extra = new java.util.ArrayList<>(first);
+            extra.add(new Grant(Long.MAX_VALUE, period, new byte[256], 2));
+            assertError(alice.request("UPLOAD_KEY_GRANTS", batch(group, epoch, extra)), "CONFLICT");
+            assertError(alice.request("UPLOAD_KEY_GRANTS", batch(group, epoch + 1, first)), "CONFLICT");
+            for (Grant invalid : List.of(new Grant(device, period, new byte[256], 1),
+                    new Grant(device, period, new byte[255], 2))) {
+                assertError(alice.request("UPLOAD_KEY_GRANTS", batch(group, epoch, List.of(invalid))), "VALIDATION");
+            }
+            FailingKeys.failActivation = group;
+            try {
+                assertError(alice.request("UPLOAD_KEY_GRANTS", firstBatch), "INTERNAL");
+                assertEquals(0, count("SELECT count(*) FROM group_key_grants WHERE key_epoch_id=?", epoch));
+                assertEquals(epoch, pending(group));
+            } finally {
+                FailingKeys.failActivation = 0;
+            }
+            var one = pool.submit(() -> alice.request("UPLOAD_KEY_GRANTS", firstBatch));
+            var two = pool.submit(() -> bob.request("UPLOAD_KEY_GRANTS", secondBatch));
+            JsonNode r1 = one.get(8, TimeUnit.SECONDS), r2 = two.get(8, TimeUnit.SECONDS);
+            boolean won = r1.path("ok").asBoolean();
+            var accepted = ok(won ? r1 : r2);
+            assertError(won ? r2 : r1, "CONFLICT");
+            assertEquals(accepted, ok(alice.request("UPLOAD_KEY_GRANTS", won ? firstBatch : secondBatch)));
+            assertEquals(3, count("SELECT count(*) FROM group_key_grants WHERE key_epoch_id=?", epoch));
+            assertTrue(summary(alice, group).path("canSend").asBoolean());
+            assertError(alice.request("GET_MEMBER_KEYS", id(group)), "CONFLICT");
+            assertError(outside.request("GET_KEY_GRANTS", lookup), "NOT_FOUND");
+            var key = fetch(alice, group, epoch, a, aKey);
+            assertEquals(key, fetch(bob, group, epoch, b, bKey));
+            var body = encrypted(ctx, key, "Tin nhóm thử 🐳");
+            for (String bad : List.of("not-base64", "AQ==", "A".repeat(8040))) {
+                var invalid = new java.util.HashMap<>(body);
+                invalid.put("ciphertext", bad);
+                assertError(alice.request("SEND_MESSAGE", invalid), "VALIDATION");
+            }
+            for (String field : List.of("payloadVersion", "epochId", "senderDeviceId", "senderPeriodId")) {
+                var invalid = new java.util.HashMap<>(body);
+                invalid.put(field, field.equals("payloadVersion") ? 1 : 0);
+                assertError(alice.request("SEND_MESSAGE", invalid), "VALIDATION");
+            }
+            var mixed = new java.util.HashMap<>(body);
+            mixed.put("text", "no plaintext");
+            assertError(alice.request("SEND_MESSAGE", mixed), "VALIDATION");
+            assertError(bob.request("SEND_MESSAGE", body), "FORBIDDEN");
+            var forged = new java.util.HashMap<>(body);
+            forged.put("senderPeriodId", Long.MAX_VALUE);
+            assertError(alice.request("SEND_MESSAGE", forged), "FORBIDDEN");
+            var receipt = ok(alice.request("SEND_MESSAGE", body)).path("message");
+            assertFalse(receipt.has("text"));
+            JsonNode push = bob.read();
+            while (push.path("type").asText().equals("GROUP_KEY_ROTATED")) {
+                push = bob.read();
+            }
+            assertEquals(receipt, push.at("/payload/message"));
+            assertEquals("Tin nhóm thử 🐳", CryptoUtil.decrypt(receipt.path("ciphertext").binaryValue(), key, ctx));
+            assertEquals(1, count("SELECT count(*) FROM messages WHERE conversation_id=? AND text_content IS NULL "
+                    + "AND ciphertext=?", group, receipt.path("ciphertext").binaryValue()));
+            assertEquals(1, summary(bob, group).path("unreadCount").asInt());
+            var read = Map.of("conversationId", group, "messageId", receipt.path("messageId").asLong());
+            assertEquals(0, ok(bob.request("MARK_READ", read)).path("unreadCount").asInt());
+            assertError(outside.request("MARK_READ", read), "NOT_FOUND");
+            try (TestClient third = login(c)) {
+                ok(third.request("UPLOAD_PUBLIC_KEY", cLogin));
+                assertEquals(key, fetch(third, group, epoch, c, cKey));
+                assertEquals(receipt, ok(third.request("LOAD_HISTORY", id(group))).at("/items/0"));
+            }
+            for (int i = 0; i < 50; i++) {
+                ok(alice.request("SEND_MESSAGE", encrypted(ctx, key, "page " + i)));
+            }
+            var page = ok(bob.request("LOAD_HISTORY", id(group)));
+            assertEquals(50, page.path("items").size());
+            assertEquals(receipt, ok(bob.request("LOAD_HISTORY", Map.of("conversationId", group,
+                    "beforeMessageId", page.path("nextBeforeMessageId").asLong()))).at("/items/0"));
+            var removal = pool.submit(() -> alice.request("GROUP_REMOVE_MEMBER", target(group, b)));
+            long bPeriod = summaryPeriod(directory, bDevice);
+            var lastSend = bob.request("SEND_MESSAGE", encrypted(
+                    new CryptoUtil.Context(group, epoch, b.id(), bDevice, bPeriod), key, "cutover"));
+            ok(removal.get(8, TimeUnit.SECONDS));
+            if (!lastSend.path("ok").asBoolean()) {
+                assertError(lastSend, "NOT_FOUND");
+            }
+            assertEquals(0, count("SELECT count(*) FROM messages m JOIN membership_periods p "
+                    + "ON p.period_id=m.sender_period_id WHERE m.conversation_id=? AND m.sent_at>=p.left_at", group));
+            assertError(alice.request("SEND_MESSAGE", body), "CONFLICT");
+            assertEquals(key, fetch(bob, group, epoch, b, bKey));
+            assertError(bob.request("GET_MEMBER_KEYS", id(group)), "NOT_FOUND");
+            var rotated = ok(alice.request("GET_MEMBER_KEYS", id(group)));
+            long nextEpoch = rotated.path("epochId").asLong();
+            var nextKey = CryptoUtil.generateGroupKey();
+            ok(alice.request("UPLOAD_KEY_GRANTS", batch(group, nextEpoch, wrap(group, rotated, nextKey))));
+            var nextContext = new CryptoUtil.Context(group, nextEpoch, a.id(), device, period);
+            ok(alice.request("SEND_MESSAGE", encrypted(nextContext, nextKey, "ệ".repeat(2000))));
+            var mixedPage = ok(alice.request("LOAD_HISTORY", id(group)));
+            assertEquals(nextEpoch, mixedPage.at("/items/0/epochId").asLong());
+            assertEquals(epoch, mixedPage.at("/items/1/epochId").asLong());
+            assertTrue(ok(alice.request("LOAD_HISTORY", Map.of("conversationId", group, "beforeMessageId",
+                    mixedPage.path("nextBeforeMessageId").asLong()))).path("items").size() >= 2);
+            assertError(bob.request("GET_KEY_GRANTS", Map.of("conversationId", group, "epochId", nextEpoch)),
+                    "NOT_FOUND");
+            ok(bob.request("UPLOAD_PUBLIC_KEY", upload()));
+            assertError(bob.request("GET_KEY_GRANTS", lookup), "NOT_FOUND");
+        }
+    }
+
+    private static long summaryPeriod(JsonNode directory, long device) {
+        for (var row : directory.path("recipients")) {
+            if (row.path("deviceId").asLong() == device) {
+                return row.path("periodId").asLong();
+            }
+        }
+        throw new AssertionError("Device missing");
+    }
+
+    private static Map<String, Object> registration(KeyPair keys) {
+        return Map.of("deviceUid", UUID.randomUUID(), "keyFormatVersion", 1, "publicKey", keys.getPublic().getEncoded());
+    }
+
+    private static Map<String, Object> batch(long group, long epoch, List<Grant> grants) {
+        return Map.of("conversationId", group, "epochId", epoch, "grants", grants);
+    }
+
+    private static List<Grant> wrap(long group, JsonNode directory, SecretKey key) throws Exception {
+        var result = new java.util.ArrayList<Grant>();
+        for (var row : directory.path("recipients")) {
+            var ctx = new CryptoUtil.Context(group, directory.path("epochId").asLong(), row.path("userId").asLong(),
+                    row.path("deviceId").asLong(), row.path("periodId").asLong());
+            var publicKey = CryptoUtil.decodePublicKey(row.path("publicKey").binaryValue());
+            result.add(new Grant(ctx.deviceId(), ctx.periodId(), CryptoUtil.wrapGroupKey(key, publicKey, ctx), 2));
+        }
+        return result;
+    }
+
+    private static SecretKey fetch(TestClient client, long group, long epoch, User user, KeyPair keys) throws Exception {
+        var data = ok(client.request("GET_KEY_GRANTS", Map.of("conversationId", group, "epochId", epoch)));
+        var ctx = new CryptoUtil.Context(group, epoch, user.id(), data.path("deviceId").asLong(),
+                data.path("periodId").asLong());
+        return CryptoUtil.unwrapGroupKey(data.path("wrappedKey").binaryValue(), keys.getPrivate(), ctx);
+    }
+
+    private static Map<String, Object> encrypted(CryptoUtil.Context ctx, SecretKey key, String text) {
+        return Map.of("conversationId", ctx.conversationId(), "conversationType", "GROUP", "payloadVersion", 2,
+                "ciphertext", CryptoUtil.encrypt(text, key, ctx), "epochId", ctx.epochId(),
+                "senderDeviceId", ctx.deviceId(), "senderPeriodId", ctx.periodId());
+    }
+
+    @Test
+    void anotherDeviceRecoversPendingAndCommittedEpochsWithoutPushOrAck() throws Exception {
+        User a = user("recover_a"), b = user("recover_b"), c = user("recover_c");
+        var aKey = CryptoUtil.generateDeviceKeyPair();
+        var bKey = CryptoUtil.generateDeviceKeyPair();
+        var cKey = CryptoUtil.generateDeviceKeyPair();
+        var old = registration(bKey);
+        try (TestClient bob = login(b); TestClient guest = new TestClient(port)) {
+            var thirdLogin = registration(cKey);
+            try (TestClient initial = login(c)) {
+                ok(initial.request("UPLOAD_PUBLIC_KEY", thirdLogin));
+                ok(initial.request("LOGOUT", Map.of()));
+            }
+            long group;
+            long original = ok(bob.request("UPLOAD_PUBLIC_KEY", old)).path("deviceId").asLong();
+            try (TestClient alice = login(a)) {
+                ok(alice.request("UPLOAD_PUBLIC_KEY", registration(aKey)));
+                group = createGroup(alice, b, c);
+                ok(alice.request("GET_MEMBER_KEYS", id(group)));
+                // The first issuer closes before uploading.
+            }
+            long epoch = pending(group);
+            var key = CryptoUtil.generateGroupKey();
+            try (TestClient third = login(c)) {
+                ok(third.request("UPLOAD_PUBLIC_KEY", thirdLogin));
+                var directory = ok(third.request("GET_MEMBER_KEYS", id(group)));
+                assertEquals(epoch, directory.path("epochId").asLong());
+                var batch = batch(group, epoch, wrap(group, directory, key));
+                assertError(guest.request("GET_MEMBER_KEYS", id(group)), "UNAUTHENTICATED");
+                assertError(guest.request("GET_KEY_GRANTS", Map.of("conversationId", group, "epochId", epoch)),
+                        "UNAUTHENTICATED");
+                assertError(guest.request("UPLOAD_KEY_GRANTS", batch), "UNAUTHENTICATED");
+                third.sendRequest("UPLOAD_KEY_GRANTS", batch);
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+                while (count("SELECT count(*) FROM group_key_epochs WHERE key_epoch_id=? AND epoch_status='ACTIVE'",
+                        epoch) == 0 && System.nanoTime() < deadline) {
+                    Thread.sleep(10);
+                }
+                assertEquals(3, count("SELECT count(*) FROM group_key_grants WHERE key_epoch_id=?", epoch));
+                // Close without consuming the successful upload ACK.
+            }
+            // Ignore queued pushes, just as S05 does on a fresh load.
+            assertTrue(summary(bob, group).path("canSend").asBoolean());
+            assertEquals(key, fetch(bob, group, epoch, b, bKey));
+            assertError(bob.request("GET_KEY_GRANTS", Map.of("conversationId", group, "epochId", epoch,
+                    "deviceId", original + 1)), "VALIDATION");
+            assertError(bob.request("GET_KEY_GRANTS", Map.of("conversationId", Long.MAX_VALUE,
+                    "epochId", epoch)), "NOT_FOUND");
+            var replacement = CryptoUtil.generateDeviceKeyPair();
+            long changed = ok(bob.request("UPLOAD_PUBLIC_KEY", registration(replacement))).path("deviceId").asLong();
+            assertNotEquals(original, changed);
+            var oldGrant = Map.of("conversationId", group, "epochId", epoch);
+            assertError(bob.request("GET_KEY_GRANTS", oldGrant), "NOT_FOUND");
+            var directory = ok(bob.request("GET_MEMBER_KEYS", id(group)));
+            long next = directory.path("epochId").asLong();
+            assertNotEquals(epoch, next);
+            for (var row : directory.path("recipients")) {
+                assertNotEquals(original, row.path("deviceId").asLong());
+            }
+            var fresh = CryptoUtil.generateGroupKey();
+            ok(bob.request("UPLOAD_KEY_GRANTS", batch(group, next, wrap(group, directory, fresh))));
+            assertEquals(fresh, fetch(bob, group, next, b, replacement));
+            long returning = ok(bob.request("UPLOAD_PUBLIC_KEY", old)).path("deviceId").asLong();
+            assertNotEquals(original, returning);
+            assertError(bob.request("GET_KEY_GRANTS", oldGrant), "NOT_FOUND");
+            assertError(bob.request("GET_KEY_GRANTS", Map.of("conversationId", group, "epochId", next)), "NOT_FOUND");
+        }
+    }
+
 }

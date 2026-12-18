@@ -136,4 +136,29 @@ class CryptoUtilTest {
 
         assertEquals(TEXT, CryptoUtil.decrypt(ciphertext, bEpochKey));
     }
+
+    @Test
+    void groupContextCannotBeSwappedOrDowngraded() throws Exception {
+        var key = CryptoUtil.generateGroupKey();
+        var context = new CryptoUtil.Context(1, 2, 3, 4, 5);
+        byte[] grant = CryptoUtil.wrapGroupKey(key, DEVICE_A.getPublic(), context);
+        assertEquals(key, CryptoUtil.unwrapGroupKey(grant, DEVICE_A.getPrivate(), context));
+        byte[] payload = CryptoUtil.encrypt(TEXT, key, context);
+        assertEquals(TEXT, CryptoUtil.decrypt(payload, key, context));
+        for (var changed : java.util.List.of(new CryptoUtil.Context(8, 2, 3, 4, 5),
+                new CryptoUtil.Context(1, 8, 3, 4, 5), new CryptoUtil.Context(1, 2, 8, 4, 5),
+                new CryptoUtil.Context(1, 2, 3, 8, 5), new CryptoUtil.Context(1, 2, 3, 4, 8))) {
+            assertThrows(GeneralSecurityException.class, () -> CryptoUtil.decrypt(payload, key, changed));
+            assertThrows(GeneralSecurityException.class, () -> CryptoUtil.unwrapGroupKey(grant, DEVICE_A.getPrivate(), changed));
+        }
+        for (int index : new int[]{0, 12, payload.length - 1}) {
+            byte[] corrupt = payload.clone();
+            corrupt[index] ^= 1;
+            assertThrows(GeneralSecurityException.class, () -> CryptoUtil.decrypt(corrupt, key, context));
+        }
+        assertThrows(GeneralSecurityException.class, () -> CryptoUtil.decrypt(CryptoUtil.encrypt(TEXT, key), key, context));
+        assertThrows(GeneralSecurityException.class, () -> CryptoUtil.unwrapGroupKey(
+                CryptoUtil.wrapGroupKey(key, DEVICE_A.getPublic()), DEVICE_A.getPrivate(), context));
+        assertEquals(CryptoUtil.MAX_PAYLOAD, CryptoUtil.encrypt("ệ".repeat(2000), key, context).length);
+    }
 }

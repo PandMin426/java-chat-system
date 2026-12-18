@@ -1,5 +1,6 @@
 package com.chatapp.server.handler;
 
+import com.chatapp.common.crypto.CryptoUtil;
 import com.chatapp.common.protocol.ErrorCode;
 import com.chatapp.common.protocol.MessageType;
 import com.chatapp.common.protocol.Push;
@@ -18,6 +19,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.CannotCreateTransactionException;
 
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -73,7 +75,7 @@ public class ChatHandler implements CommandHandler {
                 }
                 case MARK_READ -> {
                     checkFields(body, Set.of("conversationId", "messageId"));
-                    yield Response.success(request, chat.markRead(actor, id(body, "conversationId"),
+                    yield Response.success(request, chat.markRead(session, actor, id(body, "conversationId"),
                             id(body, "messageId")));
                 }
                 case HIDE_MESSAGES -> {
@@ -107,8 +109,17 @@ public class ChatHandler implements CommandHandler {
     }
 
     private Response send(ClientSession session, Request request, long actor, JsonNode body) {
-        if (type(body, true) != ConversationType.PRIVATE) {
-            throw Rejected.validation("conversationType", "Lệnh gửi tin hiện hỗ trợ hội thoại riêng.");
+        if (type(body, true) == ConversationType.GROUP) {
+            checkFields(body, Set.of("conversationId", "conversationType", "ciphertext", "payloadVersion",
+                    "epochId", "senderDeviceId", "senderPeriodId"));
+            if (id(body, "payloadVersion") != CryptoUtil.GROUP_VERSION) {
+                throw Rejected.validation("payloadVersion", "Phiên bản tin nhắn không hợp lệ.");
+            }
+            var message = chat.sendGroup(session, actor, id(body, "conversationId"), id(body, "epochId"),
+                    id(body, "senderDeviceId"), id(body, "senderPeriodId"),
+                    bytes(body, "ciphertext", CryptoUtil.MIN_PAYLOAD, CryptoUtil.MAX_PAYLOAD), CryptoUtil.GROUP_VERSION);
+            session.afterResponse(() -> pushes.groupMessage(message));
+            return Response.success(request, new ChatDto.MessageResult(message));
         }
         checkFields(body, Set.of("conversationId", "conversationType", "text"));
         JsonNode value = body.path("text");
@@ -195,5 +206,20 @@ public class ChatHandler implements CommandHandler {
             throw Rejected.validation(field, "Kích thước trang phải từ 1 đến 50.");
         }
         return value.intValue();
+    }
+
+    static byte[] bytes(JsonNode body, String name, int min, int max) {
+        String encoded = body.path(name).textValue();
+        try {
+            if (encoded != null && encoded.length() <= 4 * ((max + 2) / 3)) {
+                byte[] data = Base64.getDecoder().decode(encoded);
+                if (data.length >= min && data.length <= max && Base64.getEncoder().encodeToString(data).equals(encoded)) {
+                    return data;
+                }
+            }
+        } catch (IllegalArgumentException malformed) {
+            // Return the same field error for malformed Base64 and invalid lengths.
+        }
+        throw Rejected.validation(name, "Dữ liệu mã hóa không hợp lệ.");
     }
 }

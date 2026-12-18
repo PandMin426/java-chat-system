@@ -27,12 +27,14 @@ public final class ChatDto {
                                @JsonInclude(JsonInclude.Include.NON_NULL) String myGroupRole,
                                @JsonInclude(JsonInclude.Include.NON_NULL) Integer memberCount,
                                @JsonInclude(JsonInclude.Include.NON_NULL) String epochStatus,
-                               @JsonInclude(JsonInclude.Include.NON_NULL) Boolean canSend) {
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Boolean canSend,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Long epochId,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Long myPeriodId) {
         public Conversation(long id, ConversationType type, PublicUser peer, Instant createdAt, Long lastId,
                             Instant lastAt, String preview, long unread, boolean friend, Boolean online,
                             boolean blocked, boolean report) {
             this(id, type, peer, createdAt, lastId, lastAt, preview, unread, friend, online, blocked, report,
-                    null, null, null, null, null, null);
+                    null, null, null, null, null, null, null, null);
         }
     }
 
