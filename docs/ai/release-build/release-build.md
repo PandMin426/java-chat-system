@@ -101,6 +101,6 @@ Iteration 1 (18/12): explicit `.\mvnw.cmd` in the `.bat`; `.gitignore` ignores e
 
 - `server.jar` on another machine is M13 (Minh); here it was only started from the scratch release folder on the same machine.
 - Screens in the guide still show the V1 images until T16 overwrites the PNGs with demo-data screenshots.
-- Excel admin 4.2 asks for filtering spam reports by email; S14 (`SpamDao.page`) filters only by reported username. Not changed here (T11 scope); the video script flags it.
+- Excel admin 4.2 asks for filtering spam reports by email; S14 (`SpamDao.page`) filtered only by reported username. Fixed outside this feature in PR #38 (T11, `feature/admin-spam-email`); the video script now films the email search and needs #38 merged.
 - Jars contain Windows JavaFX natives only (no macOS/Linux).
 - `D06-chuyen-quyen-admin.png` is mentioned but not linked: transferring group admin is out of scope.

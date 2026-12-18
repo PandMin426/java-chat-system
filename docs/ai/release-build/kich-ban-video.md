@@ -14,9 +14,9 @@ Video đi theo đúng thứ tự các dòng trong sheet "Tu danh gia" của file
 
 **Dữ liệu.** Tạo database mới từ `script/create_db.sql` ngay trước khi quay (HDSD mục 2.2). Kịch bản dựa trên đúng số liệu của dữ liệu demo M11: nếu đã thao tác thử trên database thì nạp lại.
 
-**Cấu hình máy A** (`config.properties` cạnh jar): điền `db.*`, `admin.token`, `smtp.*` (Gmail + App Password) và `llm.*`. Mở sẵn hộp thư Gmail dùng cho demo trên trình duyệt. Gmail nhận được mail gửi tới `<gmail>+chuoi@gmail.com`, nên dùng 2 địa chỉ:
-- `<gmail>+khanh@gmail.com` cho Admin 1.5,
-- `<gmail>+user@gmail.com` cho User 1 và User 3.
+**Cấu hình máy A** (`config.properties` cạnh jar): điền `db.*`, `admin.token`, `smtp.*` (Gmail + App Password) và `llm.*`. Mở sẵn hộp thư Gmail dùng cho demo trên trình duyệt. Hộp thư demo là `hoangtrang555htm@gmail.com` (cũng là `smtp.user`); Gmail nhận cả mail gửi tới `hoangtrang555htm+chuoi@gmail.com`, nên dùng 2 địa chỉ:
+- `hoangtrang555htm+khanh@gmail.com` cho Admin 1.5,
+- `hoangtrang555htm+user@gmail.com` cho User 1 và User 3.
 
 Mật khẩu demo = `Demo` + tên viết hoa chữ đầu + `2026` (`demo_an` / `DemoAn2026`, `demo_admin` / `DemoAdmin2026`).
 
@@ -42,7 +42,7 @@ Mật khẩu demo = `Demo` + tên viết hoa chữ đầu + `2026` (`demo_an` / 
 
 ### Admin 1.2 — Thêm / cập nhật / xóa
 - **Thêm người dùng**: `demo_xoa`, họ tên "Tài khoản xóa thử", email `demo_xoa@example.test`, **Tạo ngẫu nhiên** mật khẩu → lưu. Dòng mới xuất hiện.
-- **Sửa** `demo_khanh`: đổi email thành `<gmail>+khanh@gmail.com` → lưu (email này dùng ở 1.5).
+- **Sửa** `demo_khanh`: đổi email thành `hoangtrang555htm+khanh@gmail.com` → lưu (email này dùng ở 1.5).
 - **Xóa** `demo_xoa` → xác nhận. Dòng biến mất.
 
 ### Admin 1.3 — Khóa / mở khóa tài khoản
@@ -53,7 +53,7 @@ Mật khẩu demo = `Demo` + tên viết hoa chữ đầu + `2026` (`demo_an` / 
 
 ### Admin 1.5 — Khởi tạo lại mật khẩu ngẫu nhiên, gửi email
 - Lại **Đặt lại mật khẩu** `demo_khanh` → nhấn **Gửi mật khẩu ngẫu nhiên qua email** (chờ vài giây).
-- Chuyển sang Gmail: mở mail mới gửi tới `<gmail>+khanh@gmail.com`, quay mật khẩu trong mail.
+- Chuyển sang Gmail: mở mail mới gửi tới `hoangtrang555htm+khanh@gmail.com`, quay mật khẩu trong mail.
 
 ### Admin 1.6 — Xem lịch sử đăng nhập
 - Chọn `demo_an` → tab **Lịch sử đăng nhập** ở khung chi tiết: các lần đăng nhập, mới nhất trước.
@@ -80,9 +80,10 @@ Mật khẩu demo = `Demo` + tên viết hoa chữ đầu + `2026` (`demo_an` / 
 - Mục **Báo cáo spam** (S14): bấm tiêu đề **Thời gian**, rồi **Người bị báo cáo**. Dữ liệu có 3 báo cáo chờ xử lý (2 về `demo_tam`, 1 về `demo_nam`), 1 đã bỏ qua, 2 đã xử lý.
 
 ### Admin 4.2 — Lọc theo thời gian / tên đăng nhập / email
-- Đặt **Từ**–**Đến** quanh tháng 12/2026. Gõ `demo_tam` vào ô **Tên đăng nhập người bị báo cáo** → 2 báo cáo về Tâm.
-- Nhấn **Bỏ qua** một báo cáo về `demo_tam`. Trạng thái đổi.
-- ⚠️ S14 hiện chỉ lọc theo thời gian và tên đăng nhập, **chưa lọc theo email** như dòng Excel ghi. Nếu chưa bổ sung trước khi quay thì bỏ qua phần email và tự đánh giá dòng này dưới 100%.
+- Đặt **Từ**–**Đến** quanh tháng 12/2026. Gõ `demo_tam` vào ô **Tên đăng nhập hoặc email người bị báo cáo** → 2 báo cáo về Tâm.
+- Xóa ô, gõ `nam@example` (một phần email của `demo_nam`, quay rõ dòng email dưới họ tên) → chỉ còn báo cáo về Nam (2 nếu **Từ** trước 29/11, 1 nếu từ 01/12).
+- Gõ lại `demo_tam`, nhấn **Bỏ qua** một báo cáo về Tâm. Trạng thái đổi.
+- Lọc theo email cần PR #38 đã merge vào bản quay.
 
 ### Admin 4.3 — Khóa tài khoản người dùng (đá phiên đang mở)
 - Máy C: đăng nhập UserApp bằng `demo_nam` (`DemoNam2026`), để màn hình chat hiện rõ.
@@ -125,14 +126,14 @@ Mật khẩu demo = `Demo` + tên viết hoa chữ đầu + `2026` (`demo_an` / 
 ## Phân hệ người dùng (UserApp)
 
 ### User 1 — Đăng ký tài khoản
-- Máy A, S01 → **Tạo tài khoản** (S02). Thử bỏ trống họ tên và gõ mật khẩu `abc` để hiện lỗi. Điền đúng: tên đăng nhập `demo_video`, họ tên "Người Dùng Video", email `<gmail>+user@gmail.com`, mật khẩu `Video2026a` → **Đăng ký**.
+- Máy A, S01 → **Tạo tài khoản** (S02). Thử bỏ trống họ tên và gõ mật khẩu `abc` để hiện lỗi. Điền đúng: tên đăng nhập `demo_video`, họ tên "Người Dùng Video", email `hoangtrang555htm+user@gmail.com`, mật khẩu `Video2026a` → **Đăng ký**.
 - Cần thấy: về S01, tên đăng nhập điền sẵn. Đăng nhập bằng `demo_video`.
 
 ### User 2 — Cập nhật thông tin tài khoản
 - **Hồ sơ** (S09): sửa ngày sinh, giới tính, địa chỉ → **Lưu thay đổi** → "Đã lưu thay đổi.". Chuyển màn hình rồi quay lại Hồ sơ: dữ liệu vẫn còn.
 
 ### User 3 — Khởi tạo lại mật khẩu qua email
-- **Đăng xuất**. S01 → **Quên mật khẩu?** (S03) → nhập `<gmail>+user@gmail.com` → **Gửi mật khẩu mới**.
+- **Đăng xuất**. S01 → **Quên mật khẩu?** (S03) → nhập `hoangtrang555htm+user@gmail.com` → **Gửi mật khẩu mới**.
 - Gmail: mở mail, quay mật khẩu mới. Đăng nhập `demo_video` bằng mật khẩu cũ → bị từ chối. Đăng nhập bằng mật khẩu trong mail → vào được, thanh trên cùng nhắc **Đổi mật khẩu**.
 
 ### User 4 — Cập nhật mật khẩu

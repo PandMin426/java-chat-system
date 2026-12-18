@@ -1688,6 +1688,7 @@ Trang
 [18/12/2026 19:02] | CODE_DONE | release-build | T17 packaging, HDSD and video script done; T16 screenshots and M13 server.jar on another machine remain outside this feature.
 [18/12/2026 19:02] | COMMIT_REMINDER | release-build | Focused commits on feature/release-build (launchers + shade, release script, HDSD + video script, docs), author JuliaTrang only, no co-author line.
 [18/12/2026 19:02] | SESSION_END | release-build | Ready for push and PR to main.
+[18/12/2026 20:15] | FILE_MODIFIED | release-build | kich-ban-video.md: demo Gmail filled in (hoangtrang555htm@gmail.com, +khanh for Admin 1.5, +user for User 1/3); Admin 4.2 now films the email search (nam@example) that PR #38 adds. release-build.md known limitation points to #38.
 ```
 
 <!-- APPEND NEW ENTRIES -->
