@@ -47,7 +47,7 @@ Use the existing authenticated Java TCP session, device registration from PR #29
 
 ### Out of scope
 
-- No change to the minimum of three people at creation, role rules, D01/D04 or PRIVATE behavior. No group search, AI, hide/clear commands, leave, successor, closure or new AdminApp screens. UC-27 mentions personal deletion, which lies outside the approved 12.6–12.7 handoff.
+- Keep the User 12.1 minimum of one other person from #29. No change to role rules, D01/D04 or PRIVATE behavior. No group search, AI, hide/clear commands, leave, successor, closure or new AdminApp screens. UC-27 mentions personal deletion, which lies outside the approved 12.6–12.7 handoff.
 - No server-generated group key, plaintext fallback, cross-device key transfer, backup, recovery secret, multi-device expansion, new dependencies or schema migration. No T12, seed, reporting or packaging work.
 
 ## 4. ASSUMPTIONS AND OPEN QUESTIONS
@@ -199,6 +199,16 @@ git diff --check
 **New approach** — Use the existing registration and membership records, validate keys and recipient context automatically and reuse private composer validation before encryption.
 
 **Impact** — Remove the fingerprint store and planned DeviceKeyStore changes from section 6. No extra S05 confirmation controls. Criteria 2 and 3 now cover the private composer boundaries and automatic issuance. The trust limitation is recorded in sections 4 and 8.
+
+## [ITERATION 2 - 18/12]
+
+**Reason for change** — Integrate #30 after the User 12.1 correction and #32–#35.
+
+**Old approach** — The original branch used the earlier #29 minimum and lacked the private chat tools.
+
+**New approach** — Resolve docs/backend/protocol.md, ChatApi.java and docs/ai/work-log.md. Keep the updated group size, rotation events, private actions and encrypted sends together.
+
+**Impact** — Check Maven clean verify and exercise a two-person group with real TCP clients. Verify storage and document the results in group-e2ee.md.
 
 ## 11. FINAL RESULT
 

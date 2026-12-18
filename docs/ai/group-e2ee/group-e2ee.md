@@ -91,6 +91,10 @@ git -c core.safecrlf=false diff --check
 
 The pre-change run used an archive of `8ebbe33` and passed 228 tests in the common, user and server modules. The intermediate module run passed 238 tests. The final clean reactor run passed 282 tests (24 common, 167 user, 41 admin and 50 server) with zero skips.
 
+### Integration on 18/12/2026
+
+The integrated #30 branch passed 333 tests with no failures, errors or skips (24 common, 185 UserApp, 67 AdminApp, 57 server). Two JavaFX processes signed in over TCP on a disposable PostgreSQL 17.12 database loaded from #36. An created a group with Bình alone, opened S05 and exchanged messages in both directions. The two rows had different senders, payload version 2, ciphertext and NULL text. Adding Chi closed the first epoch and activated another. Two registered devices received grants. Locking Bình through the admin DAO and issuing ADMIN_KICK returned Bình to login. The test then unlocked the demo account.
+
 ### How to test
 
 The live check used four independent JavaFX JVMs with real login forms, S05 controls, the group API for membership changes and a Spring Boot TCP server. A temporary loopback relay inspected application frames in memory, excluding password frames. The last run stored six encrypted messages across five epochs and checked five installation keys, including the replacement for B. The temporary driver and database were outside the project. The following steps also describe how to repeat the scenarios using test accounts.

@@ -106,6 +106,11 @@ public final class Navigator {
         ((MainController) stage.getScene().getRoot().getUserData()).showChat(peerUserId);
     }
 
+    /** From S08: opens the 1-1 chat with this person at this message. */
+    public static void showChatAt(long peerUserId, long messageId) {
+        ((MainController) stage.getScene().getRoot().getUserData()).showChatAt(peerUserId, messageId);
+    }
+
     public static void showGroup(long id) {
         ((MainController) stage.getScene().getRoot().getUserData()).showGroup(id);
     }
@@ -127,7 +132,12 @@ public final class Navigator {
     }
 
     public static void openDialog(String view, String title) {
-        show(load(view), title);
+        openDialog(load(view), title);
+    }
+
+    /** For a dialog the caller has set up through its controller first. */
+    public static void openDialog(Parent root, String title) {
+        show(root, title);
     }
 
     public static Parent buildConfirm(String title, String message, String note, String confirmText) {

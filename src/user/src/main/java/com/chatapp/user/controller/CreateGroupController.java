@@ -36,7 +36,7 @@ public class CreateGroupController {
 
     @FXML
     private void initialize() {
-        picker = new MemberPicker(2, memberLabel, chipPane, suggestionBox, createButton, searchField,
+        picker = new MemberPicker("Thành viên", memberLabel, chipPane, suggestionBox, createButton, searchField,
                 Set.of(), () -> !nameField.getText().isBlank() && nameField.getText().strip().codePoints().count() <= 50);
         nameField.textProperty().addListener((obs, old, value) -> {
             picker.updateButton();

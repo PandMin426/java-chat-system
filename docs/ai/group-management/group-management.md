@@ -4,7 +4,7 @@
 |---|---|
 | Feature name | `group-management` (M8 + T13) |
 | Created | 15/12/2026 |
-| Last updated | 15/12/2026 |
+| Last updated | 18/12/2026 |
 | Owner(s) | Minh |
 | Related plan | [plan.md](./plan.md) |
 
@@ -20,7 +20,7 @@ UserApp manages groups through the existing TCP connection. ChatServer persists 
 
 - **Actor** — A signed-in user, a group admin or the AdminApp client for session revocation.
 - **Trigger** — Click **Nhóm mới**, use **Tạo nhóm** beside a friend or a search result, or right-click an online avatar. Selecting a group in the conversation list opens S05.
-- **Goal** — Create a group with at least two other people. Any member can add users. Group admins can rename, change roles and remove other members. The last admin cannot step down.
+- **Goal** — Create a group with at least one other person. Two users can have both a GROUP and a PRIVATE conversation with separate IDs. Any member can add users. Group admins can rename, change roles and remove other members. The last admin cannot step down.
 
 ---
 
@@ -85,7 +85,7 @@ The [protocol](../../backend/protocol.md) uses one UTF-8 JSON frame per line. An
 
 | Message / command | Direction | Payload format | Response |
 |---|---|---|---|
-| `GROUP_CREATE` | User → Server | groupName, memberUserIds | group including the creator's ADMIN role |
+| `GROUP_CREATE` | User → Server | groupName, one or more distinct memberUserIds excluding the creator | group including the creator's ADMIN role |
 | `GET_GROUP_MEMBERS` | User → Server | conversationId | group and items with roles and presence |
 | `GROUP_RENAME` | User → Server | conversationId, groupName | group |
 | `GROUP_ADD_MEMBER` | User → Server | conversationId, memberUserIds | group after the entire batch commits |
@@ -117,14 +117,22 @@ $env:MAVEN_OPTS = '-XX:TieredStopAtLevel=1'
 git -c core.safecrlf=false diff --check
 ```
 
+### Integration after #32–#35
+
+On 18/12 the combined branch passed 320 tests on PostgreSQL 17.12 (23 common, 175 UserApp, 67 AdminApp and 55 ChatServer) with no skips. The private AI context now uses the same device-free history lookup as private search. Group history still checks the requesting device.
+
 ### How to test
 
-The module suite passed all 228 tests. Full `clean verify` passed 269 tests on 15/12/2026 with no failures, errors or skips (23 common, 157 UserApp, 41 AdminApp and 48 ChatServer). Three separate JavaFX clients exercised the management sequence against one ChatServer and PostgreSQL. A signed-in AdminApp S13 view verified the final metadata.
+On 18/12/2026, `clean verify` passed 270 tests with zero failures, errors or skips (23 common, 157 UserApp, 41 AdminApp and 49 ChatServer). The new TCP test verified that a two-person group can coexist with an existing private chat and that adding a third person rotates the pending epoch.
+
+To reproduce the 18/12 JavaFX check on a fresh demo database, log in as `demo_an`, open **Nhóm mới**, enter a name and search for `demo_binh`. Select only that user. D01 enables creation and S05 shows two members waiting for keys. Add `demo_chi` in D04. S05 now shows three members. This check ran with the actual UserApp and ChatServer over TCP on PostgreSQL 17.12. Message encryption is verified separately in #30.
+
+On 15/12/2026 the module suite passed all 228 tests. Full `clean verify` passed 269 tests on 15/12/2026 with no failures, errors or skips (23 common, 157 UserApp, 41 AdminApp and 48 ChatServer). Three separate JavaFX clients exercised the management sequence against one ChatServer and PostgreSQL. A signed-in AdminApp S13 view verified the final metadata.
 
 | # | Test steps | Expected result | Result |
 |---|---|---|---|
-| 1 | Open D01 from the sidebar, avatar menu, S06 and S07. Change selections and try whitespace, 50 and 51 characters. Submit twice and retry a rejected request. | The intended user is preselected. Two invitees and a valid name enable one request. Rejection preserves input. | PASS |
-| 2 | Use GroupFlowTest to create with invalid batches, then with B and C. | No invalid group is saved. The valid group has three open periods and an admin creator. | PASS |
+| 1 | Open D01 from the sidebar, avatar menu, S06 and S07. Change selections and try whitespace, 50 and 51 characters. Submit twice and retry a rejected request. | The intended user is preselected. One or more invitees and a valid name enable creation. Removing the last invitee disables it. Rejection preserves input. | PASS |
+| 2 | In GroupFlowTest, open a PRIVATE chat with B, create a group with B alone and add C. Also try invalid batches and initial creation with both B and C. | The new group has a distinct ID, A as ADMIN and B as MEMBER. Adding C rotates the pending epoch. The PRIVATE ID stays unchanged. Invalid batches save nothing. | PASS |
 | 3 | Rename as A. Try again as a member and an outsider. Read the renamed group from S13. | Only the admin succeeds. The outsider cannot read the roster. S13 shows the new name. | PASS |
 | 4 | Add D via B’s D04. Try a blocked batch and race two additions. | A member may add one user. An invalid batch adds nobody and concurrent adds create one period. | PASS |
 | 5 | Promote B, remove D as B and race the two admins demoting themselves. | The badge follows promotion. Self-removal is rejected. One admin remains and role changes preserve the epoch. | PASS |
@@ -148,7 +156,7 @@ The module suite passed all 228 tests. Full `clean verify` passed 269 tests on 1
 
 ### Changes from the original plan
 
-Iteration 1 retained a three-person minimum at creation. Iteration 2 made client-issued end-to-end encryption mandatory. Iteration 3 removed only the sample definitions that lost their final caller during the UI integration.
+Iteration 1 retained a three-person minimum at creation. Iteration 2 made client-issued end-to-end encryption mandatory. Iteration 3 removed only the sample definitions that lost their final caller during the UI integration. Iteration 4 superseded the initial minimum on 18/12. Both D01 and D04 require one selection and supply their own count labels.
 
 ---
 

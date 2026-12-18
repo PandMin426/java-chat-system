@@ -157,7 +157,8 @@ class GroupScreensTest {
         assertEquals(1, dialog.lookupAll(".chip").size());
         assertTrue(dialog.lookupAll(".chip .label").stream().anyMatch(n -> user.equals(((Label) n).getText())));
         ((TextField) dialog.lookup("#nameField")).setText("Java");
-        assertTrue(dialog.lookup("#createButton").isDisabled());
+        assertFalse(dialog.lookup("#createButton").isDisabled());
+        assertEquals("Thành viên · 1 đã chọn", ((Label) dialog.lookup("#memberLabel")).getText());
         Navigator.close(dialog);
     }
 
@@ -226,6 +227,7 @@ class GroupScreensTest {
         assertTrue(waitFor(() -> dialog().lookupAll(".suggestion").size() == 1));
         onFx(() -> {
             dialog().lookup(".suggestion").getOnMouseClicked().handle(null);
+            assertEquals("Thành viên mới · 1 đã chọn", ((Label) dialog().lookup("#memberLabel")).getText());
             ((Button) dialog().lookup("#addButton")).fire();
             return null;
         });

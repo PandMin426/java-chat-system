@@ -1277,6 +1277,160 @@ Trang
 ### [15/12/2026]
 
 ```
+[15/12/2026 15:03] | SESSION_START | admin-stats | Plan T12 for S15-S17 on feature/admin-stats from origin/main after PR #23.
+[15/12/2026 15:04] | PLAN_CREATED | admin-stats | Created docs/frontend/ai/admin-stats/plan.md for five JDBC queries, three JavaFX screens and nine acceptance checks covering ADM-05 through ADM-09.
+[15/12/2026 15:05] | DECISION | admin-stats | Follow Q02 and the recorded D22 answer for distinct second-degree friends only. Use Q04/Q05 and successful UserApp logins for S17.
+[15/12/2026 15:05] | QUESTION | admin-stats | Proposed local list filtering with all counts visible initially and a year spinner for both charts. Awaiting plan review.
+[15/12/2026 15:05] | FILE_MODIFIED | admin-stats | Updated the plan owner to Minh and marked only the plan column complete in the progress tracker.
+[15/12/2026 15:05] | VERIFIED | admin-stats | Checked 11 template sections, eight local links, 18 file entries, nine pending criteria, prior log entries and Git whitespace. Implementation checks remain NOT RUN.
+[15/12/2026 15:05] | SESSION_END | admin-stats | T12 plan awaits approval. No source code, SQL or tests changed.
+[15/12/2026 15:09] | SESSION_START | admin-stats | Check the prototype controls against ADM-05 through ADM-09 at Minh's request.
+[15/12/2026 15:09] | PLAN_UPDATED | admin-stats | Iteration 1 preserves the default > 5 filters on S16/S17 and 2025/2026 buttons on S15/S17. Revised criteria 6 and 7 to test those controls.
+[15/12/2026 15:10] | VERIFIED | admin-stats | Matched planned defaults to the three FXML views and checked the numeric comparisons and year selection in the brief. Only planning documents changed.
+[15/12/2026 15:10] | SESSION_END | admin-stats | Awaiting approval of the revised plan before implementation.
+[15/12/2026 15:26] | SESSION_START | admin-stats | Prepare the approved T12 plan for a separate documentation commit on feature/admin-stats.
+[15/12/2026 15:26] | PLAN_APPROVED | admin-stats | Minh approved iteration 1 with the prototype controls. Recorded approval in docs/frontend/ai/admin-stats/plan.md.
+[15/12/2026 15:26] | SESSION_END | admin-stats | Plan and work log ready for commit. Implementation and testing remain pending.
+[15/12/2026 15:30] | SESSION_START | admin-stats | Implement approved T12 on feature/admin-stats with isolated PostgreSQL checks.
+[15/12/2026 15:30] | CODE_START | admin-stats | Establish the admin test baseline, then implement the five reads and connect S15–S17.
+[15/12/2026 15:31] | PLAN_UPDATED | admin-stats | Iteration 2 adds StatsTable.java to keep filtering, request handling and validation consistent across the three reports.
+[15/12/2026 15:34] | VERIFIED | admin-stats | Baseline on PostgreSQL 17.12 passed 23 common and 41 admin tests. StatsDaoTest then passed all five report cases including the grant-backed group sends.
+[15/12/2026 15:34] | FILE_CREATED | admin-stats | Added StatsDao, NewUserRow, FriendStatRow, ActiveRow, StatsTable and StatsDaoTest for T12.
+[15/12/2026 15:34] | FILE_MODIFIED | admin-stats | Connected NewUsers, FriendStats and ActiveUsers controllers and FXML. Updated MonthlyChart, removed S15–S17 samples from SampleData and changed NavigationTest to exercise the fixed year buttons.
+[15/12/2026 15:34] | VERIFIED | admin-stats | Admin reactor passed 69 tests before adding the database-backed screen checks.
+[15/12/2026 15:36] | FILE_CREATED | admin-stats | Added StatsScreensTest with numeric thresholds 4/5/6, search, sorting, two chart years, date validation and an unavailable database.
+[15/12/2026 15:36] | BUG_FOUND | admin-stats | Initial StatsScreensTest reported two chart timeouts from the bound JavaFX bar accessibleText property and one setup error from JDBC port zero.
+[15/12/2026 15:36] | BUG_FIXED | admin-stats | Leave the chart binding intact, assert the installed tooltip directly and use a released local port for the connection failure check.
+[15/12/2026 15:40] | VERIFIED | admin-stats | Admin reactor passed 74/74. The first clean verify passed 266/266 with no skips on PostgreSQL 17.12. Inspected all three JavaFX tables and both charts at 1280x800 and 1100x700.
+[15/12/2026 15:40] | BUG_FOUND | admin-stats | At 1100x700 the last S16 and S17 column headers ended in ellipses.
+[15/12/2026 15:40] | BUG_FIXED | admin-stats | Set minimum widths on those two columns and verified the full headings in fresh snapshots at 1100x700. Extended StatsScreensTest to check repeated operator selection and both spinner arrows.
+[15/12/2026 15:41] | CODE_DONE | admin-stats | S15–S17 read PostgreSQL through StatsDao. S14 retains its sample data. No schema, seed or protocol changes.
+[15/12/2026 15:41] | VERIFIED | admin-stats | Final clean verify passed all 266 tests (23 common, 150 user, 51 admin and 42 server), including 5 StatsDaoTest and 5 StatsScreensTest. Zero failures, errors or skipped tests. Confirmed zero admin_test schemas and removed the disposable PostgreSQL instance.
+[15/12/2026 15:41] | DOC_CREATED | admin-stats | Added docs/frontend/ai/admin-stats/admin-stats.md with usage, metric definitions, verification and limitations.
+[15/12/2026 15:41] | FILE_MODIFIED | admin-stats | Recorded all nine PASS results in plan.md and updated the work log tracker.
+[15/12/2026 15:41] | COMMIT_REMINDER | admin-stats | feat(admin-stats): connect S15–S17 reports and monthly charts to PostgreSQL
+[15/12/2026 15:41] | SESSION_END | admin-stats | Implementation verified locally on feature/admin-stats. Implementation commit pending.
+[15/12/2026 15:43] | SESSION_START | admin-stats | Split the reviewed T12 changes into local commits on feature/admin-stats as requested by Minh.
+[15/12/2026 15:43] | DECISION | admin-stats | Group S15 and S17 with MonthlyChart because the old sample series contain null values and both views need to migrate together.
+[15/12/2026 15:44] | VERIFIED | admin-stats | All 16 source, FXML and test files in the five implementation commits match their pre-split Git blob hashes. No code changes since the 266-test build.
+[15/12/2026 15:44] | FILE_MODIFIED | admin-stats | Replaced the single suggested message in the plan with the actual commit breakdown and updated the progress tracker.
+[15/12/2026 15:44] | SESSION_END | admin-stats | Five implementation and test commits plus a separate documentation commit on feature/admin-stats. Kept the original plan commit. No push.
+```
+
+### [16/12/2026]
+
+[16/12/2026 22:40] | SESSION_START | reset-ai-spam-server | Trang took over M7 (reset, LLM, spam) on 12/12; Gmail App Password and LLM key are in the local config.properties.
+[16/12/2026 22:45] | PLAN_CREATED | reset-ai-spam-server | Created docs/backend/ai/reset-ai-spam-server/plan.md from the M7 Làm/Không làm row in docs/tracking.md.
+[16/12/2026 22:45] | PLAN_APPROVED | reset-ai-spam-server | Trang asked to complete M7 within the tracking.md scope (no RATE_LIMITED, no mail retry, one LLM provider).
+[16/12/2026 22:50] | CODE_START | reset-ai-spam-server | Branch feature/reset-ai-spam from main 1c15b03.
+[16/12/2026 23:05] | CODE_DONE | reset-ai-spam-server | Added RESET_PASSWORD (mail first, then hash + must_change_password), LLM_REWRITE/LLM_SUGGEST via one OpenAI-compatible client, REPORT_SPAM with optional block in one transaction, and ResetAiSpamFlowTest with fake SMTP and LLM.
+[16/12/2026 23:11] | VERIFIED | reset-ai-spam-server | ResetAiSpamFlowTest 6/6 on PostgreSQL 17 database chat_m7_test.
+[16/12/2026 23:13] | VERIFIED | reset-ai-spam-server | mvnw clean verify with -Dchat.config: common 23, user 150, admin 51, server 48 tests, no failures, errors or skips.
+[16/12/2026 23:14] | VERIFIED | reset-ai-spam-server | Packaged server sent a real RESET_PASSWORD mail through Gmail SMTP to a +alias of the SMTP account; the row got must_change_password = true.
+[16/12/2026 23:14] | BLOCKED | reset-ai-spam-server | Real LLM_REWRITE/LLM_SUGGEST returned UNAVAILABLE: Google answers HTTP 403 'The Gemini API free tier is not available for this project' for every model on the configured key. Needs a new key; no code change.
+[16/12/2026 23:16] | DOC_CREATED | reset-ai-spam-server | docs/backend/ai/reset-ai-spam-server/reset-ai-spam-server.md; protocol.md coverage marks the four M7 commands done.
+
+### [17/12/2026]
+
+[17/12/2026 19:35] | SESSION_START | reset-ai-spam-ui | Trang moved the LLM key to Groq (llama-3.3-70b-versatile) and asked to start T9; copied the llm.* lines into this worktree's config.properties.
+[17/12/2026 19:40] | PLAN_CREATED | reset-ai-spam-ui | Created docs/frontend/ai/reset-ai-spam-ui/plan.md from the T9 Làm/Không làm row in docs/tracking.md.
+[17/12/2026 19:40] | PLAN_APPROVED | reset-ai-spam-ui | Trang asked to start T9 within the tracking.md scope (no RATE_LIMITED handling, no suggestion history, D02 only from the 1-1 chat).
+[17/12/2026 19:40] | QUESTION | reset-ai-spam-ui | Assumed (plan #2, #3): D02 "Chặn luôn" starts unticked; suggestions are asked only on click. Reported to Trang.
+[17/12/2026 19:41] | CODE_START | reset-ai-spam-ui | Same branch feature/reset-ai-spam, on top of M7.
+
+[17/12/2026 19:42] | FILE_MODIFIED | reset-ai-spam-ui | AuthApi.resetPassword, AuthRules.maskEmail, ChatApi.suggest/rewrite/reportSpam; MockAuth RESET_PASSWORD, MockChat LLM_SUGGEST/LLM_REWRITE/REPORT_SPAM, MockFriends.block; Navigator.openDialog(Parent, String).
+[17/12/2026 19:43] | FILE_MODIFIED | reset-ai-spam-ui | S03 ForgotPasswordController + FXML (send, errors by field/code, back to S01 with a note); S04 ChatController + ChatView.fxml AI panel (show/hide, suggest, rewrite with 3 styles, lock while waiting, stale answers dropped, report menu by canReportSpam); D02 ReportSpamController + FXML (reasons from SpamDto.Reason, success/error states).
+[17/12/2026 19:44] | FILE_CREATED | reset-ai-spam-ui | src/user/src/test/java/com/chatapp/user/ResetAiSpamScreenTest.java (10 mock screen tests).
+[17/12/2026 19:45] | VERIFIED | reset-ai-spam-ui | ResetAiSpamScreenTest 10/10; mutation check (report menu never disabled, suggestion card no-op) makes 2 tests fail.
+[17/12/2026 19:46] | BUG_FOUND | reset-ai-spam-ui | NavigationTest.spamReportNeedsReason failed: it expected the V1 pre-ticked sample reason.
+[17/12/2026 19:46] | BUG_FIXED | reset-ai-spam-ui | Test now expects "Gửi báo cáo" off with no reason and on after ticking one (plan iteration 1).
+[17/12/2026 19:47] | VERIFIED | reset-ai-spam-ui | mvnw clean verify with -Dchat.config on new database chat_t9_test: common 23, user 160, admin 51, server 48 tests, no failures, errors or skips.
+[17/12/2026 19:49] | BUG_FOUND | reset-ai-spam-server | Real LLM_SUGGEST with the Groq key returned UNAVAILABLE; server log "LLM returned HTTP 404". Groq /models (HTTP 200) no longer lists llama-3.3-70b-versatile for this key.
+[17/12/2026 19:50] | DECISION | reset-ai-spam-server | llm.model=openai/gpt-oss-120b in the local config.properties (git-ignored); no code change, the request sends no max_tokens.
+[17/12/2026 19:50] | VERIFIED | reset-ai-spam-server | Row 9 PASS: packaged server answered LLM_SUGGEST (3 suggestions, 3.8 s) and LLM_REWRITE SPELLING/POLITE/SHORTER (≈1 s each) from Groq.
+[17/12/2026 19:50] | VERIFIED | reset-ai-spam-ui | Packaged server + AuthApi/ChatApi over TcpServerConnection: suggest, 3 rewrites, REPORT_SPAM + block ok, second report CONFLICT, unknown email VALIDATION email, real reset mail to a +alias; DB: must_change_password = t, spam_reports PENDING "Gửi tin nhắn hàng loạt; Khác", 1 user_blocks row.
+[17/12/2026 19:51] | VERIFIED | reset-ai-spam-ui | Mock screenshots of S03, S04, D02 (scratch folder, docs images unchanged): layout fits, no reason pre-ticked.
+[17/12/2026 19:53] | PLAN_UPDATED | reset-ai-spam-ui | Iteration 1: NavigationTest change, Groq model change, live check through the client API instead of clicking the window.
+[17/12/2026 19:53] | DOC_CREATED | reset-ai-spam-ui | docs/frontend/ai/reset-ai-spam-ui/reset-ai-spam-ui.md; reset-ai-spam-server.md row 9 and known issues updated.
+[17/12/2026 19:53] | CODE_DONE | reset-ai-spam-ui | T9 done on feature/reset-ai-spam (not committed).
+[17/12/2026 19:53] | COMMIT_REMINDER | reset-ai-spam-ui | Reminded Trang: separate commit feat(reset-ai-spam-ui): connect S03, the S04 AI panel and D02 to M7.
+[17/12/2026 19:53] | SESSION_END | reset-ai-spam-ui | T9 code, tests, real-server check and docs done; nothing committed or pushed; code/config.properties still names the retired Groq model.
+
+[17/12/2026 20:11] | DECISION | reset-ai-spam-ui | Trang asked PR #33 to merge after #32 (T8): merged origin/feature/chat-advanced-ui (1aef4c3) into feature/reset-ai-spam with a merge commit, no rebase.
+[17/12/2026 20:11] | FILE_MODIFIED | reset-ai-spam-ui | Resolved add/add conflicts: ChatApi (T8 records and methods first, then T9), MockChat imports, ChatController imports, class Javadoc and fields (T8 selection/find fields plus aiRequest/asking); ChatApi Javadoc now names S04, S08, D02.
+[17/12/2026 20:11] | VERIFIED | reset-ai-spam-ui | mvnw clean verify on chat_t9_test after the merge: common 23, user 168, admin 51, server 48 tests, no failures, errors or skips.
+
+### [12/12/2026]
+
+```
+[12/12/2026 15:27] | SESSION_START | admin-spam | Started T11 (A4, S14 + KickClient) on a new branch feature/admin-spam from feature/admin-user-mgmt (6b35862), worktree outside the main folder.
+[12/12/2026 15:27] | PLAN_CREATED | admin-spam | Created docs/frontend/ai/admin-spam/plan.md (SpamDao, KickClient over java.net.Socket, CONTROL_* audit with manual retry, S14 on the DB, S11 kick note + Online badge/filter); status AWAITING_APPROVAL.
+[12/12/2026 15:27] | QUESTION | admin-spam | Assumptions 1-6 of plan.md raised with the user: stacked on PR #23; KickClient checked against a fake ServerSocket until Minh's M8; kick note read from admin_audit_log; outcome mapping; S11 Online badge/filter in scope; reason shown as stored.
+
+```
+
+### [17/12/2026]
+
+```
+[17/12/2026 20:14] | NOTE | admin-spam | The three 12/12 entries above were written on 12/12 but never committed; re-added here after fast-forwarding feature/admin-spam from 6b35862 to main 1c15b03 (#23 and #28 merged), since main had moved docs/ai/work-log.md.
+[17/12/2026 20:14] | SESSION_START | admin-spam | Resume T11 on feature/admin-spam (now at main 1c15b03) with the scope cut on 12/12 in tracking.md §1.2.
+[17/12/2026 20:14] | PLAN_UPDATED | admin-spam | Rewrote plan.md before approval: dropped CONTROL_* audit chain, retry, kick note read-back, kick on soft delete and ADMIN_ONLINE_USERS; kept SpamDao (Q07 filters, two sorts, paging), dismiss, lock via UserDao.setLocked + SPAM_RESOLVED rows, one ADMIN_KICK after commit with a one-line warning, KickClient shared with T19. Status AWAITING_APPROVAL.
+[17/12/2026 20:14] | QUESTION | admin-spam | Raised with the user: branch now based on main; KickClient tested on a fake ServerSocket because ADMIN_KICK is only in #29; kick after lock on S11 too (proposed yes); username search on the reported username only; kick failures shown on screen, not audited.
+[17/12/2026 20:15] | PLAN_APPROVED | admin-spam | User approved the rewritten plan; question 3 answered yes (ADMIN_KICK after lock on S11 too). Status IN_PROGRESS.
+[17/12/2026 20:15] | CODE_START | admin-spam | Step 1: SpamRow, SpamDao, AuditDao overload, SPAM_RESOLVED rows in UserDao.setLocked.
+[17/12/2026 20:29] | FILE_CREATED | admin-spam | src/admin/.../model/SpamRow.java, dao/SpamDao.java (Q07 page with reported-username filter and four DB sorts, dismiss), net/KickClient.java (ADMIN_KICK over java.net.Socket, 3 s connect / 5 s read), test SpamDaoTest.java, KickClientTest.java.
+[17/12/2026 20:29] | FILE_MODIFIED | admin-spam | AuditDao.append overload with targetReportId; UserDao.setLocked writes one SPAM_RESOLVED per resolved report; AdminSession.kickClient()/useKickClient; SpamController + SpamView.fxml on the DB with the kick warning line (Thử lại removed); UsersController kicks after Khóa and keeps the warning across reload; AdminScreensTest S14 + S11 cases.
+[17/12/2026 20:29] | FILE_MODIFIED | admin-spam | Deleted src/admin/.../sample/SampleData.java (S14 was its last user) and net/.gitkeep.
+[17/12/2026 20:29] | BUG_FOUND | admin-spam | SpamDaoTest fixture failed: duplicate key spam_reports_pending_pair_uidx (one PENDING report per reporter/reported pair). AdminScreensTest S14 case: buttons inside table cells not found (main test stage never shown), then a timeout from onFx nested inside waitUntil.
+[17/12/2026 20:29] | BUG_FIXED | admin-spam | Fixture gives each report its own reporter sp_r<n>; screen tests run applyCss/layout before looking in cells and call the condition directly inside waitUntil.
+[17/12/2026 20:29] | VERIFIED | admin-spam | ./mvnw -q -o -B clean verify -Dchat.config=<repo>/config.properties exit 0 on local PostgreSQL: common 23, server 42, user 150, admin 61 (SpamDaoTest 5/5, KickClientTest 3/3, AdminScreensTest 6/6, AdminDaoTest 13/13), 0 skipped. Criteria 1-6 PASS; 7 (real kick) NOT RUN because ADMIN_KICK is only on #29.
+[17/12/2026 20:29] | CODE_DONE | admin-spam | T11 code done within the cut scope; plan.md Status DONE.
+[17/12/2026 20:29] | DOC_CREATED | admin-spam | Created docs/frontend/ai/admin-spam/admin-spam.md (files, audit rows, ADMIN_KICK, 8 test rows, limits).
+[17/12/2026 20:29] | COMMIT_REMINDER | admin-spam | Reminded the user to commit separately as feat(admin-spam): handle spam reports on S14 and kick locked users, author JuliaTrang only, no co-author line.
+[17/12/2026 20:29] | SESSION_END | admin-spam | T11 ready for commit/PR; next per tracking: T19 (RESET_PASSWORD through KickClient) after #33.
+```
+
+### [18/12/2026]
+
+```
+[18/12/2026 18:04] | SESSION_START | admin-spam | Minh authorized the full integration sequence. Pushed d746c01 to #29, updated the PR and replied to Trang. Reviewed #32 through #36 on GitHub.
+[18/12/2026 18:04] | VERIFIED | admin-spam | Tested #32–#35 together against PostgreSQL 17.12. Common 23, UserApp 168, AdminApp 67 and server 48 passed. Offline Maven initially lacked Angus Mail 2.0.3. Retried server and common with Maven Central. Loaded #36 on a separate empty database and checked row counts.
+[18/12/2026 18:04] | FILE_MODIFIED | admin-spam | Merged #32 and #33 in order. Resolved the #34 work-log conflict without changing application code. Preserved the T8, T9 and T11 entries.
+[18/12/2026 18:04] | SESSION_END | admin-spam | Prepared #34 for integration into main. Admin kick against a real server follows #29.
+```
+
+### [17/12/2026]
+
+```
+[17/12/2026 20:38] | SESSION_START | admin-reset-email | Started T19 (Excel admin 1.5: random password by email from S11c) on a new branch feature/admin-reset-email from feature/admin-spam (f1ae5c5, PR #34), worktree wt/admin-reset-email.
+[17/12/2026 20:38] | PLAN_CREATED | admin-reset-email | Created docs/frontend/ai/admin-reset-email/plan.md (KickClient.resetPassword, UserDao.logEmailReset, S11c email section); status AWAITING_APPROVAL.
+[17/12/2026 20:38] | QUESTION | admin-reset-email | Raised with the user: stacked on PR #34; RESET_PASSWORD sent without adminToken because M7's AuthHandler.checkFields rejects unknown fields; audit row written by AdminApp after ACK; which test account receives the real mail.
+[17/12/2026 20:50] | PLAN_APPROVED | admin-reset-email | User approved the plan: stacked on PR #34, RESET_PASSWORD without adminToken, audit after ACK; question 4: the real run uses the account with Trang's own email, Trang reads the mailed password from Gmail. Status IN_PROGRESS.
+[17/12/2026 20:50] | CODE_START | admin-reset-email | Step 1: KickClient.resetPassword, adminToken only on ADMIN_KICK, UserDao.logEmailReset.
+[17/12/2026 21:46] | FILE_MODIFIED | admin-reset-email | KickClient.resetPassword (RESET_PASSWORD with only email; adminToken now added by kick only); UserDao.logEmailReset (PASSWORD_RESET, detail 'Gửi qua email'); ResetPasswordController.onSendEmail + error mapping + disabled for locked users; ResetPasswordDialog.fxml email block; tests in KickClientTest, AdminDaoTest, AdminScreensTest.
+[17/12/2026 21:46] | VERIFIED | admin-reset-email | Criteria 1-5: KickClientTest 5/5, AdminDaoTest 14/14, AdminScreensTest 9/9 (3 new S11c cases), FxmlLoadTest 20/20, NavigationTest 4/4; ./mvnw -q -o -B clean verify exit 0, 282 tests (common 23, server 42, user 150, admin 67), 0 skipped.
+[17/12/2026 21:46] | BUG_FOUND | admin-reset-email | Real run against ChatServer from PR #33 (disposable DB chat_t19_test, port 9419, Gmail SMTP): SocketTimeoutException after the 5 s read limit; the server had already mailed the password and stored it, so no audit row was written.
+[17/12/2026 21:46] | PLAN_UPDATED | admin-reset-email | Iteration 1: read limit per command in KickClient (ADMIN_KICK 5 s, RESET_PASSWORD 30 s, server SMTP limit 10 s per step); email button shows 'Đang gửi email…' while waiting.
+[17/12/2026 21:46] | BUG_FIXED | admin-reset-email | Second real run: ACK in 4650 ms, password hash changed, must_change_password true, audit row PASSWORD_RESET 'Gửi qua email' SUCCESS; old password refused with UNAUTHENTICATED. Admin tests pass again.
+[17/12/2026 21:46] | DOC_CREATED | admin-reset-email | Created docs/frontend/ai/admin-reset-email/admin-reset-email.md (files, RESET_PASSWORD line, error lines, 6 test rows; row 6 waits for the mailed password).
+[17/12/2026 21:47] | VERIFIED | admin-reset-email | After iteration 1: ./mvnw -q -o -B clean verify exit 0, 282 tests (common 23, server 42, user 150, admin 67), 0 skipped. Criterion 6 waits only for the sign-in with the mailed password.
+[17/12/2026 21:48] | VERIFIED | admin-reset-email | Criterion 6 PASS: Trang read the second mail; LOGIN t19_mail_db25c8 with the mailed password returned ok with mustChangePassword true. All criteria 1-6 PASS.
+[17/12/2026 21:48] | CODE_DONE | admin-reset-email | T19 done; plan.md Status DONE, feature doc row 6 updated.
+[17/12/2026 21:48] | COMMIT_REMINDER | admin-reset-email | Reminded the user to commit separately as feat(admin-reset-email): send a random password by email from S11, author JuliaTrang only, no co-author line; PR base feature/admin-spam (#34), retarget to main after #34 merges.
+[17/12/2026 21:48] | SESSION_END | admin-reset-email | T19 ready for commit/PR. Test server stopped; disposable DB chat_t19_test kept.
+```
+
+### [18/12/2026]
+
+```
+[18/12/2026 18:05] | SESSION_START | admin-reset-email | Integrated #34 as f3694f0, then brought main into #35.
+[18/12/2026 18:05] | FILE_MODIFIED | admin-reset-email | Kept the T19 work log and tracker alongside the existing history. No code changes to the verified four-PR build.
+[18/12/2026 18:05] | SESSION_END | admin-reset-email | Prepared #35 for main. Mail tests used a test double. No external messages were sent by the application.
+```
+
+### [15/12/2026]
+
+```
 [15/12/2026 15:51] | SESSION_START | group-management | Checked out feature/group-management from origin/main at c45a48d to plan M8 and T13 only.
 [15/12/2026 15:54] | PLAN_CREATED | group-management | Drafted docs/ai/group-management/plan.md for M8 and T13, including the server side of ADMIN_KICK, M14 tests and the M9/T14 boundary.
 [15/12/2026 15:54] | QUESTION | group-management | Confirm creator plus one invitee versus the earlier two-invitee minimum. Confirm whether the proposed server-issued Q8 model and its device and rotation prerequisites may precede M9.
@@ -1328,6 +1482,61 @@ Trang
 [15/12/2026 16:31] | SESSION_START | group-management | Minh requested separate commits, a push and a described pull request into main. Confirmed all 42 planned paths and the c45a48d base.
 [15/12/2026 16:31] | VERIFIED | group-management | Committed the protocol, administration, device registration, history, group commands, UserApp and tests as nine focused commits. Each staged diff passed whitespace checks.
 [15/12/2026 16:31] | SESSION_END | group-management | Recorded plan, protocol, feature notes and tracker in the documentation commit for the M8/T13 pull request.
+
+```
+
+### [18/12/2026]
+
+```
+[18/12/2026 17:44] | SESSION_START | group-management | Reopened PR #29 at 8ebbe33 on feature/group-management with a clean working tree. Checked Java 21, project rules and the existing plan.
+[18/12/2026 17:44] | PLAN_APPROVED | group-management | Minh approved phases 1 and 2 on 18/12. Allow one eligible invitee, update tests and documents, and record each step. Integration with other PRs is deferred.
+[18/12/2026 17:44] | DECISION | group-management | Follow the course brief for User 12.1 and keep GROUP distinct from PRIVATE. Preserve client-issued keys in #30 and the PENDING handoff in #29.
+[18/12/2026 17:44] | NOTE | group-management | Docker Desktop is stopped. Locate an isolated PostgreSQL 17 runtime for the regression suite.
+[18/12/2026 17:45] | PLAN_UPDATED | group-management | Added iteration 4 to docs/ai/group-management/plan.md before coding. Reopened criteria 1 and 2 and listed the extra files and checks for User 12.1.
+[18/12/2026 17:46] | PLAN_UPDATED | group-management | Included the existing NavigationTest sidebar check in iteration 4. It explicitly required three members.
+[18/12/2026 17:46] | DECISION | group-management | Run a fresh PostgreSQL 17.12 cluster on loopback using installed binaries and a temporary config outside the checkout.
+[18/12/2026 17:46] | CODE_START | group-management | Write failing tests for the one-invitee boundary before changing the service or dialog.
+[18/12/2026 17:46] | VERIFIED | group-management | PostgreSQL 17.12 accepted script/schema.sql over JDBC on a fresh database.
+[18/12/2026 17:46] | FILE_MODIFIED | group-management | GroupFlowTest.java now rejects self as the sole ID and checks a two-person GROUP alongside PRIVATE, both roles, PENDING, subsequent addition and epoch change.
+[18/12/2026 17:46] | FILE_MODIFIED | group-management | NavigationTest.java checks zero, one and removal of the last selection. GroupScreensTest.java checks D01 preselection and both count labels.
+[18/12/2026 17:48] | PLAN_UPDATED | group-management | Refined iteration 4 after tracing the request. GroupHandler.invited handles empty input first. GroupService.checkInvites already rejects empty and self selections for creation and addition.
+[18/12/2026 17:48] | DECISION | group-management | Remove the redundant creation-only threshold, retain shared validation, and use explicit labels with the same nonempty selection rule in both dialogs.
+[18/12/2026 17:48] | FILE_MODIFIED | group-management | Updated docs/backend/protocol.md and docs/database/design-baseline.md for User 12.1, separate GROUP identity and unchanged PRIVATE semantics.
+[18/12/2026 17:48] | FILE_MODIFIED | group-management | Aligned M19, BR-09 and UC-22 in docs/ai/requirements-analysis/use-case-specification.md. Updated the group minimum and superseded Q8 fallback in docs/project_roadmap.md.
+[18/12/2026 17:48] | BUG_FOUND | group-management | GroupScreensTest.verifyChip reproduced the old disabled Create button at line 149 with a valid name and one preselected person.
+[18/12/2026 17:48] | FILE_MODIFIED | group-management | MemberPicker.java now checks picked.isEmpty() and accepts a count label. CreateGroupController.java and AddMemberController.java supply distinct D01 and D04 labels.
+[18/12/2026 17:48] | FILE_MODIFIED | group-management | CreateGroupDialog.fxml now tells the creator to choose at least one other person. Layout and styling are unchanged.
+[18/12/2026 17:49] | BUG_FOUND | group-management | The new NavigationTest assertion called dialogButton inside onFx. The nested wait timed out after 30 seconds.
+[18/12/2026 17:49] | BUG_FIXED | group-management | Read #createButton directly on the JavaFX thread in NavigationTest.java to avoid a nested onFx call.
+[18/12/2026 17:49] | FILE_MODIFIED | group-management | Updated docs/tracking.md T3, M8, M9, T13, T14, C6 and User 12.1–12.7. Distinguished pending registration in #29 from device-issued keys and group v2 AAD in #30. Included S05 demo and C10 limitations.
+[18/12/2026 17:49] | BUG_FOUND | group-management | The original GroupService rejected GROUP_CREATE for B alone with VALIDATION on memberUserIds in singleInviteeGroupCoexistsWithPrivateChatAndCanGrow.
+[18/12/2026 17:49] | FILE_MODIFIED | group-management | Removed the two-invitee gate from GroupService.create. GroupHandler.invited now explains the one-person minimum. Shared eligibility, lock order, roles and pending epoch creation are unchanged.
+[18/12/2026 17:49] | CODE_DONE | group-management | Implemented the one-invitee rule and regression tests. Starting the full Maven build with the temporary database.
+[18/12/2026 17:50] | VERIFIED | group-management | Full build passed all 157 UserApp tests, including 5 GroupScreensTest and 6 NavigationTest cases. The last-chip and preselection checks now pass.
+[18/12/2026 17:50] | FILE_MODIFIED | group-management | Updated docs/ai/group-management/group-management.md with the single-invitee contract, separate conversation IDs and revised acceptance checks.
+[18/12/2026 17:50] | FILE_CREATED | group-management | Prepared a temporary JavaFX smoke driver outside the repository to run UserApp with chat.mock=false and exercise D01, S05 and D04 over TCP.
+[18/12/2026 17:52] | VERIFIED | group-management | Maven 3.9.9 offline clean verify with Java 21 and PostgreSQL 17.12 passed 270/270 with zero skips, failures or errors. Common 23, UserApp 157, AdminApp 41, ChatServer 49 including GroupFlowTest 7/7.
+[18/12/2026 17:52] | VERIFIED | group-management | Loaded script/demo_data.sql on the isolated cluster. The temporary driver ran UserApp and ChatServer over TCP. Logged in as demo_an, searched demo_binh, created a two-member group in D01 and saw PENDING in S05. D04 added demo_chi and S05 showed three members. Both count labels passed.
+[18/12/2026 17:52] | FILE_MODIFIED | group-management | Recorded 18/12 evidence for criteria 1 and 2 in plan.md and the reproducible UserApp flow in group-management.md. Retained the 15/12 results for the original three-client and S13 checks.
+[18/12/2026 17:52] | VERIFIED | group-management | Validated local links in the plan and feature notes, parsed 91 protocol JSON examples and checked the active group-size rules and tracking entries. git diff --check passed.
+[18/12/2026 17:52] | VERIFIED | group-management | Stopped the isolated PostgreSQL server and removed the verified temporary directory with its test credentials, keys, smoke driver and database.
+[18/12/2026 17:52] | COMMIT_REMINDER | group-management | Suggested a separate group-management fix commit for the reviewed change. Keep its regression tests and documentation with this feature.
+[18/12/2026 17:52] | SESSION_END | group-management | Phases 1 and 2 complete on feature/group-management. All 270 tests and the real TCP UserApp check passed. Changes are local. No commit, push, merge or GitHub comment. Integration and #30 remain separate.
+[18/12/2026 17:57] | SESSION_START | group-management | Minh requested the local commit for the reviewed PR #29 fix on feature/group-management.
+[18/12/2026 17:57] | VERIFIED | group-management | Checked the 17 changed paths, clean index and git diff --check against 8ebbe33. The prior clean verify passed 270 tests and the TCP UserApp check passed.
+[18/12/2026 17:57] | SESSION_END | group-management | Included the one-invitee fix, regression tests, documentation and this tracker update in the local group-management commit. No push or merge.
+[18/12/2026 18:06] | SESSION_START | group-management | Integrated #35 as 0e59ad8. Started phase 3 of #29 with main containing #32–#35.
+[18/12/2026 18:06] | DECISION | group-management | Preserve private chat search, AI and reporting alongside group navigation. Use the private history device argument in ChatService.recent. Resolve seven overlapping files and retest on PostgreSQL.
+[18/12/2026 18:06] | PLAN_UPDATED | group-management | Added iteration 5 to docs/ai/group-management/plan.md before resolving the #29 source conflicts.
+[18/12/2026 18:06] | FILE_MODIFIED | group-management | Combined protocol.md and MessageType.java commands, kept showChatAt plus group actions in Navigator.java and MainController.java, combined ChatController.java state and clarified ChatApi.java scope.
+[18/12/2026 18:06] | BUG_FIXED | group-management | ChatService.recent now supplies a null device for PRIVATE history, matching the six-argument repository method and LOAD_AROUND.
+[18/12/2026 18:08] | VERIFIED | group-management | PostgreSQL 17.12 clean verify passed 320/320 after merging #32–#35. Checked Surefire XML for zero skipped cases, failures and errors. Recorded this run in group-management.md.
+[18/12/2026 18:08] | SESSION_END | group-management | All seven #29 conflicts resolved. Ready to merge the tested revision before retargeting #30.
+```
+
+### [15/12/2026]
+
+```
 [15/12/2026 16:35] | SESSION_START | group-e2ee | Checked the open PR #29 head against the clean checkout and created feature/group-e2ee from 8ebbe33 for planning only.
 [15/12/2026 16:35] | PLAN_CREATED | group-e2ee | Started docs/ai/group-e2ee/plan.md for group messaging, client-issued keys and the related M14 verification.
 [15/12/2026 16:35] | DECISION | group-e2ee | Use the instructor-confirmed Q8 and the approved M8 handoff. The server-generated key proposal in tracking and CryptoUtil is obsolete.
@@ -1372,6 +1581,19 @@ Trang
 [15/12/2026 17:19] | SESSION_END | group-e2ee | Split the approved changes by responsibility on feature/group-e2ee. Target feature/group-management to keep the review limited to M9 and T14.
 ```
 
+### [18/12/2026]
+
+```
+[18/12/2026 18:09] | SESSION_START | group-e2ee | After #29 merged as 617d423, began updating #30 from main. Retain the one-invitee contract and the full private chat API.
+[18/12/2026 18:09] | PLAN_UPDATED | group-e2ee | Recorded iteration 2 in docs/ai/group-e2ee/plan.md before resolving the #30 integration.
+[18/12/2026 18:09] | FILE_MODIFIED | group-e2ee | Preserved one-invitee creation and GROUP_KEY_ROTATED in protocol.md. Kept private chat actions, EncryptedSend and sendGroup in ChatApi.java. Combined both work logs and progress rows.
+[18/12/2026 18:12] | VERIFIED | group-e2ee | clean verify and Surefire XML confirmed 333/333 tests. A separate disposable DB used create_db.sql from #36. Ran two real JavaFX clients, the TCP server and AdminApp using a temporary driver outside the repository.
+[18/12/2026 18:12] | VERIFIED | group-e2ee | D01 accepted Bình as the only invitee. Both clients displayed both messages. DB group 13 had two senders, two ciphertexts at version 2 and no clear text. Adding Chi closed the previous epoch and activated another.
+[18/12/2026 18:12] | VERIFIED | group-e2ee | The AdminApp DAO locked Bình, ADMIN_KICK returned the live session to login, and the test unlocked the account. Captured the 17 main screens for the local report.
+[18/12/2026 18:12] | FILE_MODIFIED | group-e2ee | Recorded integration results in docs/ai/group-e2ee/group-e2ee.md.
+[18/12/2026 18:12] | SESSION_END | group-e2ee | Verified #30 on top of #29. No external SMTP or LLM service used.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -1404,14 +1626,14 @@ Trang
 | chat-1-1 (→ tách thành chat-1-1-server / chat-1-1-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | chat-history-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| reset-ai-spam-server | ✅ | ✅ | ✅ | ✅ | ⬜ |
+| reset-ai-spam-ui | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| group-e2ee | ✅ | ✅ | ✅ | ✅ | ✅ |
-| group-management | ✅ | ✅ | ✅ | ✅ | ✅ |
 | friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | admin-user-mgmt | ✅ | ✅ | ✅ | ✅ | ✅ |
-| admin-stats | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| admin-stats | ✅ | ✅ | ✅ | ✅ | ✅ |
 | email-reset-pw | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | llm-integration | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-encryption | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -1428,5 +1650,9 @@ Trang
 | db-fe-conflict-fix | ✅ | ✅ | ✅ | ✅ | ✅ |
 | report-v1-sync | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | use-case-sync | ✅ | ✅ | ✅ | ✅ | ✅ |
+| admin-spam | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| admin-reset-email | ✅ | ✅ | ✅ | ✅ | ⬜ |
+| group-management | ✅ | ✅ | ✅ | ✅ | ✅ |
+| group-e2ee | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 **database-schema current phase:** IN_PROGRESS after final documentation review; approved SQL/test sources unchanged. Recorded new-model execution on jcs_schema_test_20261119_120407_2ed14e (PostgreSQL17.11) has A48/B40/C11 SQL simulations PASS and unchanged rollback fingerprint; not rerun in review. Required V2/V4-V9 boundary/writer/committed-race acceptance remains incomplete; downstream D application/E2EE NOT RUN. Decision coverage and README/use-case/UI handoff documented. Plan/Code/Doc complete; Verified in progress; Committed unconfirmed by user despite visible Git history.

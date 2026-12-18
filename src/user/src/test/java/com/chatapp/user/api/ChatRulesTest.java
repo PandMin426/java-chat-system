@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -40,5 +41,27 @@ class ChatRulesTest {
         assertEquals("04/11", ChatRules.listTime(LocalDateTime.of(2026, 11, 4, 9, 0), TODAY));
         assertEquals("30/12/2025", ChatRules.listTime(LocalDateTime.of(2025, 12, 30, 9, 0), TODAY));
         assertEquals("09:05", ChatRules.time(LocalDateTime.of(2026, 11, 4, 9, 5)));
+    }
+
+    @Test
+    void resultTimeAddsTheTimeBeforeToday() {
+        assertEquals("14:25", ChatRules.resultTime(LocalDateTime.of(2026, 11, 8, 14, 25), TODAY));
+        assertEquals("Hôm qua 21:50", ChatRules.resultTime(LocalDateTime.of(2026, 11, 7, 21, 50), TODAY));
+        assertEquals("04/11 09:00", ChatRules.resultTime(LocalDateTime.of(2026, 11, 4, 9, 0), TODAY));
+    }
+
+    @Test
+    void hitIsFoundIgnoringCaseAndKeepsItsOwnSpelling() {
+        assertArrayEquals(new String[]{"Mai gửi bản ", "Báo Cáo", " nhé"},
+                ChatRules.hitParts("Mai gửi bản Báo Cáo nhé", " báo cáo ", Integer.MAX_VALUE));
+        assertArrayEquals(new String[]{"", "50%", "_x"}, ChatRules.hitParts("50%_x", "50%", 0));
+        assertArrayEquals(new String[]{"Không có", null, ""}, ChatRules.hitParts("Không có", "báo", 30));
+    }
+
+    @Test
+    void longTextBeforeTheHitIsCut() {
+        String[] parts = ChatRules.hitParts("a".repeat(40) + "hit", "hit", ChatRules.HIT_CONTEXT);
+        assertEquals("…" + "a".repeat(ChatRules.HIT_CONTEXT), parts[0]);
+        assertEquals("hit", parts[1]);
     }
 }

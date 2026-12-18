@@ -1,28 +1,26 @@
 package com.chatapp.admin.controller;
 
 import com.chatapp.admin.AdminNavigator;
-import com.chatapp.admin.sample.SampleData;
-import com.chatapp.admin.sample.SampleData.NewUserRow;
-import com.chatapp.common.DateFields;
+import com.chatapp.admin.AdminSession;
+import com.chatapp.admin.dao.StatsDao;
+import com.chatapp.admin.model.NewUserRow;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.chart.BarChart;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
-import javafx.scene.control.ToggleGroup;
 
 import java.text.Collator;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.Objects;
 
-/** S15 Đăng ký mới. V1: sample chart per year (switching year redraws the sample data) and sample list. */
+/** S15 Đăng ký mới. */
 public class NewUsersController {
 
-    @FXML
-    private ToggleGroup yearGroup;
     @FXML
     private ToggleButton year2026;
     @FXML
@@ -47,39 +45,49 @@ public class NewUsersController {
     private TableColumn<NewUserRow, LocalDateTime> createdColumn;
 
     @FXML
-    private void initialize() {
-        year2026.setSelected(true);
-        showYear(2026);
+    private TextField searchField;
+    @FXML
+    private Label countLabel;
+    @FXML
+    private Label rangeLabel;
 
-        DateFields.useDayMonthYear(fromDate, toDate);
-        fromDate.setValue(SampleData.TODAY.withDayOfMonth(1));
-        toDate.setValue(SampleData.TODAY);
+    private MonthlyChart monthly;
+    private StatsTable<NewUserRow> report;
+
+    @FXML
+    private void initialize() {
+        StatsTable.initDates(fromDate, toDate);
         Tables.text(usernameColumn, NewUserRow::username, true);
         Tables.text(nameColumn, NewUserRow::fullName, false);
         nameColumn.setComparator(Collator.getInstance(AdminNavigator.LOCALE)::compare);
         Tables.text(emailColumn, NewUserRow::email, false);
         Tables.date(createdColumn, NewUserRow::created, Tables.DATE_TIME);
-        table.getItems().setAll(SampleData.NEW_USERS);
+        report = new StatsTable<>(table, countLabel, " người đăng ký trong khoảng", searchField,
+                r -> r.username() + " " + r.fullName() + " " + r.email());
         createdColumn.setSortType(TableColumn.SortType.DESCENDING);
         table.getSortOrder().add(createdColumn);
+        monthly = new MonthlyChart(chart, chartTitle, totalLabel,
+                "Số người đăng ký mới theo tháng, năm ");
+        year2026.setSelected(true);
+        showYear(2026);
+        onFilter();
     }
 
     @FXML
-    private void onYear() {
-        // Keep one year selected even when the selected button is clicked again.
-        ToggleButton selected = (ToggleButton) yearGroup.getSelectedToggle();
-        if (selected == null) {
-            year2026.setSelected(true);
-            selected = year2026;
-        }
-        showYear(Integer.parseInt(selected.getText()));
+    private void onFilter() {
+        LocalDate from = fromDate.getValue();
+        LocalDate to = toDate.getValue();
+        report.loadPeriod(from, to, rangeLabel, () -> new StatsDao(AdminSession.db()).newUsers(from, to));
+    }
+
+    @FXML
+    private void onYear(ActionEvent event) {
+        ToggleButton button = (ToggleButton) event.getSource();
+        button.setSelected(true);
+        showYear(Integer.parseInt(button.getText()));
     }
 
     private void showYear(int year) {
-        Integer[] values = SampleData.NEW_USERS_BY_MONTH.get(year);
-        int total = Arrays.stream(values).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
-        totalLabel.setText("Tổng năm " + year + ": " + total + " người");
-        chartTitle.setText("Số người đăng ký mới theo tháng, năm " + year);
-        MonthlyChart.fill(chart, values, year);
+        monthly.load(year, () -> new StatsDao(AdminSession.db()).newUsersMonthly(year));
     }
 }

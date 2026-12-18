@@ -45,7 +45,7 @@
 | M16 | U11g "tìm với tất cả mọi người" | Có gồm tin nhóm? | Chỉ chat 1-1: mọi nhóm mã hóa đầu cuối nên server không tìm được tin nhóm (D26) (cập nhật 20/11/2026). |
 | M17 | U11h LLM | Nhà cung cấp? "chỉnh" và "gợi ý" là gì? Gửi bao nhiêu ngữ cảnh? | 2 chức năng: **Chỉnh câu** (sửa chính tả/giọng văn cho bản nháp) và **Gợi ý trả lời** (3 câu, dựa trên ≤10 tin gần nhất). Không bao giờ tự gửi — người dùng phải chọn. API key ở server. |
 | M18 | U12 quyền trong nhóm | Chỉ nói "xóa thành viên: chỉ admin". Đổi tên, thêm thành viên, gán admin thì ai? | Mọi thành viên: chat, thêm thành viên. Chỉ admin: đổi tên, gán/thu hồi admin, xóa thành viên (D32) (cập nhật 20/11/2026). Nhóm luôn có ≥1 admin. |
-| M19 | U12a "thêm tối thiểu 1 tên đăng nhập" | Thêm người lạ được không? Người đã chặn mình? | Thêm bất kỳ người dùng hoạt động nào, trừ người có quan hệ chặn với người tạo. Nhóm tạo ra có ≥3 thành viên tính cả người tạo (người tạo + ≥2 người khác, theo CSDL). |
+| M19 | U12a "thêm tối thiểu 1 tên đăng nhập" | Thêm người lạ được không? Người đã chặn mình? | Thêm bất kỳ người dùng hoạt động nào, trừ người có quan hệ chặn với người tạo. Mời ít nhất một người khác ngoài người tạo. |
 | M20 | Rời nhóm / giải tán nhóm | Không có trong yêu cầu. | **Rời nhóm: có làm** (UC-29, D33): admin cuối rời phải chuyển quyền cho người khác; không còn ai đủ điều kiện thì đóng nhóm (vẫn đọc tin cũ, không gửi tin hay thêm người được nữa). **Giải tán nhóm: không làm** (cập nhật 30/11/2026). |
 | M21 | U3 reset mật khẩu | Ai cũng có thể reset mật khẩu người khác nếu chỉ cần tên đăng nhập. | Chỉ nhập **email** (D9). Không có tài khoản hoặc tài khoản đang bị khóa → "Email không hợp lệ". Mật khẩu ngẫu nhiên 10 ký tự; gửi email thành công mới ghi CSDL; bật `must_change_password`, nhắc đổi sau khi đăng nhập (SD3). |
 | M22 | Tài khoản bị khóa đang online | Không nói. | AdminApp ghi CSDL rồi gửi `ADMIN_KICK` tới server; server ngắt kết nối ngay, client hiện thông báo "Tài khoản đã bị khóa" (D12). |
@@ -219,7 +219,7 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
 | BR-06 | Quan hệ chặn A→B: xóa quan hệ bạn bè và lời mời chờ giữa A–B; cấm nhắn tin 1-1 hai chiều; B không tìm thấy A; A và B không gửi được lời mời kết bạn cho nhau. Chỉ A bỏ chặn được. |
 | BR-07 | Chat 1-1 không yêu cầu là bạn bè (trừ khi có quan hệ chặn). |
 | BR-08 | Xóa tin nhắn / lịch sử chỉ ẩn ở phía người thực hiện. |
-| BR-09 | Nhóm khi tạo có ≥ 3 thành viên tính cả người tạo (người tạo + ≥ 2 người khác); người tạo là admin đầu tiên; nhóm luôn có ≥ 1 admin. |
+| BR-09 | Nhóm mới có ít nhất hai thành viên, gồm người tạo và ít nhất một người khác. Người tạo là admin đầu tiên. Nhóm luôn có ít nhất một admin. |
 | BR-10 | Thành viên: chat, thêm thành viên. Admin nhóm: thêm quyền đổi tên nhóm, gán/thu hồi admin, xóa thành viên (D32). |
 | BR-11 | Chỉ báo cáo spam người đã gửi ≥1 tin 1-1 cho mình; mỗi cặp (người báo cáo, người bị báo cáo) có tối đa 1 báo cáo "Chờ xử lý". |
 | BR-12 | Xóa người dùng là xóa mềm (M2). |
@@ -396,9 +396,9 @@ Tất cả 38 mục (A1–A9c, U1–U12g) đều có use case tương ứng. UC-
   1. Người dùng bấm "Nhóm mới" (hoặc chọn nhiều bạn online → "Tạo nhóm").
   2. Nhập tên nhóm; tìm và thêm thành viên theo tên đăng nhập/họ tên (chip có nút ×).
   3. Nhóm luôn được mã hóa đầu cuối, không có tùy chọn bật/tắt (D36).
-  4. Bấm "Tạo nhóm" (chỉ bật khi đã có ≥2 thành viên khác, tức ≥3 người tính cả người tạo (BR-09), và có tên).
-  5. Hệ thống tạo nhóm, người tạo là admin (BR-09), thêm thành viên; thành viên online thấy nhóm mới realtime.
-- **Ngoại lệ:** Tên đăng nhập không tồn tại / có quan hệ chặn → không cho thêm vào chip (M19). Tên nhóm rỗng → nút "Tạo nhóm" bị vô hiệu (bước 4). Lúc server kiểm tra, còn ít hơn 2 thành viên hợp lệ (bị khóa, bị xóa, có quan hệ chặn) → "Nhóm cần ít nhất 3 người, tính cả bạn" (SD9).
+  4. Bấm "Tạo nhóm" khi đã chọn ít nhất một người khác (BR-09) và tên nhóm dài 1–50 ký tự sau khi bỏ khoảng trắng hai đầu.
+  5. Hệ thống tạo nhóm, gán quyền admin cho người tạo (BR-09) và mở S05. Thành viên khác thấy nhóm khi tải lại danh sách hội thoại.
+- **Ngoại lệ:** Nút "Tạo nhóm" bị vô hiệu khi chưa chọn ai hoặc tên không hợp lệ. Server từ chối toàn bộ yêu cầu nếu có ID trùng, tự mời, tài khoản không tồn tại, bị khóa, bị xóa hoặc có quan hệ chặn với người tạo (M19).
 
 #### UC-23 — Đổi tên nhóm
 - **Tác nhân:** Admin nhóm (D32) · **Yêu cầu:** U12b · **Màn hình:** S05 (khung Thông tin nhóm)

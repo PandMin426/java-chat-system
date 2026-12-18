@@ -97,8 +97,9 @@ class NavigationTest {
         clickRail(0);
         assertShows("Trợ lý AI");
         click("Tìm tin nhắn trong mọi cuộc trò chuyện");
+        // "Mở cuộc trò chuyện" waits for a result (ChatScreenTest); the rail leads back.
         assertShows("Mở cuộc trò chuyện");
-        click("Mở cuộc trò chuyện");
+        clickRail(0);
         assertShows("Trợ lý AI");
         clickRail(4);
         assertShows("Đăng nhập ChatApp");
@@ -128,21 +129,16 @@ class NavigationTest {
         click("Hủy");
     }
 
-    /** D01 starts empty. A single invitee is insufficient even with a valid name. */
+    /** D01 requires a valid name and at least one invitee. */
     @Test
-    void createGroupNeedsThreeMembers() throws Exception {
+    void createGroupNeedsOneInvitee() throws Exception {
         enterMain();
         click("Nhóm mới");
         assertTrue(dialogButton("Tạo nhóm").isDisabled());
-        assertTrue(FxTestSupport.waitFor(() -> ((Parent) dialogRoot().lookup("#suggestionBox"))
-                .getChildrenUnmodifiable().size() >= 2));
+        assertTrue(FxTestSupport.waitFor(() -> dialogRoot().lookup(".suggestion") != null));
         FxTestSupport.onFx(() -> {
             ((TextField) dialogRoot().lookup("#nameField")).setText("Nhóm Java");
-            pickFirst();
-            return null;
-        });
-        assertTrue(dialogButton("Tạo nhóm").isDisabled());
-        FxTestSupport.onFx(() -> {
+            assertTrue(dialogRoot().lookup("#createButton").isDisabled());
             pickFirst();
             return null;
         });
@@ -164,15 +160,15 @@ class NavigationTest {
     void spamReportNeedsReason() throws Exception {
         enterMain();
         menu("Báo cáo spam…");
-        assertFalse(dialogButton("Gửi báo cáo").isDisabled());
+        assertTrue(dialogButton("Gửi báo cáo").isDisabled());
         FxTestSupport.onFx(() -> {
             dialogRoot().lookupAll(".check-box").stream()
                     .map(n -> (CheckBox) n)
                     .filter(c -> "Quảng cáo, bán hàng".equals(c.getText()))
-                    .forEach(c -> c.setSelected(false));
+                    .forEach(c -> c.setSelected(true));
             return null;
         });
-        assertTrue(dialogButton("Gửi báo cáo").isDisabled());
+        assertFalse(dialogButton("Gửi báo cáo").isDisabled());
         assertDialog("Báo cáo spam");
 
         Node allBox = FxTestSupport.onFx(() -> {

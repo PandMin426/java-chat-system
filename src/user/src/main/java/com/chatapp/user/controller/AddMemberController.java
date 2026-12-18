@@ -42,7 +42,7 @@ public class AddMemberController {
         this.refresh = refresh;
         groupLabel.setText("Thêm vào nhóm “" + roster.group().groupName()
                 + "”. Thành viên mới chỉ xem được tin nhắn gửi từ lúc được thêm.");
-        picker = new MemberPicker(1, memberLabel, chipPane, suggestionBox, addButton, searchField,
+        picker = new MemberPicker("Thành viên mới", memberLabel, chipPane, suggestionBox, addButton, searchField,
                 roster.items().stream().map(Member::userId).collect(Collectors.toSet()), () -> true);
     }
 

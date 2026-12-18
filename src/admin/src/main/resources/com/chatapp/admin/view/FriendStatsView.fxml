@@ -22,13 +22,13 @@
     <HBox styleClass="page-head">
         <VBox spacing="4">
             <Label text="Số lượng bạn bè" styleClass="h1"/>
-            <Label text="“Bạn của bạn” = số người khác nhau là bạn của bạn bè, không tính bạn trực tiếp và chính người đó. Dữ liệu mẫu."
+            <Label text="“Bạn của bạn” = số người khác nhau là bạn của bạn bè, không tính bạn trực tiếp và chính người đó."
                    styleClass="small,muted"/>
         </VBox>
     </HBox>
     <HBox styleClass="toolbar">
         <StackPane styleClass="search" alignment="CENTER_LEFT" prefWidth="240">
-            <TextField promptText="Lọc theo tên" styleClass="sm"/>
+            <TextField fx:id="searchField" promptText="Lọc theo tên" styleClass="sm"/>
             <FontIcon iconLiteral="fth-search" translateX="10" mouseTransparent="true"/>
         </StackPane>
         <Label text="Số bạn trực tiếp" styleClass="small,muted"/>
@@ -38,9 +38,9 @@
             <ToggleButton text="&lt;" toggleGroup="$operatorGroup"/>
             <ToggleButton text="&gt;" styleClass="last" toggleGroup="$operatorGroup" selected="true"/>
         </HBox>
-        <Spinner editable="true" min="0" max="9999" initialValue="5"/>
+        <Spinner fx:id="limit" editable="true" min="0" max="9999" initialValue="5"/>
         <Region HBox.hgrow="ALWAYS"/>
-        <Label text="4 người phù hợp" styleClass="small,muted"/>
+        <Label fx:id="countLabel" styleClass="small,muted"/>
     </HBox>
     <StackPane styleClass="table-host" VBox.vgrow="ALWAYS">
         <TableView fx:id="table">
@@ -50,7 +50,7 @@
                 <TableColumn fx:id="nameColumn" text="Họ tên" prefWidth="220"/>
                 <TableColumn fx:id="createdColumn" text="Ngày tạo" prefWidth="130"/>
                 <TableColumn fx:id="directColumn" text="Bạn trực tiếp" sortable="false" prefWidth="140"/>
-                <TableColumn fx:id="twoHopColumn" text="Bạn của bạn (cấp 2)" sortable="false"/>
+                <TableColumn fx:id="twoHopColumn" text="Bạn của bạn (cấp 2)" sortable="false" minWidth="150"/>
             </columns>
         </TableView>
     </StackPane>
