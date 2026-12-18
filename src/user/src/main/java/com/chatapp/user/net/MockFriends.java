@@ -202,19 +202,22 @@ public final class MockFriends {
         });
         mock.handle("FRIEND_REMOVE", payload -> require(friends.remove(((UserRef) payload).userId())));
         mock.handle("BLOCK_USER", payload -> {
-            // BR-06: blocking also ends the friendship and every pending request between the two.
-            long id = known(users, hidden, ((UserRef) payload).userId());
-            friends.remove(id);
-            incoming.remove(id);
-            sent.remove(id);
-            requestIds.remove(id);
-            blocked.putIfAbsent(id, Instant.now());
+            block(known(users, hidden, ((UserRef) payload).userId()));
             return null;
         });
         mock.handle("UNBLOCK_USER", payload -> require(blocked.remove(((UserRef) payload).userId()) != null));
     }
 
-    // Read access for MockChat; like the handlers, call these only on the mock's thread.
+    // Access for MockChat; like the handlers, call these only on the mock's thread.
+
+    /** BR-06: blocking also ends the friendship and every pending request between the two. */
+    void block(long id) {
+        friends.remove(id);
+        incoming.remove(id);
+        sent.remove(id);
+        requestIds.remove(id);
+        blocked.putIfAbsent(id, Instant.now());
+    }
 
     User user(long id) {
         return users.get(id);

@@ -5,6 +5,8 @@ import com.chatapp.user.api.AuthApi.LoginRequest;
 import com.chatapp.user.api.AuthApi.Profile;
 import com.chatapp.user.api.AuthApi.ProfileResult;
 import com.chatapp.user.api.AuthApi.RegisterRequest;
+import com.chatapp.user.api.AuthApi.ResetRequest;
+import com.chatapp.user.api.AuthApi.ResetResult;
 import com.chatapp.user.api.AuthApi.UpdateProfileRequest;
 import com.chatapp.user.api.AuthRules;
 
@@ -15,11 +17,15 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Mock answers for LOGIN, REGISTER, LOGOUT, UPDATE_PROFILE and CHANGE_PASSWORD. Demo accounts, all with password
- * {@code matkhau123}: {@code an_nguyen} (active), {@code cuong_le} (locked) and {@code reset_demo} (must change
- * its password, D9). Changes live only while the app runs.
+ * Mock answers for LOGIN, REGISTER, LOGOUT, UPDATE_PROFILE, CHANGE_PASSWORD and RESET_PASSWORD. Demo accounts,
+ * all with password {@code matkhau123}: {@code an_nguyen} (active), {@code cuong_le} (locked) and {@code reset_demo}
+ * (must change its password, D9). RESET_PASSWORD sends no mail: the new password is always {@link #RESET_PASSWORD}.
+ * Changes live only while the app runs.
  */
 public final class MockAuth {
+
+    /** The password every mock reset sets, since there is no mailbox to read it from. */
+    public static final String RESET_PASSWORD = "matkhaumoi1";
 
     private record Account(Profile profile, String password, boolean locked) {
     }
@@ -50,6 +56,7 @@ public final class MockAuth {
         });
         mock.handle("UPDATE_PROFILE", payload -> auth.updateProfile((UpdateProfileRequest) payload));
         mock.handle("CHANGE_PASSWORD", payload -> auth.changePassword((ChangePasswordRequest) payload));
+        mock.handle("RESET_PASSWORD", payload -> auth.resetPassword((ResetRequest) payload));
     }
 
     private ProfileResult login(LoginRequest request) {
@@ -112,6 +119,20 @@ public final class MockAuth {
                 p.birthDate(), p.gender(), p.createdAt(), false);
         accounts.put(loggedIn, new Account(cleared, request.newPassword(), account.locked()));
         return null;
+    }
+
+    /** Unknown and locked accounts get the same answer as a bad format, as the server does (UC-04, D9). */
+    private ResetResult resetPassword(ResetRequest request) {
+        String key = accounts.entrySet().stream()
+                .filter(e -> !e.getValue().locked() && e.getValue().profile().email().equalsIgnoreCase(request.email()))
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElseThrow(() -> new ServerException("VALIDATION", "Email không hợp lệ", "email"));
+        Profile p = accounts.get(key).profile();
+        Profile flagged = new Profile(p.userId(), p.username(), p.fullName(), p.email(), p.address(),
+                p.birthDate(), p.gender(), p.createdAt(), true);
+        accounts.put(key, new Account(flagged, RESET_PASSWORD, false));
+        return new ResetResult("Mật khẩu mới đã được gửi qua email.");
     }
 
     private Account current() {

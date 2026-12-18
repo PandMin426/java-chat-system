@@ -1317,9 +1317,61 @@ Trang
 [15/12/2026 15:44] | SESSION_END | admin-stats | Five implementation and test commits plus a separate documentation commit on feature/admin-stats. Kept the original plan commit. No push.
 ```
 
+### [16/12/2026]
+
+[16/12/2026 22:40] | SESSION_START | reset-ai-spam-server | Trang took over M7 (reset, LLM, spam) on 12/12; Gmail App Password and LLM key are in the local config.properties.
+[16/12/2026 22:45] | PLAN_CREATED | reset-ai-spam-server | Created docs/backend/ai/reset-ai-spam-server/plan.md from the M7 Làm/Không làm row in docs/tracking.md.
+[16/12/2026 22:45] | PLAN_APPROVED | reset-ai-spam-server | Trang asked to complete M7 within the tracking.md scope (no RATE_LIMITED, no mail retry, one LLM provider).
+[16/12/2026 22:50] | CODE_START | reset-ai-spam-server | Branch feature/reset-ai-spam from main 1c15b03.
+[16/12/2026 23:05] | CODE_DONE | reset-ai-spam-server | Added RESET_PASSWORD (mail first, then hash + must_change_password), LLM_REWRITE/LLM_SUGGEST via one OpenAI-compatible client, REPORT_SPAM with optional block in one transaction, and ResetAiSpamFlowTest with fake SMTP and LLM.
+[16/12/2026 23:11] | VERIFIED | reset-ai-spam-server | ResetAiSpamFlowTest 6/6 on PostgreSQL 17 database chat_m7_test.
+[16/12/2026 23:13] | VERIFIED | reset-ai-spam-server | mvnw clean verify with -Dchat.config: common 23, user 150, admin 51, server 48 tests, no failures, errors or skips.
+[16/12/2026 23:14] | VERIFIED | reset-ai-spam-server | Packaged server sent a real RESET_PASSWORD mail through Gmail SMTP to a +alias of the SMTP account; the row got must_change_password = true.
+[16/12/2026 23:14] | BLOCKED | reset-ai-spam-server | Real LLM_REWRITE/LLM_SUGGEST returned UNAVAILABLE: Google answers HTTP 403 'The Gemini API free tier is not available for this project' for every model on the configured key. Needs a new key; no code change.
+[16/12/2026 23:16] | DOC_CREATED | reset-ai-spam-server | docs/backend/ai/reset-ai-spam-server/reset-ai-spam-server.md; protocol.md coverage marks the four M7 commands done.
+
+### [17/12/2026]
+
+[17/12/2026 19:35] | SESSION_START | reset-ai-spam-ui | Trang moved the LLM key to Groq (llama-3.3-70b-versatile) and asked to start T9; copied the llm.* lines into this worktree's config.properties.
+[17/12/2026 19:40] | PLAN_CREATED | reset-ai-spam-ui | Created docs/frontend/ai/reset-ai-spam-ui/plan.md from the T9 Làm/Không làm row in docs/tracking.md.
+[17/12/2026 19:40] | PLAN_APPROVED | reset-ai-spam-ui | Trang asked to start T9 within the tracking.md scope (no RATE_LIMITED handling, no suggestion history, D02 only from the 1-1 chat).
+[17/12/2026 19:40] | QUESTION | reset-ai-spam-ui | Assumed (plan #2, #3): D02 "Chặn luôn" starts unticked; suggestions are asked only on click. Reported to Trang.
+[17/12/2026 19:41] | CODE_START | reset-ai-spam-ui | Same branch feature/reset-ai-spam, on top of M7.
+
+[17/12/2026 19:42] | FILE_MODIFIED | reset-ai-spam-ui | AuthApi.resetPassword, AuthRules.maskEmail, ChatApi.suggest/rewrite/reportSpam; MockAuth RESET_PASSWORD, MockChat LLM_SUGGEST/LLM_REWRITE/REPORT_SPAM, MockFriends.block; Navigator.openDialog(Parent, String).
+[17/12/2026 19:43] | FILE_MODIFIED | reset-ai-spam-ui | S03 ForgotPasswordController + FXML (send, errors by field/code, back to S01 with a note); S04 ChatController + ChatView.fxml AI panel (show/hide, suggest, rewrite with 3 styles, lock while waiting, stale answers dropped, report menu by canReportSpam); D02 ReportSpamController + FXML (reasons from SpamDto.Reason, success/error states).
+[17/12/2026 19:44] | FILE_CREATED | reset-ai-spam-ui | src/user/src/test/java/com/chatapp/user/ResetAiSpamScreenTest.java (10 mock screen tests).
+[17/12/2026 19:45] | VERIFIED | reset-ai-spam-ui | ResetAiSpamScreenTest 10/10; mutation check (report menu never disabled, suggestion card no-op) makes 2 tests fail.
+[17/12/2026 19:46] | BUG_FOUND | reset-ai-spam-ui | NavigationTest.spamReportNeedsReason failed: it expected the V1 pre-ticked sample reason.
+[17/12/2026 19:46] | BUG_FIXED | reset-ai-spam-ui | Test now expects "Gửi báo cáo" off with no reason and on after ticking one (plan iteration 1).
+[17/12/2026 19:47] | VERIFIED | reset-ai-spam-ui | mvnw clean verify with -Dchat.config on new database chat_t9_test: common 23, user 160, admin 51, server 48 tests, no failures, errors or skips.
+[17/12/2026 19:49] | BUG_FOUND | reset-ai-spam-server | Real LLM_SUGGEST with the Groq key returned UNAVAILABLE; server log "LLM returned HTTP 404". Groq /models (HTTP 200) no longer lists llama-3.3-70b-versatile for this key.
+[17/12/2026 19:50] | DECISION | reset-ai-spam-server | llm.model=openai/gpt-oss-120b in the local config.properties (git-ignored); no code change, the request sends no max_tokens.
+[17/12/2026 19:50] | VERIFIED | reset-ai-spam-server | Row 9 PASS: packaged server answered LLM_SUGGEST (3 suggestions, 3.8 s) and LLM_REWRITE SPELLING/POLITE/SHORTER (≈1 s each) from Groq.
+[17/12/2026 19:50] | VERIFIED | reset-ai-spam-ui | Packaged server + AuthApi/ChatApi over TcpServerConnection: suggest, 3 rewrites, REPORT_SPAM + block ok, second report CONFLICT, unknown email VALIDATION email, real reset mail to a +alias; DB: must_change_password = t, spam_reports PENDING "Gửi tin nhắn hàng loạt; Khác", 1 user_blocks row.
+[17/12/2026 19:51] | VERIFIED | reset-ai-spam-ui | Mock screenshots of S03, S04, D02 (scratch folder, docs images unchanged): layout fits, no reason pre-ticked.
+[17/12/2026 19:53] | PLAN_UPDATED | reset-ai-spam-ui | Iteration 1: NavigationTest change, Groq model change, live check through the client API instead of clicking the window.
+[17/12/2026 19:53] | DOC_CREATED | reset-ai-spam-ui | docs/frontend/ai/reset-ai-spam-ui/reset-ai-spam-ui.md; reset-ai-spam-server.md row 9 and known issues updated.
+[17/12/2026 19:53] | CODE_DONE | reset-ai-spam-ui | T9 done on feature/reset-ai-spam (not committed).
+[17/12/2026 19:53] | COMMIT_REMINDER | reset-ai-spam-ui | Reminded Trang: separate commit feat(reset-ai-spam-ui): connect S03, the S04 AI panel and D02 to M7.
+[17/12/2026 19:53] | SESSION_END | reset-ai-spam-ui | T9 code, tests, real-server check and docs done; nothing committed or pushed; code/config.properties still names the retired Groq model.
+
+[17/12/2026 20:11] | DECISION | reset-ai-spam-ui | Trang asked PR #33 to merge after #32 (T8): merged origin/feature/chat-advanced-ui (1aef4c3) into feature/reset-ai-spam with a merge commit, no rebase.
+[17/12/2026 20:11] | FILE_MODIFIED | reset-ai-spam-ui | Resolved add/add conflicts: ChatApi (T8 records and methods first, then T9), MockChat imports, ChatController imports, class Javadoc and fields (T8 selection/find fields plus aiRequest/asking); ChatApi Javadoc now names S04, S08, D02.
+[17/12/2026 20:11] | VERIFIED | reset-ai-spam-ui | mvnw clean verify on chat_t9_test after the merge: common 23, user 168, admin 51, server 48 tests, no failures, errors or skips.
+
+### [12/12/2026]
+
+```
 [12/12/2026 15:27] | SESSION_START | admin-spam | Started T11 (A4, S14 + KickClient) on a new branch feature/admin-spam from feature/admin-user-mgmt (6b35862), worktree outside the main folder.
 [12/12/2026 15:27] | PLAN_CREATED | admin-spam | Created docs/frontend/ai/admin-spam/plan.md (SpamDao, KickClient over java.net.Socket, CONTROL_* audit with manual retry, S14 on the DB, S11 kick note + Online badge/filter); status AWAITING_APPROVAL.
 [12/12/2026 15:27] | QUESTION | admin-spam | Assumptions 1-6 of plan.md raised with the user: stacked on PR #23; KickClient checked against a fake ServerSocket until Minh's M8; kick note read from admin_audit_log; outcome mapping; S11 Online badge/filter in scope; reason shown as stored.
+
+```
+
+### [17/12/2026]
+
+```
 [17/12/2026 20:14] | NOTE | admin-spam | The three 12/12 entries above were written on 12/12 but never committed; re-added here after fast-forwarding feature/admin-spam from 6b35862 to main 1c15b03 (#23 and #28 merged), since main had moved docs/ai/work-log.md.
 [17/12/2026 20:14] | SESSION_START | admin-spam | Resume T11 on feature/admin-spam (now at main 1c15b03) with the scope cut on 12/12 in tracking.md §1.2.
 [17/12/2026 20:14] | PLAN_UPDATED | admin-spam | Rewrote plan.md before approval: dropped CONTROL_* audit chain, retry, kick note read-back, kick on soft delete and ADMIN_ONLINE_USERS; kept SpamDao (Q07 filters, two sorts, paging), dismiss, lock via UserDao.setLocked + SPAM_RESOLVED rows, one ADMIN_KICK after commit with a one-line warning, KickClient shared with T19. Status AWAITING_APPROVAL.
@@ -1336,6 +1388,17 @@ Trang
 [17/12/2026 20:29] | DOC_CREATED | admin-spam | Created docs/frontend/ai/admin-spam/admin-spam.md (files, audit rows, ADMIN_KICK, 8 test rows, limits).
 [17/12/2026 20:29] | COMMIT_REMINDER | admin-spam | Reminded the user to commit separately as feat(admin-spam): handle spam reports on S14 and kick locked users, author JuliaTrang only, no co-author line.
 [17/12/2026 20:29] | SESSION_END | admin-spam | T11 ready for commit/PR; next per tracking: T19 (RESET_PASSWORD through KickClient) after #33.
+```
+
+### [18/12/2026]
+
+```
+[18/12/2026 18:04] | SESSION_START | admin-spam | Minh authorized the full integration sequence. Pushed d746c01 to #29, updated the PR and replied to Trang. Reviewed #32 through #36 on GitHub.
+[18/12/2026 18:04] | VERIFIED | admin-spam | Tested #32–#35 together against PostgreSQL 17.12. Common 23, UserApp 168, AdminApp 67 and server 48 passed. Offline Maven initially lacked Angus Mail 2.0.3. Retried server and common with Maven Central. Loaded #36 on a separate empty database and checked row counts.
+[18/12/2026 18:04] | FILE_MODIFIED | admin-spam | Merged #32 and #33 in order. Resolved the #34 work-log conflict without changing application code. Preserved the T8, T9 and T11 entries.
+[18/12/2026 18:04] | SESSION_END | admin-spam | Prepared #34 for integration into main. Admin kick against a real server follows #29.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -1368,13 +1431,14 @@ Trang
 | chat-1-1 (→ tách thành chat-1-1-server / chat-1-1-ui) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | chat-1-1-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | chat-history-server | ✅ | ✅ | 🔄 | ✅ | ⬜ |
+| reset-ai-spam-server | ✅ | ✅ | ✅ | ✅ | ⬜ |
+| reset-ai-spam-ui | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | group-chat | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | friend-server | ✅ | ✅ | 🔄 | ✅ | ✅ |
 | friend-system | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | spam-report | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | admin-user-mgmt | ✅ | ✅ | ✅ | ✅ | ✅ |
 | admin-stats | ✅ | ✅ | ✅ | ✅ | ✅ |
-| admin-spam | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 | email-reset-pw | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | llm-integration | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-encryption | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -1391,5 +1455,6 @@ Trang
 | db-fe-conflict-fix | ✅ | ✅ | ✅ | ✅ | ✅ |
 | report-v1-sync | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | use-case-sync | ✅ | ✅ | ✅ | ✅ | ✅ |
+| admin-spam | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 
 **database-schema current phase:** IN_PROGRESS after final documentation review; approved SQL/test sources unchanged. Recorded new-model execution on jcs_schema_test_20261119_120407_2ed14e (PostgreSQL17.11) has A48/B40/C11 SQL simulations PASS and unchanged rollback fingerprint; not rerun in review. Required V2/V4-V9 boundary/writer/committed-race acceptance remains incomplete; downstream D application/E2EE NOT RUN. Decision coverage and README/use-case/UI handoff documented. Plan/Code/Doc complete; Verified in progress; Committed unconfirmed by user despite visible Git history.

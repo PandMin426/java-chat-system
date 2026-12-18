@@ -7,31 +7,31 @@
 <?import javafx.scene.layout.VBox?>
 
 <!-- D02 Báo cáo spam (UC-14). Opened only from a chat with someone who sent you messages; at least one reason (D37).
-     The first reason is ticked as a sample choice for the screenshot. -->
+     The reason check boxes come from SpamDto.Reason (ReportSpamController). -->
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.chatapp.user.controller.ReportSpamController" styleClass="dialog-root" prefWidth="460">
     <VBox styleClass="dialog-head">
         <Label text="Báo cáo spam" styleClass="h2"/>
-        <Label text="Báo cáo kevin_tran tới quản trị viên. Người này không được thông báo."
+        <Label fx:id="subtitleLabel" text="Báo cáo người này tới quản trị viên. Người này không được thông báo."
                styleClass="small,muted" wrapText="true"/>
     </VBox>
-    <VBox styleClass="dialog-body">
+    <VBox fx:id="formBox" styleClass="dialog-body">
         <VBox spacing="8">
             <Label text="Lý do (chọn một hoặc nhiều)" styleClass="small,strong"/>
-            <VBox fx:id="reasonBox" spacing="8">
-                <CheckBox text="Quảng cáo, bán hàng" selected="true"/>
-                <CheckBox text="Lừa đảo, giả mạo"/>
-                <CheckBox text="Quấy rối, xúc phạm"/>
-                <CheckBox text="Gửi tin nhắn hàng loạt"/>
-                <CheckBox text="Khác"/>
-            </VBox>
+            <VBox fx:id="reasonBox" spacing="8"/>
         </VBox>
         <Label text="Quản trị viên sẽ thấy lý do và thời điểm báo cáo, rồi quyết định khóa tài khoản này hoặc bỏ qua báo cáo."
                styleClass="small" wrapText="true"/>
-        <CheckBox text="Chặn luôn người này" selected="true"/>
+        <CheckBox fx:id="blockBox" text="Chặn luôn người này"/>
+        <Label fx:id="errorLabel" styleClass="error-text" wrapText="true" visible="false" managed="false"/>
+    </VBox>
+    <VBox fx:id="doneBox" styleClass="dialog-body" visible="false" managed="false">
+        <VBox styleClass="note,acc">
+            <Label fx:id="doneLabel" wrapText="true"/>
+        </VBox>
     </VBox>
     <HBox styleClass="dialog-footer">
         <Button fx:id="cancelButton" text="Hủy" cancelButton="true" onAction="#onClose"/>
-        <Button fx:id="sendButton" text="Gửi báo cáo" styleClass="danger,primary" defaultButton="true" onAction="#onClose"/>
+        <Button fx:id="sendButton" text="Gửi báo cáo" styleClass="danger,primary" defaultButton="true" onAction="#onSend"/>
     </HBox>
 </VBox>

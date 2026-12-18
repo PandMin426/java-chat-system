@@ -1,5 +1,7 @@
 package com.chatapp.user.api;
 
+import com.chatapp.common.protocol.dto.ChatDto.RewriteStyle;
+import com.chatapp.common.protocol.dto.SpamDto.Reason;
 import com.chatapp.user.AppSession;
 
 import java.time.Instant;
@@ -9,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 1-1 chat commands for S04 (UC-15, UC-16). Screens call only this class.
+ * 1-1 chat commands for S04, S08 and D02 (UC-14..UC-21). Screens call only this class.
  * The records copy the shape of Minh's {@code ChatDto} (PR #24) until it is merged into {@code common}; then only
  * this class and {@code MockChat} change.
  */
@@ -82,6 +84,50 @@ public final class ChatApi {
     public record MessageNew(ChatMessage message) {
     }
 
+    public record HideRequest(long conversationId, List<Long> messageIds) {
+    }
+
+    public record ClearRequest(long conversationId) {
+    }
+
+    /** {@code clearedThroughMessageId} is {@code null} when the chat had no message yet. */
+    public record Cleared(Instant clearedAt, Long clearedThroughMessageId) {
+    }
+
+    /** No {@code conversationId} = every 1-1 chat I can read (D26: group messages are encrypted). */
+    public record SearchRequest(String q, Long conversationId, Long beforeMessageId, int limit) {
+    }
+
+    public record SearchMatch(ChatMessage message, PublicUser peer) {
+    }
+
+    /** Newest first; {@code totalMatches} counts every match, not just this page. */
+    public record SearchResult(List<SearchMatch> items, Long nextBeforeMessageId, long totalMatches) {
+    }
+
+    public record AroundRequest(long conversationId, long messageId, int limit) {
+    }
+
+    /** The mark and the messages around it, oldest first. */
+    public record Around(long anchorMessageId, List<ChatMessage> items) {
+    }
+
+    public record SuggestRequest(long conversationId) {
+    }
+
+    public record Suggestions(List<String> suggestions) {
+    }
+
+    public record RewriteRequest(long conversationId, String draft, RewriteStyle style) {
+    }
+
+    public record Rewrite(String text) {
+    }
+
+    /** {@code reasons} come from {@link Reason}; the server joins their labels with "; " (D37). */
+    public record ReportRequest(long conversationId, List<Reason> reasons, boolean blockUser) {
+    }
+
     private ChatApi() {
     }
 
@@ -132,5 +178,53 @@ public final class ChatApi {
 
     public static CompletableFuture<ReadState> markRead(long conversationId, long messageId) {
         return AppSession.connection().send("MARK_READ", new MarkRead(conversationId, messageId), ReadState.class);
+    }
+
+    /** UC-18: hides these messages for me only; the other person still sees them. */
+    public static CompletableFuture<Void> hide(long conversationId, List<Long> messageIds) {
+        return AppSession.connection().send("HIDE_MESSAGES", new HideRequest(conversationId, messageIds), Void.class);
+    }
+
+    /**
+     * UC-17: hides every message saved so far, for me only. Never resent on a lost answer: it could hide messages
+     * that arrived since (protocol.md).
+     */
+    public static CompletableFuture<Cleared> clear(long conversationId) {
+        return AppSession.connection().send("CLEAR_HISTORY", new ClearRequest(conversationId), Cleared.class);
+    }
+
+    /** UC-19, UC-20: the newest {@link #PAGE_SIZE} matches; {@code conversationId == null} searches every 1-1 chat. */
+    public static CompletableFuture<SearchResult> search(String q, Long conversationId) {
+        return AppSession.connection().send("SEARCH_MESSAGES", new SearchRequest(q, conversationId, null, PAGE_SIZE),
+                SearchResult.class);
+    }
+
+    /** Up to {@code limit} messages around this one, oldest first; jumping to a search result. */
+    public static CompletableFuture<Around> around(long conversationId, long messageId, int limit) {
+        return AppSession.connection().send("LOAD_AROUND", new AroundRequest(conversationId, messageId, limit),
+                Around.class);
+    }
+
+    /** UC-21: up to three replies from the last 10 messages; {@code UNAVAILABLE} when the AI service fails. */
+    public static CompletableFuture<List<String>> suggest(long conversationId) {
+        return AppSession.connection()
+                .send("LLM_SUGGEST", new SuggestRequest(conversationId), Suggestions.class)
+                .thenApply(Suggestions::suggestions);
+    }
+
+    /** UC-21: the draft rewritten in {@code style}; {@code UNAVAILABLE} when the AI service fails. */
+    public static CompletableFuture<String> rewrite(long conversationId, String draft, RewriteStyle style) {
+        return AppSession.connection()
+                .send("LLM_REWRITE", new RewriteRequest(conversationId, draft, style), Rewrite.class)
+                .thenApply(Rewrite::text);
+    }
+
+    /**
+     * UC-14: reports the other person of this 1-1 chat, blocking them too when asked. Errors: {@code VALIDATION}
+     * when they never wrote to me, {@code CONFLICT} when my earlier report on them is still pending.
+     */
+    public static CompletableFuture<Void> reportSpam(long conversationId, List<Reason> reasons, boolean blockUser) {
+        return AppSession.connection()
+                .send("REPORT_SPAM", new ReportRequest(conversationId, reasons, blockUser), Void.class);
     }
 }
