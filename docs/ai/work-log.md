@@ -1658,6 +1658,38 @@ Trang
 [18/12/2026 18:17] | SESSION_END | m12-database-design | M12 ready for the final merge. Only report and tracking content changed relative to main.
 ```
 
+### [17/12/2026]
+
+```
+[17/12/2026 22:12] | SESSION_START | release-build | Start T17: user.jar/admin.jar packaging, user guide and video script by Excel row. Worktree wt/release-build, branch feature/release-build from main 1c15b03.
+[17/12/2026 22:20] | PLAN_CREATED | release-build | Created docs/ai/release-build/plan.md (launchers + maven-shade-plugin, build_release.bat, HDSD, video script). Status AWAITING_APPROVAL.
+[17/12/2026 22:20] | QUESTION | release-build | Asked where HDSD and video script live (Markdown in repo vs Claude Doc) and whether HDSD links the existing screen PNG names for T16 to overwrite.
+```
+
+### [18/12/2026]
+
+```
+[18/12/2026 18:40] | SESSION_START | release-build | Resume T17 after #29-#36 merged. Moved feature/release-build onto origin/main b6ba664; kept both tracker rows (m12-database-design, release-build) in work-log.md.
+[18/12/2026 18:41] | PLAN_APPROVED | release-build | Trang approved the plan: HDSD and video script as Markdown in docs/ai/release-build/, HDSD links the existing PNG names in docs/frontend/screens/ for T16 to overwrite; assumption 3 confirmed (#29-#36 merged). Status IN_PROGRESS.
+[18/12/2026 18:41] | CODE_START | release-build | Step 1: UserLauncher/AdminLauncher and maven-shade-plugin 3.6.2 for user/admin.
+[18/12/2026 18:42] | FILE_CREATED | release-build | src/user/.../UserLauncher.java, src/admin/.../AdminLauncher.java: plain main classes for the shaded jars.
+[18/12/2026 18:42] | FILE_MODIFIED | release-build | pom.xml (shade 3.6.2 in pluginManagement), src/user/pom.xml and src/admin/pom.xml (finalName user/admin, shade at package with ServicesResourceTransformer, launcher manifest, no module-info/signatures).
+[18/12/2026 18:43] | VERIFIED | release-build | Criterion 1 PASS: package builds user.jar/admin.jar; manifests name the launchers; glass.dll, prism_d3d.dll and the Ikonli Feather service in both; java.sql.Driver service in admin.jar.
+[18/12/2026 18:44] | FILE_CREATED | release-build | script/build_release.bat (build, copy 3 jars + config.example.properties into release/); .gitignore ignores release/ content except .gitkeep.
+[18/12/2026 18:44] | BUG_FOUND | release-build | First .bat run: "'mvnw.cmd' is not recognized" because cmd does not search the current folder (NoDefaultCurrentDirectoryInExePath); release/config.example.properties showed as untracked.
+[18/12/2026 18:45] | BUG_FIXED | release-build | .bat calls .\mvnw.cmd; .gitignore uses /release/* + !/release/.gitkeep. Criterion 4 PASS on clean targets, run from outside the repo.
+[18/12/2026 18:50] | VERIFIED | release-build | Criteria 2-3 PASS: release copied to a scratch folder with config.properties (DB chat_t17 from create_db.sql, port 9417); server.jar listened on 9417; java -jar user.jar/admin.jar opened S01/S10 without --module-path; demo_an <-> demo_binh message pushed both ways and demo_admin login + S11 page (12 users) ran through the jar classes with scratchpad clients. Windows were not clicked through.
+[18/12/2026 18:55] | NOTE | release-build | Excel admin 4.2 asks to filter spam reports by email; SpamDao.page filters only by reported username. Not changed (T11 scope); flagged in kich-ban-video.md.
+[18/12/2026 18:55] | DOC_CREATED | release-build | docs/ai/release-build/huong-dan-su-dung.md (HDSD) and kich-ban-video.md (55 graded rows in Excel order); README.md section "Chạy bản release".
+[18/12/2026 18:56] | VERIFIED | release-build | Criteria 6-7 PASS: script headings = the 55 graded rows of "Tu danh gia" in order; HDSD names all 29 PNGs in docs/frontend/screens (28 links resolve, D06 out of scope), start order PostgreSQL -> server -> AdminApp -> UserApp.
+[18/12/2026 19:00] | VERIFIED | release-build | Criterion 5 PASS: clean verify on empty chat_t17_test + schema.sql, port 9418: 333 tests (common 24, user 185, admin 67, server 57), 0 failures/errors/skips. A first run without schema.sql failed with relation "users" does not exist (test setup, not code).
+[18/12/2026 19:02] | PLAN_UPDATED | release-build | Iteration 1: explicit .\mvnw.cmd, release/ ignore pattern, 55 graded rows instead of 57, S14 email gap recorded. Status DONE, all 7 criteria PASS.
+[18/12/2026 19:02] | DOC_CREATED | release-build | docs/ai/release-build/release-build.md.
+[18/12/2026 19:02] | CODE_DONE | release-build | T17 packaging, HDSD and video script done; T16 screenshots and M13 server.jar on another machine remain outside this feature.
+[18/12/2026 19:02] | COMMIT_REMINDER | release-build | Focused commits on feature/release-build (launchers + shade, release script, HDSD + video script, docs), author JuliaTrang only, no co-author line.
+[18/12/2026 19:02] | SESSION_END | release-build | Ready for push and PR to main.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -1699,6 +1731,7 @@ Trang
 | admin-user-mgmt | ✅ | ✅ | ✅ | ✅ | ✅ |
 | admin-stats | ✅ | ✅ | ✅ | ✅ | ✅ |
 | m12-database-design | ✅ | ✅ | ✅ | ✅ | ✅ |
+| release-build | ✅ | ✅ | ✅ | ✅ | ✅ |
 | email-reset-pw | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | llm-integration | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | group-encryption | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
