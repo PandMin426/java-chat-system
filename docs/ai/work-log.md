@@ -1594,6 +1594,40 @@ Trang
 [18/12/2026 18:12] | SESSION_END | group-e2ee | Verified #30 on top of #29. No external SMTP or LLM service used.
 ```
 
+### [17/12/2026]
+
+```
+[17/12/2026 21:58] | SESSION_START | demo-data | Started M11 (moved from Minh 12/12) on a new branch feature/demo-data from main 1c15b03, worktree wt/demo-data.
+[17/12/2026 22:00] | PLAN_CREATED | demo-data | Created docs/database/ai/demo-data/plan.md (full demo_data.sql with explicit IDs, empty-DB guard, fixture checks; create_db.sql = schema.sql + demo_data.sql); status AWAITING_APPROVAL.
+[17/12/2026 22:00] | QUESTION | demo-data | Raised with the user: demo_data.sql refuses a non-empty users table instead of ON CONFLICT DO NOTHING; fixed dates instead of now()-relative ones.
+[17/12/2026 22:02] | PLAN_APPROVED | demo-data | User approved the plan: empty database only, fixed dates. Status IN_PROGRESS.
+[17/12/2026 22:02] | CODE_START | demo-data | Step 1: BCrypt hashes for 10 new accounts with jBCrypt 0.4 (cost 10, same as Passwords.hash).
+[17/12/2026 22:04] | FILE_MODIFIED | demo-data | script/demo_data.sql: 14 users (1 LOCKED, 1 soft-deleted, 1 INTERNAL) over 2025-2026, generated monthly logins, 15 friendships, 3 PENDING invitations, 10 PRIVATE + 2 GROUP conversations, 36 messages, read pointers, 6 spam reports, 10 audit rows, setval, DO check block.
+[17/12/2026 22:05] | VERIFIED | demo-data | Fresh chat_m11_test: schema.sql + demo_data.sql exit 0; second run refused by the guard. Registrations 6 in 2025 and 6 in 2026; distinct active users every month from 03/2025.
+[17/12/2026 22:05] | BUG_FOUND | demo-data | demo_hai, demo_tam and demo_an (25/03/2025) had messages on days without any login, which S17 would show as activity without a login.
+[17/12/2026 22:06] | BUG_FIXED | demo-data | Added one login 5 minutes before each sender's first message of a day and a check that no message precedes its sender's first login; setval moved into a DO block so psql prints nothing.
+[17/12/2026 22:06] | FILE_CREATED | demo-data | script/create_db.sql = header + schema.sql + demo_data.sql (919 lines).
+[17/12/2026 22:06] | VERIFIED | demo-data | create_db.sql alone on chat_m11_full gives the same counts as the split load in all 11 tables checked (users 14, login_history 235, messages 36, epochs 0); 14/14 documented passwords pass BCrypt.checkpw.
+[17/12/2026 22:08] | VERIFIED | demo-data | ChatServer built from main on chat_m11_full, port 9411, raw socket client: demo_an LOGIN ok, 4 chats (unread 3 from demo_dung, 2 from demo_tam, canReportSpam true), 4 friends, 2 incoming + 1 outgoing invitations, SEARCH_MESSAGES 'báo cáo' 4 hits; demo_hai LOCKED, demo_quan UNAUTHENTICATED. SQL spot-check: 2 groups with admins, friends of friends for all but demo_tam, reports 3/2/1.
+[17/12/2026 22:09] | DOC_CREATED | demo-data | Created docs/database/ai/demo-data/demo-data.md (load steps, accounts, Excel row to data map, limits, 6 checks).
+[17/12/2026 22:09] | FILE_MODIFIED | demo-data | docs/project_roadmap.md section 7 step 2: demo_data.sql runs only on an empty DB, how to reload. plan.md Status DONE, criteria 1-6 PASS.
+[17/12/2026 22:09] | CODE_DONE | demo-data | M11 done within the tracking scope; group messages, keys, blocks and hidden messages are left to the app.
+[17/12/2026 22:09] | COMMIT_REMINDER | demo-data | feat(demo-data): seed full demo data and add create_db.sql, author JuliaTrang only, no co-author line.
+[17/12/2026 22:09] | SESSION_END | demo-data | M11 ready for commit/PR on feature/demo-data. Dev chatdb must be dropped and recreated to load it.
+[17/12/2026 22:25] | VERIFIED | demo-data | T15 found admin clean verify red on this branch: AdminDaoTest (audit count 6 vs 2), StatsDaoTest (duplicate conversation_members), StatsScreensTest (2026 activity chart) because TestDb loaded script/demo_data.sql, which M11 rewrote
+[17/12/2026 22:25] | DECISION | demo-data | TestDb loads its own copy of the four pre-M11 demo accounts (ACCOUNTS) instead of script/demo_data.sql, so video data changes no longer move test counts
+[17/12/2026 22:25] | VERIFIED | demo-data | ./mvnw -o -pl src/admin -am verify -Dchat.config=<PostgreSQL 17 local> exit 0: admin 51 tests, 0 failures/errors/skipped
+```
+
+### [18/12/2026]
+
+```
+[18/12/2026 18:13] | SESSION_START | demo-data | Merged #30 as a08a540 and integrated main into #36 after testing its create_db.sql with the live JavaFX clients.
+[18/12/2026 18:13] | FILE_MODIFIED | demo-data | Combined the M11 entries and integration log in docs/ai/work-log.md. Keep the independent AdminApp TestDb fixture and the approved demo seed.
+[18/12/2026 18:16] | VERIFIED | demo-data | Verified create_db.sql includes schema.sql and demo_data.sql in full. Loaded the combined file in another empty PostgreSQL 17.12 database for local demo capture. All 333 tests passed again, including 67 AdminApp tests with isolated fixtures.
+[18/12/2026 18:16] | SESSION_END | demo-data | Integration with #30 is ready. No change to application code or seed data.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -1654,5 +1688,6 @@ Trang
 | admin-reset-email | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | group-management | ✅ | ✅ | ✅ | ✅ | ✅ |
 | group-e2ee | ✅ | ✅ | ✅ | ✅ | ✅ |
+| demo-data | ✅ | ✅ | ✅ | ✅ | ⬜ |
 
 **database-schema current phase:** IN_PROGRESS after final documentation review; approved SQL/test sources unchanged. Recorded new-model execution on jcs_schema_test_20261119_120407_2ed14e (PostgreSQL17.11) has A48/B40/C11 SQL simulations PASS and unchanged rollback fingerprint; not rerun in review. Required V2/V4-V9 boundary/writer/committed-race acceptance remains incomplete; downstream D application/E2EE NOT RUN. Decision coverage and README/use-case/UI handoff documented. Plan/Code/Doc complete; Verified in progress; Committed unconfirmed by user despite visible Git history.
