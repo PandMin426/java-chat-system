@@ -120,22 +120,27 @@ public final class UserDao {
     }
 
     /**
-     * UC-35. Locking also resolves the PENDING spam reports about this user (D38). The online session is ended by
-     * ADMIN_KICK, which comes with KickClient (admin-spam); the server already rechecks the status on every command.
+     * UC-35. Locking also resolves the PENDING spam reports about this user (D38), one SPAM_RESOLVED row each. The
+     * caller ends the online session with {@code KickClient.kick} after this commits; the server already rechecks the
+     * status on every command.
      */
     public void setLocked(AdminUser actor, long userId, boolean locked, String reason) throws SQLException {
         db.inTransaction(c -> {
             lockUser(c, userId);
             Db.update(c, "UPDATE users SET account_status = ? WHERE user_id = ?", locked ? "LOCKED" : "ACTIVE", userId);
+            AuditDao.append(c, actor, locked ? "USER_LOCKED" : "USER_UNLOCKED", userId, blankToNull(reason));
             if (locked) {
-                Db.update(c, """
+                List<Long> reports = Db.query(c, """
                         UPDATE spam_reports
                         SET status = 'RESOLVED', resolved_at = GREATEST(CURRENT_TIMESTAMP, reported_at),
                             resolved_by_user_id = ?
                         WHERE reported_user_id = ? AND status = 'PENDING'
-                        """, actor.userId(), userId);
+                        RETURNING report_id
+                        """, row -> row.getLong(1), actor.userId(), userId);
+                for (long reportId : reports) {
+                    AuditDao.append(c, actor, "SPAM_RESOLVED", userId, reportId, null);
+                }
             }
-            AuditDao.append(c, actor, locked ? "USER_LOCKED" : "USER_UNLOCKED", userId, blankToNull(reason));
             return null;
         });
     }

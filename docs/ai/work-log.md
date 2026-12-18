@@ -1360,6 +1360,45 @@ Trang
 [17/12/2026 20:11] | FILE_MODIFIED | reset-ai-spam-ui | Resolved add/add conflicts: ChatApi (T8 records and methods first, then T9), MockChat imports, ChatController imports, class Javadoc and fields (T8 selection/find fields plus aiRequest/asking); ChatApi Javadoc now names S04, S08, D02.
 [17/12/2026 20:11] | VERIFIED | reset-ai-spam-ui | mvnw clean verify on chat_t9_test after the merge: common 23, user 168, admin 51, server 48 tests, no failures, errors or skips.
 
+### [12/12/2026]
+
+```
+[12/12/2026 15:27] | SESSION_START | admin-spam | Started T11 (A4, S14 + KickClient) on a new branch feature/admin-spam from feature/admin-user-mgmt (6b35862), worktree outside the main folder.
+[12/12/2026 15:27] | PLAN_CREATED | admin-spam | Created docs/frontend/ai/admin-spam/plan.md (SpamDao, KickClient over java.net.Socket, CONTROL_* audit with manual retry, S14 on the DB, S11 kick note + Online badge/filter); status AWAITING_APPROVAL.
+[12/12/2026 15:27] | QUESTION | admin-spam | Assumptions 1-6 of plan.md raised with the user: stacked on PR #23; KickClient checked against a fake ServerSocket until Minh's M8; kick note read from admin_audit_log; outcome mapping; S11 Online badge/filter in scope; reason shown as stored.
+
+```
+
+### [17/12/2026]
+
+```
+[17/12/2026 20:14] | NOTE | admin-spam | The three 12/12 entries above were written on 12/12 but never committed; re-added here after fast-forwarding feature/admin-spam from 6b35862 to main 1c15b03 (#23 and #28 merged), since main had moved docs/ai/work-log.md.
+[17/12/2026 20:14] | SESSION_START | admin-spam | Resume T11 on feature/admin-spam (now at main 1c15b03) with the scope cut on 12/12 in tracking.md §1.2.
+[17/12/2026 20:14] | PLAN_UPDATED | admin-spam | Rewrote plan.md before approval: dropped CONTROL_* audit chain, retry, kick note read-back, kick on soft delete and ADMIN_ONLINE_USERS; kept SpamDao (Q07 filters, two sorts, paging), dismiss, lock via UserDao.setLocked + SPAM_RESOLVED rows, one ADMIN_KICK after commit with a one-line warning, KickClient shared with T19. Status AWAITING_APPROVAL.
+[17/12/2026 20:14] | QUESTION | admin-spam | Raised with the user: branch now based on main; KickClient tested on a fake ServerSocket because ADMIN_KICK is only in #29; kick after lock on S11 too (proposed yes); username search on the reported username only; kick failures shown on screen, not audited.
+[17/12/2026 20:15] | PLAN_APPROVED | admin-spam | User approved the rewritten plan; question 3 answered yes (ADMIN_KICK after lock on S11 too). Status IN_PROGRESS.
+[17/12/2026 20:15] | CODE_START | admin-spam | Step 1: SpamRow, SpamDao, AuditDao overload, SPAM_RESOLVED rows in UserDao.setLocked.
+[17/12/2026 20:29] | FILE_CREATED | admin-spam | src/admin/.../model/SpamRow.java, dao/SpamDao.java (Q07 page with reported-username filter and four DB sorts, dismiss), net/KickClient.java (ADMIN_KICK over java.net.Socket, 3 s connect / 5 s read), test SpamDaoTest.java, KickClientTest.java.
+[17/12/2026 20:29] | FILE_MODIFIED | admin-spam | AuditDao.append overload with targetReportId; UserDao.setLocked writes one SPAM_RESOLVED per resolved report; AdminSession.kickClient()/useKickClient; SpamController + SpamView.fxml on the DB with the kick warning line (Thử lại removed); UsersController kicks after Khóa and keeps the warning across reload; AdminScreensTest S14 + S11 cases.
+[17/12/2026 20:29] | FILE_MODIFIED | admin-spam | Deleted src/admin/.../sample/SampleData.java (S14 was its last user) and net/.gitkeep.
+[17/12/2026 20:29] | BUG_FOUND | admin-spam | SpamDaoTest fixture failed: duplicate key spam_reports_pending_pair_uidx (one PENDING report per reporter/reported pair). AdminScreensTest S14 case: buttons inside table cells not found (main test stage never shown), then a timeout from onFx nested inside waitUntil.
+[17/12/2026 20:29] | BUG_FIXED | admin-spam | Fixture gives each report its own reporter sp_r<n>; screen tests run applyCss/layout before looking in cells and call the condition directly inside waitUntil.
+[17/12/2026 20:29] | VERIFIED | admin-spam | ./mvnw -q -o -B clean verify -Dchat.config=<repo>/config.properties exit 0 on local PostgreSQL: common 23, server 42, user 150, admin 61 (SpamDaoTest 5/5, KickClientTest 3/3, AdminScreensTest 6/6, AdminDaoTest 13/13), 0 skipped. Criteria 1-6 PASS; 7 (real kick) NOT RUN because ADMIN_KICK is only on #29.
+[17/12/2026 20:29] | CODE_DONE | admin-spam | T11 code done within the cut scope; plan.md Status DONE.
+[17/12/2026 20:29] | DOC_CREATED | admin-spam | Created docs/frontend/ai/admin-spam/admin-spam.md (files, audit rows, ADMIN_KICK, 8 test rows, limits).
+[17/12/2026 20:29] | COMMIT_REMINDER | admin-spam | Reminded the user to commit separately as feat(admin-spam): handle spam reports on S14 and kick locked users, author JuliaTrang only, no co-author line.
+[17/12/2026 20:29] | SESSION_END | admin-spam | T11 ready for commit/PR; next per tracking: T19 (RESET_PASSWORD through KickClient) after #33.
+```
+
+### [18/12/2026]
+
+```
+[18/12/2026 18:04] | SESSION_START | admin-spam | Minh authorized the full integration sequence. Pushed d746c01 to #29, updated the PR and replied to Trang. Reviewed #32 through #36 on GitHub.
+[18/12/2026 18:04] | VERIFIED | admin-spam | Tested #32–#35 together against PostgreSQL 17.12. Common 23, UserApp 168, AdminApp 67 and server 48 passed. Offline Maven initially lacked Angus Mail 2.0.3. Retried server and common with Maven Central. Loaded #36 on a separate empty database and checked row counts.
+[18/12/2026 18:04] | FILE_MODIFIED | admin-spam | Merged #32 and #33 in order. Resolved the #34 work-log conflict without changing application code. Preserved the T8, T9 and T11 entries.
+[18/12/2026 18:04] | SESSION_END | admin-spam | Prepared #34 for integration into main. Admin kick against a real server follows #29.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---
@@ -1416,5 +1455,6 @@ Trang
 | db-fe-conflict-fix | ✅ | ✅ | ✅ | ✅ | ✅ |
 | report-v1-sync | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | use-case-sync | ✅ | ✅ | ✅ | ✅ | ✅ |
+| admin-spam | ✅ | ✅ | 🔄 | ✅ | ⬜ |
 
 **database-schema current phase:** IN_PROGRESS after final documentation review; approved SQL/test sources unchanged. Recorded new-model execution on jcs_schema_test_20261119_120407_2ed14e (PostgreSQL17.11) has A48/B40/C11 SQL simulations PASS and unchanged rollback fingerprint; not rerun in review. Required V2/V4-V9 boundary/writer/committed-race acceptance remains incomplete; downstream D application/E2EE NOT RUN. Decision coverage and README/use-case/UI handoff documented. Plan/Code/Doc complete; Verified in progress; Committed unconfirmed by user despite visible Git history.
