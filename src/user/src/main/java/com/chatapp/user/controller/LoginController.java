@@ -59,8 +59,8 @@ public class LoginController {
         setBusy(true);
         long ticket = AppSession.beginLogin();
         AuthApi.login(username, password).whenComplete((result, error) -> {
-            if (error == null) {
-                AppSession.completeLogin(ticket, result.profile());
+            if (error == null && AppSession.completeLogin(ticket, result.profile())) {
+                AppSession.registerDevice(ticket);
             }
             Platform.runLater(() -> {
                 setBusy(false);

@@ -42,10 +42,6 @@ public final class SampleData {
             return new Message(Kind.OUT, null, null, text, null, null, meta, false);
         }
 
-        public static Message groupIn(String sender, String initials, String text, String meta) {
-            return new Message(Kind.IN, sender, initials, text, null, null, meta, false);
-        }
-
         public static Message hit(Kind kind, String text, String hit, String after, String meta, boolean focus) {
             return new Message(kind, null, null, text, hit, after, meta, focus);
         }
@@ -67,15 +63,6 @@ public final class SampleData {
                             String text, String hit, String after, String time) {
     }
 
-    public static final List<Conversation> CONVERSATIONS = List.of(
-            new Conversation("TB", "Trần Thị Bích", "Mình đẩy code lên nhánh feature/socket-client rồi.", "14:25", true, false, null, 0),
-            new Conversation("ĐA", "Đồ án Java", "Minh: Ok mai họp lúc 8h", "13:02", null, true, null, 3),
-            new Conversation("CL", "Lê Cẩm Ly", "Bạn gửi giúp mình tài liệu đồ án với", "11:15", true, false, null, 2),
-            new Conversation("PD", "Phạm Quốc Dũng", "Bạn: Mai gửi bạn bản báo cáo nhé", "Hôm qua", false, false, null, 0),
-            new Conversation("NH", "Nguyễn Thị Hoa", "Chào bạn, cho mình hỏi lịch nộp đồ án Java với", "07/11", null, false, "Người lạ", 1),
-            new Conversation("KT", "Kevin Trần", "Nhận code hộ đồ án giá rẻ, inbox ngay", "06/11", null, false, "Đã chặn", 0),
-            new Conversation("CG", "CLB Guitar K22", "Hà: Thứ 7 tập ở phòng C.201", "04/11", null, true, null, 5));
-
     public static final List<String> ONLINE_FRIENDS = List.of("TB", "CL", "VM", "ĐH");
 
     public static final List<Message> CHAT = List.of(
@@ -92,15 +79,6 @@ public final class SampleData {
             "Được nha, 8 giờ tối nay mình online ghép luôn.",
             "Ok, để mình pull nhánh feature/socket-client về chạy thử trước.",
             "Tối nay hơi bận, mai 7 giờ sáng được không?");
-
-    /** Group events (create, rename, add/remove member) are not stored, so the group chat has no system lines. */
-    public static final List<Message> GROUP_CHAT = List.of(
-            Message.day("Hôm qua · 07/11/2026"),
-            Message.groupIn("Võ Minh", "VM", "Script tạo database mình đẩy lên rồi, mọi người pull về chạy thử nhé.", "21:40"),
-            Message.out("Ok, mình ghép thử với màn hình đăng ký.", "21:45"),
-            Message.day("Hôm nay · 08/11/2026"),
-            Message.groupIn("Đỗ Hà", "ĐH", "Chào cả nhóm, mình phụ trách phần biểu đồ thống kê.", "12:58"),
-            Message.groupIn("Võ Minh", "VM", "Ok mai họp lúc 8h", "13:02"));
 
     /** The current user is the only admin, so "Rời nhóm" asks for a new admin first (D33). */
     public static final List<Member> GROUP_MEMBERS = List.of(
@@ -139,25 +117,4 @@ public final class SampleData {
             new SearchUser("NT", "Nguyễn Minh Tuấn", "tuan_nguyen", "", Relation.SENT),
             new SearchUser("NL", "Nguyễn Gia Linh", "linh_ng", " · đã gửi lời mời cho bạn", Relation.INCOMING),
             new SearchUser("NK", "Nguyễn Khang", "khang_nguyen", "", Relation.FRIEND));
-
-    /** Members already picked in the create-group dialog (at least 2 besides the creator, D31), then suggestions for "h". */
-    public static final List<Person> GROUP_PICKED = List.of(
-            new Person("VM", "Võ Minh", "minh_vo", "", true),
-            new Person("TB", "Trần Thị Bích", "bich_tran", "", true));
-
-    public static final List<Person> GROUP_SUGGESTIONS = List.of(
-            new Person("ĐH", "Đỗ Hà", "ha_do", "Đang online", true),
-            new Person("HT", "Huỳnh Thư", "thu_huynh", "", false),
-            new Person("NH", "Nguyễn Thị Hoa", "hoa_nguyen", "Chưa là bạn", false));
-
-    /** D04: anyone not in "Đồ án Java" yet and not blocked with you, friend or not (D20); members are never offered. */
-    public static final List<Person> ADD_MEMBER_PICKED = List.of(
-            new Person("CL", "Lê Cẩm Ly", "camly_le", "Đang online", true));
-
-    public static final List<Person> ADD_MEMBER_SUGGESTIONS = List.of(
-            new Person("CL", "Lê Cẩm Ly", "camly_le", "Đang online", true),
-            new Person("PD", "Phạm Quốc Dũng", "dung_pham", "", false),
-            new Person("NK", "Nguyễn Khang", "khang_nguyen", "", false),
-            new Person("HT", "Huỳnh Thư", "thu_huynh", "", false),
-            new Person("NH", "Nguyễn Thị Hoa", "hoa_nguyen", "Chưa là bạn", false));
 }

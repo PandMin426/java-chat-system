@@ -18,6 +18,7 @@ import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -476,6 +477,132 @@ class ChatScreenTest {
         assertEquals(1, loads.get(), "only the S04 on screen reloads");
     }
 
+    @Test
+    void selectedMessagesAreHiddenAfterD07() throws Exception {
+        showChats();
+        List<String> ticked = FxTestSupport.onFx(() -> {
+            menuItem("Chọn tin nhắn để xóa").fire();
+            List<CheckBox> checks = checks();
+            checks.get(0).setSelected(true);
+            checks.get(1).setSelected(true);
+            assertEquals("Đã chọn 2 tin", text("#selectedLabel"));
+            return bubbles().subList(0, 2);
+        });
+
+        String title = FxTestSupport.onFx(() -> {
+            ((ButtonBase) root().lookup("#deleteSelectedButton")).fire();
+            return confirmLastDialog("Xóa");
+        });
+
+        assertEquals("Xóa tin nhắn đã chọn?", title);
+        assertTrue(FxTestSupport.waitFor(() -> bubbles().size() == 48 && checks().isEmpty()));
+        List<String> history = ChatApi.history(row(BICH).conversationId(), null).get(2, TimeUnit.SECONDS).items()
+                .stream().map(ChatMessage::text).toList();
+        assertFalse(history.contains(ticked.get(0)) || history.contains(ticked.get(1)), "gone from my history too");
+    }
+
+    @Test
+    void clearingTheHistoryKeepsOnlyLaterMessages() throws Exception {
+        showChats();
+        long bich = row(BICH).peer().userId();
+
+        FxTestSupport.onFx(() -> {
+            menuItem("Xóa toàn bộ lịch sử…").fire();
+            return confirmLastDialog("Xóa lịch sử");
+        });
+        assertTrue(FxTestSupport.waitFor(() -> bubbles().isEmpty()
+                && systemLines().contains("Chưa có tin nhắn nào. Hãy gửi lời chào!")));
+
+        receive(bich, "Tin sau khi xóa");
+        assertTrue(FxTestSupport.waitFor(() -> List.of("Tin sau khi xóa").equals(bubbles())
+                && "Tin sau khi xóa".equals(row(BICH).privatePreviewText())));
+    }
+
+    @Test
+    void findInChatWalksTheMatchesAndJumpsToOldOnes() throws Exception {
+        showChats();
+        long bich = row(BICH).peer().userId();
+        FxTestSupport.onFx(() -> {
+            menuItem("Tìm trong cuộc trò chuyện").fire();
+            findField().setText("CŨ SỐ 5");
+            findField().fireEvent(new ActionEvent());
+            return null;
+        });
+        // Matches 54, 53, 52, 51, 50 are on the newest page; 5 is not.
+        assertTrue(FxTestSupport.waitFor(() -> "1/6 kết quả".equals(text("#findCountLabel"))
+                && "Tin nhắn cũ số 54".equals(focusedBubble())));
+
+        FxTestSupport.onFx(() -> {
+            for (int i = 0; i < 5; i++) {
+                ((ButtonBase) root().lookup("#findOlderButton")).fire();
+            }
+            return null;
+        });
+        assertTrue(FxTestSupport.waitFor(() -> "Tin nhắn cũ số 5".equals(focusedBubble()) && latestBar().isVisible()));
+        FxTestSupport.onFx(() -> {
+            assertEquals("6/6 kết quả", text("#findCountLabel"));
+            assertTrue(root().lookup("#findOlderButton").isDisabled());
+            assertEquals("Tin nhắn cũ số 1", bubbles().get(0));
+            assertEquals(30, bubbles().size(), "the mark, 24 older and 25 newer, cut at the first message");
+            return null;
+        });
+
+        // While old messages are shown, a new one waits for "Về tin mới nhất" instead of showing after a gap.
+        receive(bich, "Tin mới khi đang xem tin cũ");
+        Thread.sleep(300);
+        FxTestSupport.onFx(() -> {
+            assertEquals(30, bubbles().size());
+            button(root(), "Về tin mới nhất").fire();
+            return null;
+        });
+        assertTrue(FxTestSupport.waitFor(() -> "Tin mới khi đang xem tin cũ".equals(last(bubbles()))
+                && bubbles().size() == 50 && !latestBar().isVisible() && focusedBubble() == null
+                && row(BICH).unreadCount() == 0));
+    }
+
+    @Test
+    void searchingEveryChatOpensTheChatAtTheResult() throws Exception {
+        show("SearchMessagesView");
+        FxTestSupport.onFx(() -> {
+            TextField field = (TextField) root().lookup("#queryField");
+            field.setText("báo cáo");
+            field.fireEvent(new ActionEvent());
+            return null;
+        });
+
+        assertTrue(FxTestSupport.waitFor(() -> "2 kết quả".equals(text("#countLabel"))
+                && text("#previewInfoLabel").startsWith("Kết quả 1/2 · ")
+                && inScrolls(".hl").size() == 3));
+        FxTestSupport.onFx(() -> {
+            assertEquals(List.of("Phạm Quốc Dũng"), inScrolls(".result-group .strong").stream()
+                    .map(n -> ((Label) n).getText()).toList());
+            assertEquals(List.of("Bạn: Mai gửi bạn bản báo cáo nhé", "Báo cáo phần CSDL xong chưa bạn?"),
+                    inScrolls(".result-text").stream().map(ChatScreenTest::flowText).toList());
+            button(root(), "Mở cuộc trò chuyện").fire();
+            return null;
+        });
+
+        assertTrue(FxTestSupport.waitFor(() -> "Phạm Quốc Dũng".equals(text("#peerNameLabel"))
+                && "Mai gửi bạn bản báo cáo nhé".equals(focusedBubble()) && latestBar().isVisible()));
+    }
+
+    @Test
+    void aSearchWithoutMatchesSaysSo() throws Exception {
+        show("SearchMessagesView");
+        FxTestSupport.onFx(() -> {
+            TextField field = (TextField) root().lookup("#queryField");
+            field.setText("không có từ này");
+            field.fireEvent(new ActionEvent());
+            return null;
+        });
+
+        assertTrue(FxTestSupport.waitFor(() -> "Không tìm thấy tin nhắn nào".equals(text("#countLabel"))));
+        FxTestSupport.onFx(() -> {
+            assertTrue(root().lookup("#openButton").isDisabled());
+            return null;
+        });
+    }
+
     // ---- helpers; the ones without onFx must run on the FX thread ----
 
     private static MockServerConnection mock() {
@@ -629,6 +756,42 @@ class ChatScreenTest {
                 .map(n -> (ButtonBase) n)
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no button \"" + text + "\""));
+    }
+
+    /** Nodes inside the screen's scroll panes (unskinned in an unshown window, so lookups skip their content). */
+    private List<Node> inScrolls(String selector) {
+        return root().lookupAll(".scroll-pane").stream()
+                .map(n -> ((ScrollPane) n).getContent())
+                .filter(c -> c != null)
+                .flatMap(c -> c.lookupAll(selector).stream())
+                .toList();
+    }
+
+    private List<CheckBox> checks() {
+        return messages().lookupAll(".check-box").stream().map(n -> (CheckBox) n).toList();
+    }
+
+    private TextField findField() {
+        return (TextField) root().lookup("#findField");
+    }
+
+    private HBox latestBar() {
+        return (HBox) root().lookup("#latestBar");
+    }
+
+    /** Text of the message with the search border, or {@code null}. */
+    private String focusedBubble() {
+        return messages().lookupAll(".bubble").stream()
+                .filter(n -> n.getStyleClass().contains("focus"))
+                .map(ChatScreenTest::flowText)
+                .findFirst().orElse(null);
+    }
+
+    /** A TextFlow's text, highlighted hits (labels) included. */
+    private static String flowText(Node flow) {
+        return ((TextFlow) flow).getChildren().stream()
+                .map(n -> n instanceof Text t ? t.getText() : ((Label) n).getText())
+                .collect(Collectors.joining());
     }
 
     private static String last(List<String> items) {

@@ -6,6 +6,9 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.OAEPParameterSpec;
 import javax.crypto.spec.PSource;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.InvalidKeyException;
@@ -21,7 +24,7 @@ import java.util.Arrays;
 
 /**
  * Group message encryption helpers (U12.6–12.7, Q8), JDK only. Each device has an RSA-OAEP 2048 key pair; for each
- * group key epoch the server makes an AES-256 key and wraps it for every member device; members unwrap it and
+ * group key epoch a member device makes an AES-256 key and wraps it for every member device; members unwrap it and
  * encrypt / decrypt group messages with AES-256-GCM. The server stores only the wrapped keys and ciphertexts.
  */
 public final class CryptoUtil {
@@ -33,6 +36,28 @@ public final class CryptoUtil {
     /** {@code ciphertext}: 12-byte IV, then the AES-GCM output (UTF-8 text + 16-byte tag). */
     public static final int PAYLOAD_VERSION = 1;
 
+    // Versions 1 above are retained for compatibility tests. Live group traffic requires context binding.
+    public static final int GROUP_VERSION = 2;
+    public static final int WRAPPED_BYTES = 256;
+    public static final int MIN_PAYLOAD = 29;
+    public static final int MAX_PAYLOAD = 6028;
+
+    /** Immutable recipient or sender identity. Database IDs are positive and encoded big-endian. */
+    public record Context(long conversationId, long epochId, long userId, long deviceId, long periodId) {
+        public Context {
+            if (conversationId <= 0 || epochId <= 0 || userId <= 0 || deviceId <= 0 || periodId <= 0) {
+                throw new IllegalArgumentException("Invalid group context");
+            }
+        }
+
+        private byte[] header(int domain) {
+            return ByteBuffer.allocate(48).putInt(domain).putInt(GROUP_VERSION)
+                    .putLong(conversationId).putLong(epochId).putLong(userId).putLong(deviceId).putLong(periodId).array();
+        }
+    }
+
+    private static final int GRANT = 0x4a43534b;   // JCSK
+    private static final int MESSAGE = 0x4a43534d; // JCSM
     private static final int RSA_BITS = 2048;
     private static final int AES_BYTES = 32;
     private static final int IV_BYTES = 12;
@@ -112,11 +137,20 @@ public final class CryptoUtil {
 
     /** Bytes sent as {@code ciphertext} ({@link #PAYLOAD_VERSION}); a new random IV every call. */
     public static byte[] encrypt(String text, SecretKey groupKey) {
+        return seal(text, groupKey, new byte[0]);
+    }
+
+    public static byte[] encrypt(String text, SecretKey groupKey, Context sender) {
+        return seal(text, groupKey, sender.header(MESSAGE));
+    }
+
+    private static byte[] seal(String text, SecretKey groupKey, byte[] header) {
         byte[] iv = new byte[IV_BYTES];
         RANDOM.nextBytes(iv);
         try {
             Cipher cipher = Cipher.getInstance(AES_GCM);
             cipher.init(Cipher.ENCRYPT_MODE, groupKey, new GCMParameterSpec(TAG_BITS, iv));
+            cipher.updateAAD(header);
             byte[] sealed = cipher.doFinal(text.getBytes(StandardCharsets.UTF_8));
             byte[] payload = Arrays.copyOf(iv, IV_BYTES + sealed.length);
             System.arraycopy(sealed, 0, payload, IV_BYTES, sealed.length);
@@ -128,12 +162,55 @@ public final class CryptoUtil {
 
     /** Reads a {@code ciphertext}; fails on a wrong key or any changed byte. */
     public static String decrypt(byte[] payload, SecretKey groupKey) throws GeneralSecurityException {
+        return open(payload, groupKey, new byte[0]);
+    }
+
+    public static String decrypt(byte[] payload, SecretKey groupKey, Context sender) throws GeneralSecurityException {
+        if (payload.length < MIN_PAYLOAD || payload.length > MAX_PAYLOAD) {
+            throw new GeneralSecurityException("Invalid message length");
+        }
+        return open(payload, groupKey, sender.header(MESSAGE));
+    }
+
+    private static String open(byte[] payload, SecretKey groupKey, byte[] header) throws GeneralSecurityException {
         if (payload.length < IV_BYTES + TAG_BITS / 8) {
             throw new GeneralSecurityException("Ciphertext too short");
         }
         Cipher cipher = Cipher.getInstance(AES_GCM);
         cipher.init(Cipher.DECRYPT_MODE, groupKey, new GCMParameterSpec(TAG_BITS, payload, 0, IV_BYTES));
+        cipher.updateAAD(header);
         byte[] text = cipher.doFinal(payload, IV_BYTES, payload.length - IV_BYTES);
-        return new String(text, StandardCharsets.UTF_8);
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(text)).toString();
+        } catch (CharacterCodingException invalid) {
+            throw new GeneralSecurityException("Invalid message encoding", invalid);
+        }
+    }
+
+    public static byte[] wrapGroupKey(SecretKey key, PublicKey recipient, Context target) throws GeneralSecurityException {
+        if (!"AES".equals(key.getAlgorithm()) || key.getEncoded().length != AES_BYTES) {
+            throw new InvalidKeyException("Expected AES-256");
+        }
+        Cipher cipher = Cipher.getInstance(RSA_OAEP);
+        cipher.init(Cipher.ENCRYPT_MODE, recipient, OAEP_SHA256, RANDOM);
+        cipher.update(target.header(GRANT));
+        return cipher.doFinal(key.getEncoded());
+    }
+
+    public static SecretKey unwrapGroupKey(byte[] wrapped, PrivateKey device, Context target)
+            throws GeneralSecurityException {
+        Cipher cipher = Cipher.getInstance(RSA_OAEP);
+        cipher.init(Cipher.DECRYPT_MODE, device, OAEP_SHA256);
+        byte[] plain = cipher.doFinal(wrapped);
+        try {
+            byte[] header = target.header(GRANT);
+            if (plain.length != header.length + AES_BYTES ||
+                    !Arrays.equals(header, 0, header.length, plain, 0, header.length)) {
+                throw new InvalidKeyException("Grant context mismatch");
+            }
+            return new SecretKeySpec(plain, header.length, AES_BYTES, "AES");
+        } finally {
+            Arrays.fill(plain, (byte) 0);
+        }
     }
 }

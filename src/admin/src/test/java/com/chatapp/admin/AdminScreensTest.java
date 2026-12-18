@@ -1,9 +1,13 @@
 package com.chatapp.admin;
 
+import com.chatapp.admin.net.KickClient;
+import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableView;
@@ -16,13 +20,22 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** S10–S13 against a throw-away schema (see {@link TestDb}): real login, real rows, dialogs that write. */
+/** S10–S14 against a throw-away schema (see {@link TestDb}): real login, real rows, dialogs that write. */
 class AdminScreensTest {
 
     private static TestDb test;
@@ -128,6 +141,198 @@ class AdminScreensTest {
         type(root(), "Lọc theo tên nhóm", "nhóm fx");
         waitShows("2 nhóm");
         waitShows("Thành viên · 3");
+    }
+
+    /** S14 (admin-spam): filter, "Bỏ qua", "Khóa tài khoản" with no ChatServer running → the kick warning line. */
+    @Test
+    void spamScreenDismissesAndLocksFromAReport() throws Exception {
+        test.execute("""
+                INSERT INTO users (username, email, password_hash, full_name, registration_source)
+                VALUES ('s14_bad', 's14_bad@example.test', 'x', 'Người Gửi Rác', 'SELF_REGISTERED'),
+                       ('s14_ok', 's14_ok@example.test', 'x', 'Người Bị Báo Nhầm', 'SELF_REGISTERED');
+                INSERT INTO spam_reports (reporter_id, reported_user_id, reason)
+                SELECT r.user_id, t.user_id, v.reason
+                FROM (VALUES ('fx_an', 's14_bad', 'Quảng cáo'), ('fx_chi', 's14_bad', 'Lừa đảo'),
+                             ('fx_an', 's14_ok', 'Khác')) AS v(reporter, reported, reason)
+                JOIN users r ON r.username = v.reporter
+                JOIN users t ON t.username = v.reported
+                """);
+        useNoChatServer();
+        signIn();
+        click(root(), "Báo cáo spam");
+        type(root(), "Tên đăng nhập người bị báo cáo", "s14_");
+        waitShows("3 báo cáo");
+
+        type(root(), "Tên đăng nhập người bị báo cáo", "s14_ok");
+        waitShows("1 báo cáo");
+        FxTestSupport.waitUntil("one dismiss button", () -> buttons("Bỏ qua").size() == 1);
+        FxTestSupport.onFx(() -> {
+            buttons("Bỏ qua").get(0).fire();
+            return null;
+        });
+        FxTestSupport.waitUntil("dismissed badge", () -> cells("Đã bỏ qua") == 1);
+        assertEquals(1, test.count("""
+                SELECT count(*) FROM spam_reports r JOIN users u ON u.user_id = r.reported_user_id
+                WHERE u.username = 's14_ok' AND r.status = 'DISMISSED'
+                """));
+
+        type(root(), "Tên đăng nhập người bị báo cáo", "s14_bad");
+        waitShows("2 báo cáo");
+        FxTestSupport.waitUntil("two lock buttons", () -> buttons("Khóa tài khoản").size() == 2);
+        fireAndConfirm("Khóa tài khoản");
+        waitShows("Đã khóa s14_bad nhưng chưa ngắt được phiên đang mở (không kết nối được ChatServer). "
+                + "Người này bị chặn ở lệnh kế tiếp hoặc lần đăng nhập sau.");
+        FxTestSupport.waitUntil("both rows resolved", () -> cells("Đã xử lý · đã khóa") == 2);
+        assertEquals(1, test.count("SELECT count(*) FROM users WHERE username = 's14_bad' AND account_status = 'LOCKED'"));
+        AdminSession.useKickClient(null);
+    }
+
+    /** S11 "Khóa" also sends ADMIN_KICK; with no ChatServer the warning stays after the page reloads. */
+    @Test
+    void usersScreenLockWarnsWhenTheKickFails() throws Exception {
+        test.execute("""
+                INSERT INTO users (username, email, password_hash, full_name, registration_source)
+                VALUES ('s11_lock', 's11_lock@example.test', 'x', 'Người Sắp Bị Khóa', 'SELF_REGISTERED')
+                """);
+        useNoChatServer();
+        signIn();
+        type(root(), "Họ tên hoặc tên đăng nhập", "s11_lock");
+        waitShows("1 tài khoản · không gồm tài khoản đã xóa");
+        FxTestSupport.waitUntil("Khóa enabled", () -> buttons("Khóa").size() == 1 && !buttons("Khóa").get(0).isDisabled());
+        fireAndConfirm("Khóa");
+        waitShows("Đã khóa s11_lock nhưng chưa ngắt được phiên đang mở (không kết nối được ChatServer). "
+                + "Người này bị chặn ở lệnh kế tiếp hoặc lần đăng nhập sau.");
+        waitShows("Mở khóa");
+        assertEquals(1, test.count("SELECT count(*) FROM users WHERE username = 's11_lock' AND account_status = 'LOCKED'"));
+        AdminSession.useKickClient(null);
+    }
+
+    /** T19: ChatServer ACKs RESET_PASSWORD, the dialog closes and AdminApp writes only the audit row. */
+    @Test
+    void resetDialogSendsTheEmailThroughChatServer() throws Exception {
+        addUser("s11c_mail", "ACTIVE");
+        try (ServerSocket server = new ServerSocket(0)) {
+            CompletableFuture<String> request = CompletableFuture.supplyAsync(() -> {
+                try (Socket socket = server.accept()) {
+                    String line = new BufferedReader(new InputStreamReader(socket.getInputStream(),
+                            StandardCharsets.UTF_8)).readLine();
+                    socket.getOutputStream().write("""
+                            {"type":"RESET_PASSWORD","reqId":1,"ok":true,"payload":{"message":"x"}}
+                            """.getBytes(StandardCharsets.UTF_8));
+                    return line;
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            AdminSession.useKickClient(new KickClient("localhost", server.getLocalPort(), "TestToken"));
+            Parent dialog = openResetDialog("s11c_mail");
+            click(dialog, "Gửi mật khẩu ngẫu nhiên qua email");
+            String sent = request.get(5, TimeUnit.SECONDS);
+            assertTrue(sent.contains("\"RESET_PASSWORD\"") && sent.contains("\"s11c_mail@example.test\"")
+                    && !sent.contains("adminToken"), sent);
+            FxTestSupport.waitUntil("dialog closed", () -> !shows("Hoặc gửi mật khẩu ngẫu nhiên qua email"));
+        } finally {
+            AdminSession.useKickClient(null);
+        }
+        assertEquals(1, test.count("""
+                SELECT count(*) FROM admin_audit_log a JOIN users u ON u.user_id = a.target_user_id
+                WHERE u.username = 's11c_mail' AND a.event_type = 'PASSWORD_RESET' AND a.detail = 'Gửi qua email'
+                """));
+    }
+
+    /** No ChatServer: one line in the dialog and no audit row. */
+    @Test
+    void resetDialogEmailShowsTheErrorWithoutAChatServer() throws Exception {
+        addUser("s11c_nosrv", "ACTIVE");
+        useNoChatServer();
+        try {
+            Parent dialog = openResetDialog("s11c_nosrv");
+            click(dialog, "Gửi mật khẩu ngẫu nhiên qua email");
+            waitShows("Không kết nối được ChatServer. Mật khẩu chưa đổi.");
+        } finally {
+            AdminSession.useKickClient(null);
+        }
+        assertEquals(0, test.count("""
+                SELECT count(*) FROM admin_audit_log a JOIN users u ON u.user_id = a.target_user_id
+                WHERE u.username = 's11c_nosrv' AND a.event_type = 'PASSWORD_RESET'
+                """));
+    }
+
+    /** A locked account cannot get the mail (the server would answer VALIDATION). */
+    @Test
+    void resetDialogDisablesEmailForALockedUser() throws Exception {
+        addUser("s11c_locked", "LOCKED");
+        Parent dialog = openResetDialog("s11c_locked");
+        waitShows("Tài khoản đang khóa nên không gửi mật khẩu qua email được.");
+        assertTrue(FxTestSupport.onFx(() -> FxTestSupport.nodes(dialog).stream()
+                .anyMatch(n -> n instanceof ButtonBase b && "Gửi mật khẩu ngẫu nhiên qua email".equals(b.getText())
+                        && b.isDisabled())));
+    }
+
+    private static void addUser(String username, String status) throws Exception {
+        test.execute("""
+                INSERT INTO users (username, email, password_hash, full_name, registration_source, account_status)
+                VALUES ('%1$s', '%1$s@example.test', 'x', 'Người Thử S11c', 'SELF_REGISTERED', '%2$s')
+                """.formatted(username, status));
+    }
+
+    /** Signs in, finds the user on S11, selects the row and opens "Đặt lại mật khẩu". */
+    private Parent openResetDialog(String username) throws Exception {
+        signIn();
+        type(root(), "Họ tên hoặc tên đăng nhập", username);
+        waitShows("1 tài khoản · không gồm tài khoản đã xóa");
+        FxTestSupport.onFx(() -> {
+            table(root()).getSelectionModel().select(0);
+            return null;
+        });
+        click(root(), "Đặt lại mật khẩu");
+        FxTestSupport.waitUntil("reset dialog", () -> shows("Hoặc gửi mật khẩu ngẫu nhiên qua email"));
+        return lastDialog();
+    }
+
+    /** KickClient aimed at a port nobody listens on. */
+    private static void useNoChatServer() throws Exception {
+        int closedPort;
+        try (ServerSocket socket = new ServerSocket(0)) {
+            closedPort = socket.getLocalPort();
+        }
+        AdminSession.useKickClient(new KickClient("localhost", closedPort, "TestToken"));
+    }
+
+    /** The lock dialog blocks in showAndWait, so the click is not awaited; then OK is pressed in the dialog. */
+    private void fireAndConfirm(String button) throws Exception {
+        FxTestSupport.onFx(() -> {
+            Platform.runLater(() -> buttons(button).get(0).fire());
+            return null;
+        });
+        FxTestSupport.waitUntil("dialog after \"" + button + "\"", () -> dialogPane() != null);
+        FxTestSupport.onFx(() -> {
+            ((ButtonBase) dialogPane().lookupButton(ButtonType.OK)).fire();
+            return null;
+        });
+    }
+
+    /** Buttons with this text, after a layout pass: the main stage is never shown, so table cells need one. */
+    private List<ButtonBase> buttons(String text) {
+        layoutMain();
+        return screenNodes().stream().filter(n -> n instanceof ButtonBase b && text.equals(b.getText()))
+                .map(n -> (ButtonBase) n).toList();
+    }
+
+    /** Labels with this text (table cells included), after a layout pass. */
+    private long cells(String text) {
+        layoutMain();
+        return screenNodes().stream().filter(n -> n instanceof Labeled l && text.equals(l.getText())).count();
+    }
+
+    private void layoutMain() {
+        root().applyCss();
+        root().layout();
+    }
+
+    private DialogPane dialogPane() {
+        return screenNodes().stream().filter(n -> n instanceof DialogPane).map(n -> (DialogPane) n)
+                .findFirst().orElse(null);
     }
 
     private void signIn() throws Exception {

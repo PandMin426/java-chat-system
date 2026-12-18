@@ -22,7 +22,7 @@
 
 <!-- S04 Trò chuyện 1-1 (UC-13, UC-15..21) -->
 <HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.chatapp.user.controller.ChatController">
+      fx:controller="com.chatapp.user.controller.ChatController" onKeyPressed="#onKey">
 
     <!-- Conversation column -->
     <VBox styleClass="column">
@@ -60,45 +60,46 @@
                     <Label fx:id="peerStatusLabel" styleClass="small,muted"/>
                 </HBox>
             </VBox>
-            <ToggleButton styleClass="ghost,icon" selected="true">
+            <ToggleButton fx:id="findToggle" styleClass="ghost,icon" onAction="#onFindToggle">
                 <graphic><FontIcon iconLiteral="fth-search"/></graphic>
                 <tooltip><Tooltip text="Tìm trong cuộc trò chuyện (Ctrl+F)"/></tooltip>
             </ToggleButton>
-            <ToggleButton styleClass="ghost,icon" selected="true">
+            <ToggleButton fx:id="aiToggle" styleClass="ghost,icon">
                 <graphic><FontIcon iconLiteral="fth-zap"/></graphic>
                 <tooltip><Tooltip text="Trợ lý AI"/></tooltip>
             </ToggleButton>
             <MenuButton fx:id="chatMenu" styleClass="ghost,icon">
                 <graphic><FontIcon iconLiteral="fth-more-horizontal"/></graphic>
                 <items>
-                    <MenuItem text="Tìm trong cuộc trò chuyện"/>
+                    <MenuItem text="Tìm trong cuộc trò chuyện" onAction="#onFind"/>
                     <MenuItem text="Chọn tin nhắn để xóa" onAction="#onSelectMessages"/>
                     <MenuItem text="Xóa toàn bộ lịch sử…" onAction="#onClearHistory"/>
                     <SeparatorMenuItem/>
                     <MenuItem fx:id="unfriendItem" text="Hủy kết bạn" onAction="#onUnfriend"/>
-                    <MenuItem text="Báo cáo spam…" styleClass="danger" onAction="#onReportSpam"/>
+                    <MenuItem fx:id="reportItem" text="Báo cáo spam…" styleClass="danger" onAction="#onReportSpam"/>
                     <MenuItem fx:id="blockItem" text="Chặn người này…" styleClass="danger" onAction="#onBlock"/>
                 </items>
             </MenuButton>
         </HBox>
 
-        <!-- In-conversation search (UC-19) -->
-        <HBox fx:id="findBar" styleClass="find-bar">
+        <!-- In-conversation search (UC-19): Enter searches; up = older match, down = newer match -->
+        <HBox fx:id="findBar" styleClass="find-bar" visible="false" managed="false">
             <StackPane styleClass="search" alignment="CENTER_LEFT" maxWidth="360" HBox.hgrow="ALWAYS">
-                <TextField text="giao diện" styleClass="sm"/>
+                <TextField fx:id="findField" promptText="Tìm trong cuộc trò chuyện" styleClass="sm"
+                           onAction="#onFindSearch"/>
                 <FontIcon iconLiteral="fth-search" translateX="10" mouseTransparent="true"/>
             </StackPane>
-            <Label text="2/3 kết quả" styleClass="small,muted,mono"/>
-            <Button styleClass="ghost,sm,icon">
+            <Label fx:id="findCountLabel" styleClass="small,muted,mono"/>
+            <Button fx:id="findOlderButton" styleClass="ghost,sm,icon" disable="true" onAction="#onFindOlder">
                 <graphic><FontIcon iconLiteral="fth-chevron-up"/></graphic>
                 <tooltip><Tooltip text="Kết quả trước"/></tooltip>
             </Button>
-            <Button styleClass="ghost,sm,icon">
+            <Button fx:id="findNewerButton" styleClass="ghost,sm,icon" disable="true" onAction="#onFindNewer">
                 <graphic><FontIcon iconLiteral="fth-chevron-down"/></graphic>
                 <tooltip><Tooltip text="Kết quả sau"/></tooltip>
             </Button>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="Đóng" styleClass="ghost,sm"/>
+            <Button text="Đóng" styleClass="ghost,sm" onAction="#onCloseFind"/>
         </HBox>
 
         <!-- Select-and-delete mode (UC-18): each message gets a check box; hidden until chosen in the "⋯" menu -->
@@ -113,6 +114,14 @@
             <VBox fx:id="messageBox" styleClass="messages"/>
         </ScrollPane>
 
+        <!-- Shown after jumping to a search result (LOAD_AROUND): newer messages are loaded only from here -->
+        <HBox fx:id="latestBar" styleClass="find-bar" alignment="CENTER" visible="false" managed="false">
+            <Label text="Đang xem tin nhắn cũ." styleClass="small,muted"/>
+            <Button text="Về tin mới nhất" styleClass="sm" onAction="#onLatest">
+                <graphic><FontIcon iconLiteral="fth-arrow-down"/></graphic>
+            </Button>
+        </HBox>
+
         <!-- Send errors and the 2000-character warning (UC-15 2a, 3a) -->
         <Label fx:id="composerError" styleClass="error-text" wrapText="true" visible="false" managed="false">
             <padding><Insets top="8" left="16" right="16"/></padding>
@@ -126,7 +135,7 @@
 
         <!-- Enter sends, Shift+Enter adds a line (ChatController); no default button, so Enter elsewhere never sends -->
         <HBox fx:id="composerBox" styleClass="composer">
-            <Button styleClass="ghost,icon">
+            <Button styleClass="ghost,icon" onAction="#onOpenAi">
                 <graphic><FontIcon iconLiteral="fth-zap"/></graphic>
                 <tooltip><Tooltip text="Mở trợ lý AI"/></tooltip>
             </Button>
@@ -138,13 +147,13 @@
         </HBox>
     </VBox>
 
-    <!-- AI assistant panel (UC-21) -->
-    <VBox styleClass="side-panel">
+    <!-- AI assistant panel (UC-21): LLM_SUGGEST / LLM_REWRITE through the server; nothing is sent without a click -->
+    <VBox fx:id="aiPanel" styleClass="side-panel">
         <HBox styleClass="side-head">
             <FontIcon iconLiteral="fth-zap"/>
             <Label text="Trợ lý AI" styleClass="h3"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button styleClass="ghost,sm,icon">
+            <Button styleClass="ghost,sm,icon" onAction="#onCloseAi">
                 <graphic><FontIcon iconLiteral="fth-x"/></graphic>
                 <tooltip><Tooltip text="Đóng trợ lý AI"/></tooltip>
             </Button>
@@ -154,19 +163,45 @@
                 <ToggleGroup fx:id="aiModeGroup"/>
             </fx:define>
             <HBox styleClass="segmented">
-                <ToggleButton text="Gợi ý trả lời" styleClass="first" toggleGroup="$aiModeGroup" selected="true"
-                              maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                <ToggleButton text="Sửa câu" styleClass="last" toggleGroup="$aiModeGroup"
+                <ToggleButton fx:id="suggestTab" text="Gợi ý trả lời" styleClass="first" toggleGroup="$aiModeGroup"
+                              selected="true" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                <ToggleButton fx:id="rewriteTab" text="Sửa câu" styleClass="last" toggleGroup="$aiModeGroup"
                               maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
             </HBox>
         </VBox>
-        <VBox styleClass="side-section,last" VBox.vgrow="ALWAYS">
-            <Label text="Dựa trên 10 tin gần nhất. Bấm một gợi ý để chèn vào ô soạn tin — tin không tự gửi."
+        <VBox fx:id="suggestPane" styleClass="side-section,last" VBox.vgrow="ALWAYS">
+            <Label text="Gửi 10 tin gần nhất của cuộc trò chuyện tới trợ lý AI. Bấm một gợi ý để chèn vào ô soạn tin — tin không tự gửi."
                    styleClass="small,muted" wrapText="true"/>
             <VBox fx:id="suggestionBox" spacing="8"/>
-            <Button text="Tạo gợi ý khác" styleClass="sm"/>
+            <Button fx:id="suggestButton" text="Tạo gợi ý" styleClass="sm" onAction="#onSuggest"/>
+        </VBox>
+        <VBox fx:id="rewritePane" styleClass="side-section,last" VBox.vgrow="ALWAYS" visible="false" managed="false">
+            <Label text="Gửi bản nháp trong ô soạn tin tới trợ lý AI để sửa lại theo kiểu đã chọn."
+                   styleClass="small,muted" wrapText="true"/>
+            <fx:define>
+                <ToggleGroup fx:id="styleGroup"/>
+            </fx:define>
+            <HBox styleClass="segmented">
+                <ToggleButton text="Chính tả" userData="SPELLING" styleClass="first" toggleGroup="$styleGroup"
+                              selected="true" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                <ToggleButton text="Lịch sự hơn" userData="POLITE" toggleGroup="$styleGroup"
+                              maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                <ToggleButton text="Ngắn gọn" userData="SHORTER" styleClass="last" toggleGroup="$styleGroup"
+                              maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            </HBox>
+            <Button fx:id="rewriteButton" text="Sửa câu" styleClass="sm" onAction="#onRewrite"/>
+            <VBox fx:id="rewriteResult" spacing="6" visible="false" managed="false">
+                <Label text="Bản gốc" styleClass="xs,muted"/>
+                <Label fx:id="originalLabel" styleClass="small" wrapText="true"/>
+                <Label text="Bản đã sửa" styleClass="xs,muted"/>
+                <VBox styleClass="note,acc">
+                    <Label fx:id="rewrittenLabel" wrapText="true"/>
+                </VBox>
+                <Button fx:id="useRewriteButton" text="Dùng bản này" styleClass="primary,sm" onAction="#onUseRewrite"/>
+            </VBox>
         </VBox>
         <VBox styleClass="side-section,border-top">
+            <Label fx:id="aiStatus" styleClass="small" wrapText="true" visible="false" managed="false"/>
             <Label text="Nội dung được gửi tới dịch vụ AI bên ngoài qua máy chủ." styleClass="xs,muted" wrapText="true"/>
         </VBox>
     </VBox>

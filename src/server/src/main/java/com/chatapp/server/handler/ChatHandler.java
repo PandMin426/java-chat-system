@@ -1,5 +1,6 @@
 package com.chatapp.server.handler;
 
+import com.chatapp.common.crypto.CryptoUtil;
 import com.chatapp.common.protocol.ErrorCode;
 import com.chatapp.common.protocol.MessageType;
 import com.chatapp.common.protocol.Push;
@@ -18,6 +19,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.CannotCreateTransactionException;
 
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -57,7 +59,7 @@ public class ChatHandler implements CommandHandler {
                 case GET_CONVERSATIONS -> {
                     checkFields(body, Set.of("conversationId", "conversationType", "page", "pageSize"));
                     Long page = optionalId(body, "page");
-                    yield Response.success(request, chat.list(actor, optionalId(body, "conversationId"),
+                    yield Response.success(request, chat.list(session, actor, optionalId(body, "conversationId"),
                             type(body, false), page == null ? 1 : page, size(body, "pageSize")));
                 }
                 case SEND_MESSAGE -> send(session, request, actor, body);
@@ -68,12 +70,12 @@ public class ChatHandler implements CommandHandler {
                     if (before != null && after != null) {
                         throw Rejected.validation(null, "Chỉ chọn một mốc tải lịch sử.");
                     }
-                    yield Response.success(request, chat.history(actor, id(body, "conversationId"),
+                    yield Response.success(request, chat.history(session, actor, id(body, "conversationId"),
                             before, after, size(body, "limit")));
                 }
                 case MARK_READ -> {
                     checkFields(body, Set.of("conversationId", "messageId"));
-                    yield Response.success(request, chat.markRead(actor, id(body, "conversationId"),
+                    yield Response.success(request, chat.markRead(session, actor, id(body, "conversationId"),
                             id(body, "messageId")));
                 }
                 case HIDE_MESSAGES -> {
@@ -107,8 +109,17 @@ public class ChatHandler implements CommandHandler {
     }
 
     private Response send(ClientSession session, Request request, long actor, JsonNode body) {
-        if (type(body, true) != ConversationType.PRIVATE) {
-            throw Rejected.validation("conversationType", "Lệnh gửi tin hiện hỗ trợ hội thoại riêng.");
+        if (type(body, true) == ConversationType.GROUP) {
+            checkFields(body, Set.of("conversationId", "conversationType", "ciphertext", "payloadVersion",
+                    "epochId", "senderDeviceId", "senderPeriodId"));
+            if (id(body, "payloadVersion") != CryptoUtil.GROUP_VERSION) {
+                throw Rejected.validation("payloadVersion", "Phiên bản tin nhắn không hợp lệ.");
+            }
+            var message = chat.sendGroup(session, actor, id(body, "conversationId"), id(body, "epochId"),
+                    id(body, "senderDeviceId"), id(body, "senderPeriodId"),
+                    bytes(body, "ciphertext", CryptoUtil.MIN_PAYLOAD, CryptoUtil.MAX_PAYLOAD), CryptoUtil.GROUP_VERSION);
+            session.afterResponse(() -> pushes.groupMessage(message));
+            return Response.success(request, new ChatDto.MessageResult(message));
         }
         checkFields(body, Set.of("conversationId", "conversationType", "text"));
         JsonNode value = body.path("text");
@@ -144,7 +155,7 @@ public class ChatHandler implements CommandHandler {
         return value.strip();
     }
 
-    private static boolean validText(String value) {
+    static boolean validText(String value) {
         return value != null && !value.isBlank() && value.indexOf(0) < 0
                 && value.codePoints().noneMatch(codePoint -> codePoint >= 0xD800 && codePoint <= 0xDFFF);
     }
@@ -164,7 +175,7 @@ public class ChatHandler implements CommandHandler {
         throw Rejected.validation("conversationType", "Loại hội thoại không hợp lệ.");
     }
 
-    private static void checkFields(JsonNode body, Set<String> allowed) {
+    static void checkFields(JsonNode body, Set<String> allowed) {
         if (body.properties().stream().anyMatch(field -> !allowed.contains(field.getKey()))) {
             throw Rejected.validation(null, "Yêu cầu chứa trường không được hỗ trợ.");
         }
@@ -175,11 +186,11 @@ public class ChatHandler implements CommandHandler {
         return value.isMissingNode() || value.isNull() ? null : id(body, field);
     }
 
-    private static long id(JsonNode body, String field) {
+    static long id(JsonNode body, String field) {
         return positiveId(body.path(field), field);
     }
 
-    private static long positiveId(JsonNode value, String field) {
+    static long positiveId(JsonNode value, String field) {
         if (!value.isIntegralNumber() || !value.canConvertToLong() || value.longValue() <= 0) {
             throw Rejected.validation(field, "Giá trị phải là số nguyên dương.");
         }
@@ -195,5 +206,20 @@ public class ChatHandler implements CommandHandler {
             throw Rejected.validation(field, "Kích thước trang phải từ 1 đến 50.");
         }
         return value.intValue();
+    }
+
+    static byte[] bytes(JsonNode body, String name, int min, int max) {
+        String encoded = body.path(name).textValue();
+        try {
+            if (encoded != null && encoded.length() <= 4 * ((max + 2) / 3)) {
+                byte[] data = Base64.getDecoder().decode(encoded);
+                if (data.length >= min && data.length <= max && Base64.getEncoder().encodeToString(data).equals(encoded)) {
+                    return data;
+                }
+            }
+        } catch (IllegalArgumentException malformed) {
+            // Return the same field error for malformed Base64 and invalid lengths.
+        }
+        throw Rejected.validation(name, "Dữ liệu mã hóa không hợp lệ.");
     }
 }

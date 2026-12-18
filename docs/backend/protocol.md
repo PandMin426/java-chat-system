@@ -1,6 +1,6 @@
 # Hợp đồng socket Java Chat System
 
-**Phiên bản giao thức 1 · Bản để Minh và Trang tích hợp.** UserApp trao đổi JSON với ChatServer qua TCP bằng `java.net.Socket` và `java.net.ServerSocket`. AdminApp truy cập PostgreSQL qua JDBC và dùng socket cho `ADMIN_KICK` và `ADMIN_ONLINE_USERS`. Tài liệu này xác định dữ liệu trao đổi để frontend làm mock và backend cài handler.
+**Phiên bản giao thức 1 · Bản để Minh và Trang tích hợp.** UserApp trao đổi JSON với ChatServer qua TCP bằng `java.net.Socket` và `java.net.ServerSocket`. AdminApp truy cập PostgreSQL qua JDBC và dùng socket cho `ADMIN_KICK`. Tài liệu này xác định dữ liệu trao đổi để frontend làm mock và backend cài handler.
 
 Tên lệnh và push của ba đợt theo [Hợp đồng tích hợp trong roadmap](../project_roadmap.md). Quy tắc nghiệp vụ lấy từ [use cases](../ai/requirements-analysis/use-case-specification.md), [thiết kế PostgreSQL](../database/design-baseline.md) và [truy vấn mẫu](../../script/queries.sql).
 
@@ -11,7 +11,7 @@ Tên lệnh và push của ba đợt theo [Hợp đồng tích hợp trong roadm
 - `reqId` là số nguyên dương Java `long`, tăng dần trên từng kết nối. Kết nối mới có dãy riêng. Client đối chiếu phản hồi theo `reqId`. Push có thể đến xen giữa các phản hồi, được nhận diện bằng việc không có `reqId`.
 - `type` là tên lệnh chữ hoa. Phản hồi dùng lại `type` và `reqId` của request. `payload` là object khi xuất hiện, kể cả lệnh không cần đầu vào hoặc kết quả rỗng. Phản hồi thành công có `ok: true` và `payload`. Phản hồi lỗi có `ok: false` và `error`. Client bỏ qua trường lạ ở mọi cấp của phản hồi và push.
 - Payload sai kiểu, thiếu trường bắt buộc, thừa trường hoặc có khóa JSON trùng trả `VALIDATION` nếu xác định được `type` và `reqId`. Nếu frame bị lỗi đến mức không xác định được request nào, hoặc EOF đến giữa frame, kết thúc kết nối để client xử lý các request đang chờ. Lệnh chưa biết nhưng frame còn hợp lệ trả `VALIDATION` với cùng `type` và `reqId`.
-- UserApp dùng `LOGIN` để gắn danh tính với socket. `REGISTER`, `LOGIN` và `RESET_PASSWORD` dùng trước khi xác thực. Các lệnh UserApp còn lại, kể cả `LOGOUT`, lấy danh tính và quyền thiết bị từ phiên. AdminApp có thể gọi hai lệnh của mình trên kết nối mới bằng `adminToken` trong từng request. `userId` trong payload, nếu có, là đối tượng thao tác.
+- UserApp dùng `LOGIN` để gắn danh tính với socket. `REGISTER`, `LOGIN` và `RESET_PASSWORD` dùng trước khi xác thực. Các lệnh UserApp còn lại, kể cả `LOGOUT`, lấy danh tính và quyền thiết bị từ phiên. AdminApp có thể gọi `ADMIN_KICK` trên kết nối mới bằng `adminToken` trong từng request. `userId` trong payload, nếu có, là đối tượng thao tác.
 - Khi mất kết nối, client kết thúc các request đang chờ, kết nối lại và đăng nhập. Sau đó lấy lại danh sách, lời mời và lịch sử cần thiết. Push chỉ phục vụ phiên online, dữ liệu đã lưu là nguồn để đọc bù. Không tự gửi lại lệnh thay đổi dữ liệu khi chưa biết request cũ đã thực hiện hay chưa. `reqId` dùng để ghép phản hồi trong một kết nối.
 - Một UserApp đang hoạt động cho mỗi tài khoản. Đăng nhập thành công ở kết nối mới thu hồi phiên cũ bằng `FORCE_LOGOUT` và đóng socket cũ. Khóa/xóa thu hồi phiên mục tiêu. Server kiểm tra lại trạng thái tài khoản và quyền trước thao tác có bảo vệ, kể cả khi không gửi được thông báo ngắt phiên.
 
@@ -94,8 +94,8 @@ JSON trong tài liệu được trình bày nhiều dòng để dễ đọc. Khi
 | Danh sách | `page` và `pageSize` tùy chọn, mặc định 1 và 50. Kích thước 1–50. Kết quả có `items,page,pageSize,totalItems`. Lọc trước khi đếm, trả `items: []` khi trang rỗng. Dùng thêm ID để ổn định khi khóa sắp xếp chính trùng. Với `GET_FRIENDS`, `GET_FRIEND_REQUESTS` và `GET_BLOCKED`, client cần tải thêm từng trang nếu chưa phủ `totalItems`, giữ nguyên bộ lọc và thứ tự sắp xếp. |
 | Tin nhắn | `limit` tùy chọn, mặc định 50 và trong khoảng 1–50. Dùng `nextBeforeMessageId` cho tin cũ hơn hoặc `nextAfterMessageId` trong `LOAD_HISTORY` cho tin mới hơn. Mốc cũ hơn lấy từ ID nhỏ nhất của trang, mốc mới hơn lấy từ ID lớn nhất của trang. Mốc là `null` nếu hết tin theo hướng tương ứng. Giữ nguyên hội thoại và bộ lọc khi tải tiếp. |
 | Hồ sơ | `PublicUser` gồm `userId,username,fullName`. Với tài khoản đã xóa mềm còn xuất hiện trong dữ liệu lịch sử, server giữ `userId`, trả `username: null` và `fullName: "Người dùng đã bị xóa"` (D11). Hồ sơ bản thân có thêm thông tin như trong mẫu. `address,birthDate,gender` có thể `null`. Ghi giới tính dùng `Nam`, `Nữ`, `Khác` hoặc `null`. Khi đọc có thể gặp nhãn cũ đã lưu. |
-| Hội thoại | `conversationId` dùng chung cho PRIVATE và GROUP. `conversationType` xác định dạng JSON. PRIVATE dùng `peerIsFriend` để nhận diện bạn bè hoặc hiển thị nhãn Người lạ. `peerOnline` là `true` hoặc `false` khi là bạn, `null` trong các trường hợp còn lại (D21). Client khóa ô nhập PRIVATE khi `blockedByMe: true`. Server kiểm tra hai hướng chặn khi gửi và trả `BLOCKED` với thông báo chung. GROUP có `groupName,closedAt,myGroupRole,memberCount,epochStatus,canSend` và không có nội dung xem trước bằng văn bản. `lastMessageId,lastMessageAt` là `null` nếu chưa có tin hiển thị. `myGroupRole` là `null` nếu không còn vai trò hiện hành. |
-| Tin và mã hóa nhóm | PRIVATE có `text`. GROUP có `ciphertext,payloadVersion,epochId,senderDeviceId,senderPeriodId`. `publicKey,wrappedKey,ciphertext` là Base64 chuẩn của dữ liệu byte. `keyFormatVersion,envelopeVersion,payloadVersion` là số nguyên 1–32767. Các chuỗi Base64 mẫu chỉ minh họa định dạng truyền. |
+| Hội thoại | `conversationId` dùng chung cho PRIVATE và GROUP. `conversationType` xác định dạng JSON. PRIVATE dùng `peerIsFriend` để nhận diện bạn bè hoặc hiển thị nhãn Người lạ. `peerOnline` là `true` hoặc `false` khi là bạn, `null` trong các trường hợp còn lại (D21). Client khóa ô nhập PRIVATE khi `blockedByMe: true`. Server kiểm tra hai hướng chặn khi gửi và trả `BLOCKED` với thông báo chung. GROUP có `groupName,closedAt,myGroupRole,memberCount,epochId,epochStatus,myPeriodId,canSend` và không có nội dung xem trước bằng văn bản. `lastMessageId,lastMessageAt` là `null` nếu chưa có tin hiển thị. `myGroupRole` là `null` nếu không còn vai trò hiện hành. |
+| Tin và mã hóa nhóm | PRIVATE có `text`. GROUP có `ciphertext,payloadVersion,epochId,senderDeviceId,senderPeriodId`. `publicKey,wrappedKey,ciphertext` là Base64 chuẩn của dữ liệu byte. Giao thức hiện tại dùng `keyFormatVersion=1`, `envelopeVersion=2` và `payloadVersion=2`. Các chuỗi Base64 mẫu chỉ minh họa định dạng truyền. |
 | Trạng thái | Tài khoản `ACTIVE/LOCKED`, xóa mềm bằng `deletedAt`. Vai trò hệ thống `USER/ADMIN`. Vai trò nhóm `MEMBER/ADMIN`. Lời mời `PENDING/ACCEPTED/REJECTED/CANCELLED`. Spam `PENDING/RESOLVED/DISMISSED`. Epoch `PENDING/ACTIVE/CLOSED`. |
 | Bảo mật dữ liệu | Mật khẩu và `adminToken` chỉ có trong request tương ứng. Không gửi bản băm, khóa riêng, khóa nhóm dạng rõ, cấu hình DB hoặc bí mật SMTP/AI trong phản hồi/push. Server lấy sender và phạm vi khóa từ phiên hiện tại. |
 
@@ -762,6 +762,8 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
         "lastMessageId": null,
         "lastMessageAt": null,
         "unreadCount": 0,
+        "epochId": 701,
+        "myPeriodId": 901,
         "epochStatus": "PENDING",
         "canSend": false
       }
@@ -872,7 +874,7 @@ UserApp dùng `profile.mustChangePassword` để hiện banner nhắc đổi m�
 
 ### `MARK_READ`
 
-**Quyền** — UserApp. Tin phải thuộc hội thoại và còn trong phạm vi thấy của phiên đang gọi. Mốc đọc chỉ tăng. GROUP đánh dấu sau khi FE giải mã và hiển thị được tin.
+**Quyền** — UserApp. Tin phải thuộc hội thoại và còn trong phạm vi thấy của phiên đang gọi. Mốc đọc chỉ tăng. S05 chỉ đánh dấu sau khi giải mã và hiển thị, dừng trước tin lỗi hoặc khoảng chưa tải.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`.
 
@@ -1295,13 +1297,17 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
 }
 ```
 
+### Phạm vi M8/T13 và M9/T14
+
+Mỗi nhóm mới cần người tạo và ít nhất một người khác. Nhóm hai người vẫn có loại `GROUP` và mã hội thoại riêng, kể cả khi hai người đã có hội thoại `PRIVATE`. Sáu lệnh dưới đây quản lý nhóm. Client tải lại danh sách và thành viên khi mở nhóm, sau khi thay đổi hoặc khi mất quyền. Phiên đủ quyền nhận thông báo xoay khóa. Không gửi thông báo riêng cho người bị xóa. Các luồng tự rời nhóm, chuyển quyền trước khi rời, đóng nhóm và truy vấn online cho AdminApp nằm ngoài phạm vi.
+
+Q8 bắt buộc mã hóa đầu cuối. Mỗi thay đổi thành viên hoặc thiết bị tạo một epoch `PENDING` trong cùng giao dịch. Server không tạo khóa nhóm. Khi epoch còn `PENDING`, S05 khóa ô soạn tin. Thiết bị thành viên tạo khóa và gửi bộ grant đầy đủ. Khi epoch đã `ACTIVE`, `canSend` chỉ đúng với thiết bị có grant v2 khớp lần tham gia hiện tại. S05 còn phải mở được grant mới cho phép gửi. `epochId` và `myPeriodId` là mã epoch hiện hành và mã lần tham gia hiện tại, có thể null nếu không còn hiệu lực.
+
 ### `GROUP_CREATE`
 
-**Quyền** — UserApp. Tên nhóm sau khi trim dài 1–50 ký tự, cùng quy tắc với `GROUP_RENAME`. Ít nhất hai ID khác nhau ngoài người tạo, tất cả ACTIVE/chưa xóa. Kiểm tra chặn giữa người tạo và từng người được thêm. Người tạo là admin, tạo một epoch PENDING cùng giao dịch.
+**Quyền** — UserApp. Tên nhóm sau khi trim dài 1–50 ký tự, cùng quy tắc với `GROUP_RENAME`. `memberUserIds` phải chứa ít nhất một ID, không trùng và không gồm người tạo. Mọi người được mời phải là USER đang ACTIVE và chưa bị xóa. Kiểm tra chặn giữa người tạo và từng người được thêm. Người tạo là admin, tạo một epoch PENDING cùng giao dịch.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `BLOCKED`.
-
-**Push liên quan** — GROUP_UPDATED, GROUP_KEY_ROTATED.
 
 **Yêu cầu**
 
@@ -1338,6 +1344,8 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
       "lastMessageId": null,
       "lastMessageAt": null,
       "unreadCount": 0,
+      "epochId": 701,
+      "myPeriodId": 901,
       "epochStatus": "PENDING",
       "canSend": false
     }
@@ -1347,7 +1355,7 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
 
 ### `GET_GROUP_MEMBERS`
 
-**Quyền** — UserApp. Thành viên hiện tại của nhóm mở mới xem danh sách. successorEligible cho biết người đó có thể được chọn thay admin cuối tại lúc đọc. BE kiểm tra lại lúc ghi.
+**Quyền** — UserApp. Chỉ thành viên hiện tại của nhóm đang mở được xem danh sách. Trạng thái online được lấy tại thời điểm truy vấn.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `UNAVAILABLE`.
 
@@ -1382,6 +1390,8 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
       "lastMessageId": null,
       "lastMessageAt": null,
       "unreadCount": 0,
+      "epochId": 701,
+      "myPeriodId": 901,
       "epochStatus": "PENDING",
       "canSend": false
     },
@@ -1391,24 +1401,21 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
         "username": "an_nguyen",
         "fullName": "Nguyễn Văn An",
         "groupRole": "ADMIN",
-        "online": true,
-        "successorEligible": false
+        "online": true
       },
       {
         "userId": 102,
         "username": "thao_tran",
         "fullName": "Trần Thu Thảo",
         "groupRole": "MEMBER",
-        "online": true,
-        "successorEligible": true
+        "online": true
       },
       {
         "userId": 103,
         "username": "binh_le",
         "fullName": "Lê Văn Bình",
         "groupRole": "MEMBER",
-        "online": false,
-        "successorEligible": true
+        "online": false
       }
     ]
   }
@@ -1420,8 +1427,6 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
 **Quyền** — UserApp. Chỉ admin nhóm đang mở. Tên sau trim dài 1–50 ký tự. Đổi tên không thay đổi epoch.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `FORBIDDEN`, `CONFLICT`.
-
-**Push liên quan** — GROUP_UPDATED.
 
 **Yêu cầu**
 
@@ -1455,6 +1460,8 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
       "lastMessageId": null,
       "lastMessageAt": null,
       "unreadCount": 0,
+      "epochId": 701,
+      "myPeriodId": 901,
       "epochStatus": "PENDING",
       "canSend": false
     }
@@ -1467,8 +1474,6 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
 **Quyền** — UserApp. Mọi thành viên hiện tại có quyền thêm. ID không trùng, chưa thuộc nhóm và đủ điều kiện. Kiểm tra chặn theo D20. Thêm cả danh sách cùng giao dịch và xoay khóa một lần. Vào lại nhóm giữ trạng thái ẩn riêng nhưng có lần tham gia mới.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `BLOCKED`.
-
-**Push liên quan** — GROUP_UPDATED, GROUP_KEY_ROTATED.
 
 **Yêu cầu**
 
@@ -1504,6 +1509,8 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
       "lastMessageId": null,
       "lastMessageAt": null,
       "unreadCount": 0,
+      "epochId": 701,
+      "myPeriodId": 901,
       "epochStatus": "PENDING",
       "canSend": false
     }
@@ -1516,8 +1523,6 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
 **Quyền** — UserApp. Chỉ admin nhóm đang mở. groupRole ∈ ADMIN, MEMBER. Từ chối hạ admin cuối. Chỉ đổi vai trò thì không đổi khóa.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `FORBIDDEN`, `CONFLICT`.
-
-**Push liên quan** — GROUP_UPDATED.
 
 **Yêu cầu**
 
@@ -1546,8 +1551,7 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
       "username": "thao_tran",
       "fullName": "Trần Thu Thảo",
       "groupRole": "ADMIN",
-      "online": true,
-      "successorEligible": true
+      "online": true
     }
   }
 }
@@ -1555,11 +1559,9 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
 
 ### `GROUP_REMOVE_MEMBER`
 
-**Quyền** — UserApp. Chỉ admin nhóm đang mở. Để tự rời dùng GROUP_LEAVE. successorUserId? khi cần chuyển admin cuối. Giữ lịch sử đã có quyền và xoay khóa. Nếu nhóm phải đóng vì không có người thay hợp lệ, đóng trước khi kết thúc lần tham gia.
+**Quyền** — UserApp. Chỉ admin nhóm đang mở được xóa thành viên khác. Cấm tự xóa. Kết thúc lần tham gia hiện tại, giữ quyền đọc tin cũ theo Q01 và tạo epoch PENDING mới. Người bị xóa mất quyền xem danh sách thành viên và nhóm biến mất khỏi thanh bên.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `FORBIDDEN`, `CONFLICT`.
-
-**Push liên quan** — GROUP_REMOVED_YOU và GROUP_UPDATED/GROUP_KEY_ROTATED hoặc GROUP_CLOSED.
 
 **Yêu cầu**
 
@@ -1582,40 +1584,6 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
   "reqId": 33,
   "ok": true,
   "payload": {}
-}
-```
-
-### `GROUP_LEAVE`
-
-**Quyền** — UserApp. successorUserId? chỉ cần nếu là admin cuối và còn người đủ điều kiện. Nếu thiếu trong trường hợp đó trả CONFLICT. Chuyển quyền và rời trong cùng giao dịch. Nhóm không còn ứng viên hợp lệ thì đóng và trả closed=true.
-
-**Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
-
-**Push liên quan** — GROUP_UPDATED/GROUP_KEY_ROTATED hoặc GROUP_CLOSED.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "GROUP_LEAVE",
-  "reqId": 34,
-  "payload": {
-    "conversationId": 401,
-    "successorUserId": 102
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "GROUP_LEAVE",
-  "reqId": 34,
-  "ok": true,
-  "payload": {
-    "closed": false
-  }
 }
 ```
 
@@ -1653,46 +1621,13 @@ Server lấy phiên mục tiêu hiện hành, kiểm tra tài khoản vẫn đan
 }
 ```
 
-### `ADMIN_ONLINE_USERS`
-
-**Quyền** — AdminApp. `adminToken` phải khớp `admin.token` trong cấu hình ChatServer. Trả `userIds` gồm các ID duy nhất có phiên UserApp hiện hành và tài khoản còn hoạt động. Trả mảng rỗng nếu không có user online. AdminApp dùng kết quả cho cột và bộ lọc Online ở S11. Nếu không lấy được trạng thái, cột Online để trống.
-
-**Lỗi** — `VALIDATION`, `FORBIDDEN` khi token sai, `UNAVAILABLE` khi chưa lấy được trạng thái phiên.
-
-**Yêu cầu**
-
-```json
-{
-  "type": "ADMIN_ONLINE_USERS",
-  "reqId": 41,
-  "payload": {
-    "adminToken": "MockAdminToken"
-  }
-}
-```
-
-**Phản hồi thành công**
-
-```json
-{
-  "type": "ADMIN_ONLINE_USERS",
-  "reqId": 41,
-  "ok": true,
-  "payload": {
-    "userIds": [101, 103]
-  }
-}
-```
-
 ## Đợt 3 · Thiết bị và mã hóa nhóm
 
 ### `UPLOAD_PUBLIC_KEY`
 
-**Quyền** — UserApp. Bind thiết bị vào phiên USER. Cùng installation còn hiệu lực, cùng khóa và version thì dùng lại. Đổi installation thu hồi đời thiết bị cũ và xoay epoch các nhóm mở liên quan. Cùng installation còn hiệu lực nhưng khóa/version không khớp trả CONFLICT.
+**Quyền** — UserApp. Sau khi đăng nhập, gửi UUID và khóa công khai RSA 2048 dạng X.509 Base64, phiên bản 1. Server gắn thiết bị với phiên sau khi giao dịch thành công. Cùng UUID đang hoạt động và cùng khóa, phiên bản thì dùng lại. Khác khóa hay phiên bản với UUID đang hoạt động trả `CONFLICT`. UUID mới thu hồi đời trước và mở một epoch PENDING cho từng nhóm đang tham gia. Không cấp quyền đọc ngược về trước.
 
 **Lỗi** — `VALIDATION`, `CONFLICT`.
-
-**Push liên quan** — GROUP_KEY_ROTATED khi đổi đời thiết bị.
 
 **Yêu cầu**
 
@@ -1724,11 +1659,19 @@ Server lấy phiên mục tiêu hiện hành, kiểm tra tài khoản vẫn đan
 }
 ```
 
+**Cấp khóa trên UserApp** — Client đối chiếu người nhận với danh sách thành viên, loại dữ liệu trùng hoặc sai định dạng, kiểm tra khóa công khai của chính mình rồi tự động bọc khóa cho từng thiết bị hợp lệ, kể cả thiết bị offline. Không gửi khóa riêng hay khóa nhóm dạng rõ lên server. Việc gắn khóa công khai với tài khoản khác dựa vào danh bạ của server, không có bước đối chiếu mã nhận diện thủ công.
+
+**Định dạng v2** — Header dài 48 byte theo thứ tự big-endian gồm 4 byte ASCII phân miền, số 2 dạng int32 và năm số int64 dương theo thứ tự nhóm, epoch, người dùng, thiết bị, lần tham gia.
+
+- Grant dùng miền `JCSK` với thông tin người nhận. Bọc header và 32 byte khóa AES bằng RSA-2048 OAEP SHA-256, MGF1 SHA-256. Kết quả đúng 256 byte. Thiết bị đối chiếu header sau khi mở khóa. Client kiểm tra giới hạn 1 MiB của cả khung trước khi tải bộ grant lên.
+- Tin dùng miền `JCSM` với thông tin người gửi làm AAD cho AES-256-GCM. Trường `ciphertext` chứa nonce ngẫu nhiên 12 byte, bản mã UTF-8 và tag 16 byte. Server chỉ nhận từ 29 đến 6.028 byte sau khi giải mã Base64, không nhận trường `text`. Client gọi `strip()`, từ chối tin trắng hoặc quá 2.000 đơn vị UTF-16 như chat riêng. Chỉ hiển thị sau khi xác thực và giải mã thành công.
+- Nếu hai thiết bị cùng cấp khóa, mỗi bên lấy lại grant đã commit của mình. Khi gửi gặp `CONFLICT` hoặc chưa nhận được ACK, S05 giữ bản nháp và tải lại lịch sử. Người dùng quyết định có gửi lại hay không.
+
 ### `GET_MEMBER_KEYS`
 
 **Quyền** — UserApp. Chỉ tình trạng PENDING hiện hành của nhóm mở. Người gọi phải thuộc nhóm và có thiết bị đang bind hợp lệ trong tập người nhận. Thành viên offline vẫn có thể xuất hiện nếu thiết bị đã được ủy quyền.
 
-**Lỗi** — `VALIDATION`, `NOT_FOUND`, `FORBIDDEN`, `CONFLICT`.
+**Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
 
 **Yêu cầu**
 
@@ -1776,9 +1719,7 @@ Server lấy phiên mục tiêu hiện hành, kiểm tra tài khoản vẫn đan
 
 **Quyền** — UserApp. Một grant cho đúng mỗi thiết bị/lần tham gia hợp lệ. Kiểm tra lại tập đích dưới khóa nhóm. Ghi toàn bộ grant và ACTIVE trong cùng giao dịch. Batch bị thay thế hoặc khác batch đã kích hoạt trả CONFLICT. Lặp cùng batch chỉ thành công nếu epoch vẫn ACTIVE và người gọi vẫn đủ quyền.
 
-**Lỗi** — `VALIDATION`, `NOT_FOUND`, `FORBIDDEN`, `CONFLICT`.
-
-**Push liên quan** — GROUP_UPDATED.
+**Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`.
 
 **Yêu cầu**
 
@@ -1794,13 +1735,13 @@ Server lấy phiên mục tiêu hiện hành, kiểm tra tài khoản vẫn đan
         "deviceId": 801,
         "periodId": 901,
         "wrappedKey": "AQIDBA==",
-        "envelopeVersion": 1
+        "envelopeVersion": 2
       },
       {
         "deviceId": 802,
         "periodId": 902,
         "wrappedKey": "BQYHCA==",
-        "envelopeVersion": 1
+        "envelopeVersion": 2
       }
     ]
   }
@@ -1826,7 +1767,7 @@ Server lấy phiên mục tiêu hiện hành, kiểm tra tài khoản vẫn đan
 
 **Quyền** — UserApp. Đọc đúng grant đã cấp cho thiết bị của phiên hiện tại. Có thể đọc grant hợp lệ thuộc lịch sử đã được cấp. Không phát sinh grant mới cho lịch sử và không trả grant của thiết bị khác.
 
-**Lỗi** — `VALIDATION`, `NOT_FOUND`, `FORBIDDEN`.
+**Lỗi** — `VALIDATION`, `NOT_FOUND`.
 
 **Yêu cầu**
 
@@ -1851,15 +1792,16 @@ Server lấy phiên mục tiêu hiện hành, kiểm tra tài khoản vẫn đan
   "payload": {
     "epochId": 701,
     "deviceId": 801,
+    "periodId": 901,
     "wrappedKey": "AQIDBA==",
-    "envelopeVersion": 1
+    "envelopeVersion": 2
   }
 }
 ```
 
 ### `SEND_MESSAGE · GROUP`
 
-**Quyền** — UserApp. GROUP chỉ nhận bản mã. Kiểm tra nhóm mở, lần tham gia đang hiệu lực, thiết bị bind vào phiên, epoch hiện hành ACTIVE và grant khớp. Thiết bị hoặc lần tham gia gửi lên phải khớp dữ liệu BE; PENDING hoặc epoch cũ trả CONFLICT.
+**Quyền** — UserApp. GROUP chỉ nhận bản mã. Kiểm tra nhóm mở, lần tham gia đang hiệu lực, thiết bị bind vào phiên, epoch hiện hành ACTIVE và grant khớp. Thiết bị và lần tham gia gửi lên phải khớp dữ liệu BE. PENDING hoặc epoch cũ trả CONFLICT.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `FORBIDDEN`, `CONFLICT`.
 
@@ -1875,7 +1817,7 @@ Server lấy phiên mục tiêu hiện hành, kiểm tra tài khoản vẫn đan
     "conversationId": 401,
     "conversationType": "GROUP",
     "ciphertext": "AQIDBA==",
-    "payloadVersion": 1,
+    "payloadVersion": 2,
     "epochId": 701,
     "senderDeviceId": 801,
     "senderPeriodId": 901
@@ -1902,7 +1844,7 @@ Server lấy phiên mục tiêu hiện hành, kiểm tra tài khoản vẫn đan
       },
       "sentAt": "2026-11-27T03:30:00Z",
       "ciphertext": "AQIDBA==",
-      "payloadVersion": 1,
+      "payloadVersion": 2,
       "epochId": 701,
       "senderDeviceId": 801,
       "senderPeriodId": 901
@@ -1922,10 +1864,7 @@ Push phát sau khi thay đổi đã được ghi thành công. FE kiểm tra ph�
 | `FRIEND_REQUEST_NEW` | Lời mời mới đã lưu | Chỉ người nhận. Cập nhật badge/lời mời INCOMING. |
 | `FRIEND_LIST_CHANGED` | Quan hệ, lời mời hoặc danh sách chặn đổi | Tải lại danh sách liên quan. Khi chặn, phía bị chặn nhận cùng payload như hủy kết bạn nếu danh sách bạn hoặc lời mời của họ thay đổi. Khi bỏ chặn, chỉ người thực hiện nhận push. |
 | `MESSAGE_NEW` | Tin đã lưu | Người nhận đủ quyền và đang online. GROUP chỉ gửi ciphertext cho phiên/thiết bị hợp lệ. FE bỏ trùng theo messageId và tải lại lịch sử nếu đã ngắt mạng. |
-| `GROUP_UPDATED` | Đổi tên, thành viên, vai trò hoặc epoch vừa ACTIVE | Thành viên hiện tại. Tải lại GET_CONVERSATIONS hoặc GET_GROUP_MEMBERS theo ID. |
-| `GROUP_REMOVED_YOU` | Đã kết thúc lần tham gia | Chỉ người bị xóa. Bỏ nhóm khỏi sidebar theo quyền hiện thời. |
-| `GROUP_CLOSED` | Đã lưu mốc đóng | Các phiên liên quan còn được phép biết trạng thái. Tắt gửi và tải lại siêu dữ liệu. |
-| `GROUP_KEY_ROTATED` | Epoch mới đã lưu | Các phiên có thể tham gia chuẩn bị epoch mới. FE tắt gửi và lấy GET_MEMBER_KEYS. |
+| `GROUP_KEY_ROTATED` | Sau commit khi tạo epoch hoặc kích hoạt | Phiên thành viên có thiết bị hợp lệ tải lại trạng thái. Với `PENDING`, S05 gọi `GET_MEMBER_KEYS`. Với `ACTIVE`, S05 gọi `GET_KEY_GRANTS`. Có thể bấm Tải lại khi bỏ lỡ push. |
 
 **`FORCE_LOGOUT`**
 
@@ -2009,40 +1948,6 @@ Push phát sau khi thay đổi đã được ghi thành công. FE kiểm tra ph�
 }
 ```
 
-**`GROUP_UPDATED`**
-
-```json
-{
-  "type": "GROUP_UPDATED",
-  "payload": {
-    "conversationId": 401
-  }
-}
-```
-
-**`GROUP_REMOVED_YOU`**
-
-```json
-{
-  "type": "GROUP_REMOVED_YOU",
-  "payload": {
-    "conversationId": 401
-  }
-}
-```
-
-**`GROUP_CLOSED`**
-
-```json
-{
-  "type": "GROUP_CLOSED",
-  "payload": {
-    "conversationId": 401,
-    "closedAt": "2026-11-27T03:30:00Z"
-  }
-}
-```
-
 **`GROUP_KEY_ROTATED`**
 
 ```json
@@ -2061,7 +1966,7 @@ Push phát sau khi thay đổi đã được ghi thành công. FE kiểm tra ph�
 | Màn hình | JDBC | Socket |
 |---|---|---|
 | S10 Đăng nhập | Xác thực tài khoản admin và ghi audit. | — |
-| S11 Người dùng | Quản lý tài khoản, bạn bè và nhật ký. Đặt lại mật khẩu bật `must_change_password` theo Q7. | `ADMIN_ONLINE_USERS` cho cột và bộ lọc Online. `ADMIN_KICK` sau khi khóa hoặc xóa mềm. |
+| S11 Người dùng | Quản lý tài khoản, bạn bè và nhật ký. Đặt lại mật khẩu bật `must_change_password` theo Q7. | `ADMIN_KICK` sau khi khóa hoặc xóa mềm. |
 | S12 Nhật ký đăng nhập | Đọc nhật ký. | — |
 | S13 Nhóm chat | Đọc thông tin nhóm và thành viên. | — |
 | S14 Báo cáo spam | Đọc và xử lý báo cáo. Nếu chọn khóa, ghi trạng thái tài khoản cùng giao dịch xử lý báo cáo. | `ADMIN_KICK` sau khi khóa. |
@@ -2089,35 +1994,33 @@ Nếu chưa nhận ACK, AdminApp hiển thị trạng thái ngắt phiên chưa 
 | 1 | `BLOCK_USER` | ✅ |
 | 1 | `UNBLOCK_USER` | ✅ |
 | 1 | `GET_BLOCKED` | ✅ |
-| 1 | `GET_CONVERSATIONS` | ✅ PRIVATE |
+| 1 | `GET_CONVERSATIONS` | ✅ PRIVATE, GROUP |
 | 1 | `OPEN_CONVERSATION` | ✅ PRIVATE |
 | 1 | `SEND_MESSAGE · PRIVATE` | ✅ PRIVATE |
-| 1 | `MARK_READ` | ✅ PRIVATE |
-| 1 | `LOAD_HISTORY` | ✅ PRIVATE |
+| 1 | `MARK_READ` | ✅ PRIVATE và GROUP |
+| 1 | `LOAD_HISTORY` | ✅ PRIVATE, GROUP |
 | 2 | `HIDE_MESSAGES` | ✅ PRIVATE |
 | 2 | `CLEAR_HISTORY` | ✅ PRIVATE |
 | 2 | `SEARCH_MESSAGES` | ✅ PRIVATE |
 | 2 | `LOAD_AROUND` | ✅ PRIVATE |
-| 2 | `RESET_PASSWORD` | ⬜ |
-| 2 | `LLM_REWRITE` | ⬜ |
-| 2 | `LLM_SUGGEST` | ⬜ |
-| 2 | `REPORT_SPAM` | ⬜ |
-| 2 | `GROUP_CREATE` | ⬜ |
-| 2 | `GET_GROUP_MEMBERS` | ⬜ |
-| 2 | `GROUP_RENAME` | ⬜ |
-| 2 | `GROUP_ADD_MEMBER` | ⬜ |
-| 2 | `GROUP_SET_ADMIN` | ⬜ |
-| 2 | `GROUP_REMOVE_MEMBER` | ⬜ |
-| 2 | `GROUP_LEAVE` | ⬜ |
-| 2 | `ADMIN_KICK` | ⬜ |
-| 2 | `ADMIN_ONLINE_USERS` | ⬜ |
-| 3 | `UPLOAD_PUBLIC_KEY` | ⬜ |
-| 3 | `GET_MEMBER_KEYS` | ⬜ |
-| 3 | `UPLOAD_KEY_GRANTS` | ⬜ |
-| 3 | `GET_KEY_GRANTS` | ⬜ |
-| 3 | `SEND_MESSAGE · GROUP` | ⬜ |
+| 2 | `RESET_PASSWORD` | ✅ |
+| 2 | `LLM_REWRITE` | ✅ |
+| 2 | `LLM_SUGGEST` | ✅ |
+| 2 | `REPORT_SPAM` | ✅ PRIVATE |
+| 2 | `GROUP_CREATE` | ✅ |
+| 2 | `GET_GROUP_MEMBERS` | ✅ |
+| 2 | `GROUP_RENAME` | ✅ |
+| 2 | `GROUP_ADD_MEMBER` | ✅ |
+| 2 | `GROUP_SET_ADMIN` | ✅ |
+| 2 | `GROUP_REMOVE_MEMBER` | ✅ |
+| 2 | `ADMIN_KICK` | ✅ |
+| 3 | `UPLOAD_PUBLIC_KEY` | ✅ |
+| 3 | `GET_MEMBER_KEYS` | ✅ |
+| 3 | `UPLOAD_KEY_GRANTS` | ✅ |
+| 3 | `GET_KEY_GRANTS` | ✅ |
+| 3 | `SEND_MESSAGE · GROUP` | ✅ |
 
-M4 đã kiểm chứng push `MESSAGE_NEW` cho PRIVATE cùng 5 lệnh trên bằng `ChatFlowTest`.
+M4 đã kiểm chứng push `MESSAGE_NEW` cho PRIVATE cùng 5 lệnh trên bằng `ChatFlowTest`. M8 đã kiểm chứng sáu lệnh nhóm, `ADMIN_KICK`, `UPLOAD_PUBLIC_KEY` và hai lệnh đọc GROUP bằng `GroupFlowTest`. M9 đã kiểm chứng ba lệnh cấp khóa, gửi GROUP và mốc đã đọc bằng `GroupFlowTest`. T14 kiểm tra việc cấp khóa tự động, nhận tin và phục hồi lịch sử qua các phiên UserApp riêng. Phía AdminApp gọi lệnh ngắt phiên thuộc T11.
 
 ## Kiểm tra khi ghép nối
 
@@ -2127,8 +2030,8 @@ M4 đã kiểm chứng push `MESSAGE_NEW` cho PRIVATE cùng 5 lệnh trên bằn
 - Tìm và nhảy tới tin bằng `LOAD_AROUND`, sau đó tải thêm tin cũ và mới qua `LOAD_HISTORY`. Kiểm tra thứ tự và tin làm mốc chỉ xuất hiện một lần. Mô phỏng mất phản hồi gửi tin và kiểm tra client đọc bù trước khi quyết định hiển thị Thử lại.
 - Chặn một người bạn đang online, kiểm tra hai bên nhận `FRIEND_LIST_CHANGED {peerUserId}` với ID của phía còn lại và giao diện bỏ quan hệ bạn bè. Kiểm tra `peerOnline` chỉ có giá trị khi là bạn.
 - Kiểm tra lỗi ở từng ô đổi mật khẩu, lỗi email không hợp lệ và SMTP lỗi. Sau khi đặt lại mật khẩu thành công, đăng nhập thấy banner. Đổi mật khẩu thành công thì banner tắt.
-- Một người tạo nhóm rồi thêm người. Kiểm tra `PENDING`, từ chối gửi sớm và từ chối batch grant cũ. Khi batch hợp lệ chuyển `ACTIVE`, thử gửi GROUP và thử đọc với thiết bị mới không có grant cũ.
-- Admin khóa tài khoản từ S14 qua JDBC rồi gọi `ADMIN_KICK`. Kiểm tra báo cáo được xử lý và phiên mất quyền. Thử token sai với cả hai lệnh admin, thử lại `ADMIN_KICK` khi tài khoản vẫn khóa và đã offline, rồi thử lại sau mở khóa để kiểm tra phiên mới vẫn hoạt động. So `ADMIN_ONLINE_USERS` với danh sách phiên và kiểm tra cột Online ở S11.
+- M8/T13 kiểm tra nhóm 2 và 3 người, thêm và xóa thành viên, đổi vai trò, thay thiết bị, lịch sử Q01 và từ chối gửi khi chờ khóa. M9/T14 kiểm tra từ chối batch grant cũ, kích hoạt batch hợp lệ, gửi nhận bản mã và giải mã theo quyền.
+- Sau khi giao dịch khóa hoặc xóa mềm đã commit, gọi `ADMIN_KICK`. Kiểm tra token trống, token sai, mã lý do, thử lại khi đã offline và sau mở khóa. Phiên đăng nhập mới phải được giữ nguyên.
 - Các ví dụ trên là fixture để làm client mock. Việc đánh dấu từng chức năng đã chạy theo roadmap cần kiểm tra với server thật.
 
 ## Cần xác nhận khi nối chức năng

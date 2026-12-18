@@ -2,12 +2,14 @@ package com.chatapp.admin;
 
 import com.chatapp.admin.db.Db;
 import com.chatapp.admin.model.AdminUser;
+import com.chatapp.admin.net.KickClient;
 import com.chatapp.common.config.AppConfig;
 
-/** The signed-in admin and the database pool of this AdminApp run. */
+/** The signed-in admin, the database pool and the ChatServer client of this AdminApp run. */
 public final class AdminSession {
 
     private static Db db;
+    private static KickClient kickClient;
     private static AdminUser admin;
 
     private AdminSession() {
@@ -24,6 +26,19 @@ public final class AdminSession {
     /** Tests use their own pool (a throw-away schema). */
     public static synchronized void useDb(Db testDb) {
         db = testDb;
+    }
+
+    /** ADMIN_KICK to ChatServer, from {@code config.properties} on first use. */
+    public static synchronized KickClient kickClient() {
+        if (kickClient == null) {
+            kickClient = KickClient.fromConfig(AppConfig.load());
+        }
+        return kickClient;
+    }
+
+    /** Tests point it at a fake server, or at a closed port. */
+    public static synchronized void useKickClient(KickClient testClient) {
+        kickClient = testClient;
     }
 
     public static AdminUser admin() {
