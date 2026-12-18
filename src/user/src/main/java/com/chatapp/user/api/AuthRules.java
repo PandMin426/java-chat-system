@@ -36,6 +36,15 @@ public final class AuthRules {
         return EMAIL.matcher(email).matches() ? null : "Email không đúng định dạng.";
     }
 
+    /** UC-04 note: {@code an.nguyen@gmail.com} → {@code an***@gmail.com}; the start is cut to at most 2 characters. */
+    public static String maskEmail(String email) {
+        int at = email.indexOf('@');
+        if (at < 0) {
+            return email;
+        }
+        return email.substring(0, Math.min(2, at)) + "***" + email.substring(at);
+    }
+
     public static String passwordError(String password) {
         boolean letter = password.chars().anyMatch(Character::isLetter);
         boolean digit = password.chars().anyMatch(Character::isDigit);

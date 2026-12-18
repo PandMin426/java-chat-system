@@ -28,6 +28,7 @@ public class AuthHandler implements CommandHandler {
     private static final Set<String> LOGIN_FIELDS = Set.of("username", "password");
     private static final Set<String> PROFILE_FIELDS = Set.of("fullName", "email", "address", "birthDate", "gender");
     private static final Set<String> PASSWORD_FIELDS = Set.of("currentPassword", "newPassword");
+    private static final Set<String> RESET_FIELDS = Set.of("email");
 
     private static final ZoneId BIRTH_DATE_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
@@ -42,7 +43,8 @@ public class AuthHandler implements CommandHandler {
     @Override
     public Set<String> commandTypes() {
         return Set.of(MessageType.REGISTER.name(), MessageType.LOGIN.name(), MessageType.LOGOUT.name(),
-                MessageType.UPDATE_PROFILE.name(), MessageType.CHANGE_PASSWORD.name());
+                MessageType.UPDATE_PROFILE.name(), MessageType.CHANGE_PASSWORD.name(),
+                MessageType.RESET_PASSWORD.name());
     }
 
     @Override
@@ -54,6 +56,7 @@ public class AuthHandler implements CommandHandler {
                 case LOGOUT -> logout(session, request);
                 case UPDATE_PROFILE -> updateProfile(session, request);
                 case CHANGE_PASSWORD -> changePassword(session, request);
+                case RESET_PASSWORD -> resetPassword(session, request);
                 default -> throw new IllegalStateException("Not an auth command");
             };
         } catch (AuthService.Rejected rejected) {
@@ -117,6 +120,14 @@ public class AuthHandler implements CommandHandler {
         auth.changePassword(session, requiredText(payload, "currentPassword"), requiredText(payload, "newPassword"));
         session.closeAfterResponse();
         return Response.success(request);
+    }
+
+    private Response resetPassword(ClientSession session, Request request) {
+        requireGuest(session);
+        JsonNode payload = request.payload();
+        checkFields(payload, RESET_FIELDS);
+        auth.resetPassword(requiredText(payload, "email").strip());
+        return Response.success(request, new AuthDto.ResetResult("Mật khẩu mới đã được gửi qua email."));
     }
 
     private static void requireGuest(ClientSession session) {

@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Account commands for S01, S02, S09 and logout (UC-01..03, UC-05, UC-06). Screens call only this class.
+ * Account commands for S01, S02, S03, S09 and logout (UC-01..06). Screens call only this class.
  * The records below stand in for Minh's {@code AuthDto} until it exists in {@code common}; when it does,
  * only this class and {@code MockAuth} change. Names follow the draft {@code protocol.md} (PR #10).
  */
@@ -39,6 +39,13 @@ public final class AuthApi {
     public record ChangePasswordRequest(String currentPassword, String newPassword) {
     }
 
+    public record ResetRequest(String email) {
+    }
+
+    /** Answer of {@code RESET_PASSWORD}: the server's confirmation text. */
+    public record ResetResult(String message) {
+    }
+
     private AuthApi() {
     }
 
@@ -58,6 +65,14 @@ public final class AuthApi {
 
     public static CompletableFuture<ProfileResult> updateProfile(UpdateProfileRequest request) {
         return AppSession.connection().send("UPDATE_PROFILE", request, ProfileResult.class);
+    }
+
+    /**
+     * UC-04, before login: the server mails a random password, then turns on {@code mustChangePassword}. Errors:
+     * {@code VALIDATION email} for an unknown or locked account, {@code UNAVAILABLE} when the mail is not sent.
+     */
+    public static CompletableFuture<ResetResult> resetPassword(String email) {
+        return AppSession.connection().send("RESET_PASSWORD", new ResetRequest(email), ResetResult.class);
     }
 
     /** Errors: {@code VALIDATION} naming {@code currentPassword} or {@code newPassword} (PR #10 point 3). */

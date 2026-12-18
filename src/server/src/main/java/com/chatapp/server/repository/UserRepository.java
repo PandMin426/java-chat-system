@@ -59,6 +59,10 @@ public class UserRepository {
         jdbc.update("UPDATE users SET password_hash = ?, must_change_password = false WHERE user_id = ?", hash, userId);
     }
 
+    public void resetPassword(long userId, String hash) {
+        jdbc.update("UPDATE users SET password_hash = ?, must_change_password = true WHERE user_id = ?", hash, userId);
+    }
+
     public String conflictingField(String username, String email) {
         return jdbc.queryForObject("""
                 SELECT CASE
@@ -75,6 +79,10 @@ public class UserRepository {
                 SELECT * FROM users
                 WHERE lower(username COLLATE "C") = lower(? COLLATE "C")
                 """, ACCOUNT, username).stream().findFirst();
+    }
+
+    public Optional<UserAccount> findByEmail(String email) {
+        return jdbc.query("SELECT * FROM users WHERE lower(email) = lower(?)", ACCOUNT, email).stream().findFirst();
     }
 
     public Optional<UserAccount> lockById(long userId) {
