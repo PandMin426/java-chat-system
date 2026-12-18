@@ -1297,13 +1297,13 @@ Mốc phải thuộc đúng hội thoại và còn nhìn thấy, nếu không tr
 
 ### Phạm vi M8 và T13
 
-Mỗi nhóm mới cần người tạo và ít nhất hai người khác. Sáu lệnh dưới đây quản lý nhóm. Client tải lại danh sách và thành viên khi mở nhóm, sau khi thay đổi hoặc khi mất quyền. Không có push cập nhật nhóm hay thông báo bị xóa ở đợt này. Các luồng tự rời nhóm, chuyển quyền trước khi rời, đóng nhóm và truy vấn online cho AdminApp nằm ngoài phạm vi.
+Mỗi nhóm mới cần người tạo và ít nhất một người khác. Nhóm hai người vẫn có loại `GROUP` và mã hội thoại riêng, kể cả khi hai người đã có hội thoại `PRIVATE`. Sáu lệnh dưới đây quản lý nhóm. Client tải lại danh sách và thành viên khi mở nhóm, sau khi thay đổi hoặc khi mất quyền. Không có push cập nhật nhóm hay thông báo bị xóa ở đợt này. Các luồng tự rời nhóm, chuyển quyền trước khi rời, đóng nhóm và truy vấn online cho AdminApp nằm ngoài phạm vi.
 
 Q8 bắt buộc mã hóa đầu cuối. Mỗi thay đổi thành viên hoặc thiết bị tạo một epoch `PENDING` trong cùng giao dịch. Server không tạo khóa nhóm. M8 trả `canSend=false` và từ chối gửi GROUP kể cả khi có bản mã. T13 chỉ hiển thị nhãn cho tin mã hóa mà thiết bị có quyền đọc. M9/T14 sẽ cấp khóa từ thiết bị thành viên, kích hoạt epoch và hỗ trợ gửi, nhận, giải mã.
 
 ### `GROUP_CREATE`
 
-**Quyền** — UserApp. Tên nhóm sau khi trim dài 1–50 ký tự, cùng quy tắc với `GROUP_RENAME`. Ít nhất hai ID khác nhau ngoài người tạo, tất cả ACTIVE/chưa xóa. Kiểm tra chặn giữa người tạo và từng người được thêm. Người tạo là admin, tạo một epoch PENDING cùng giao dịch.
+**Quyền** — UserApp. Tên nhóm sau khi trim dài 1–50 ký tự, cùng quy tắc với `GROUP_RENAME`. `memberUserIds` phải chứa ít nhất một ID, không trùng và không gồm người tạo. Mọi người được mời phải là USER đang ACTIVE và chưa bị xóa. Kiểm tra chặn giữa người tạo và từng người được thêm. Người tạo là admin, tạo một epoch PENDING cùng giao dịch.
 
 **Lỗi** — `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `BLOCKED`.
 
@@ -2013,7 +2013,7 @@ M4 đã kiểm chứng push `MESSAGE_NEW` cho PRIVATE cùng 5 lệnh trên bằn
 - Tìm và nhảy tới tin bằng `LOAD_AROUND`, sau đó tải thêm tin cũ và mới qua `LOAD_HISTORY`. Kiểm tra thứ tự và tin làm mốc chỉ xuất hiện một lần. Mô phỏng mất phản hồi gửi tin và kiểm tra client đọc bù trước khi quyết định hiển thị Thử lại.
 - Chặn một người bạn đang online, kiểm tra hai bên nhận `FRIEND_LIST_CHANGED {peerUserId}` với ID của phía còn lại và giao diện bỏ quan hệ bạn bè. Kiểm tra `peerOnline` chỉ có giá trị khi là bạn.
 - Kiểm tra lỗi ở từng ô đổi mật khẩu, lỗi email không hợp lệ và SMTP lỗi. Sau khi đặt lại mật khẩu thành công, đăng nhập thấy banner. Đổi mật khẩu thành công thì banner tắt.
-- M8/T13 kiểm tra nhóm 3 người, thêm và xóa thành viên, đổi vai trò, thay thiết bị, lịch sử Q01 và từ chối gửi khi chờ khóa. M9/T14 kiểm tra từ chối batch grant cũ, kích hoạt batch hợp lệ, gửi nhận bản mã và giải mã theo quyền.
+- M8/T13 kiểm tra nhóm 2 và 3 người, thêm và xóa thành viên, đổi vai trò, thay thiết bị, lịch sử Q01 và từ chối gửi khi chờ khóa. M9/T14 kiểm tra từ chối batch grant cũ, kích hoạt batch hợp lệ, gửi nhận bản mã và giải mã theo quyền.
 - Sau khi giao dịch khóa hoặc xóa mềm đã commit, gọi `ADMIN_KICK`. Kiểm tra token trống, token sai, mã lý do, thử lại khi đã offline và sau mở khóa. Phiên đăng nhập mới phải được giữ nguyên.
 - Các ví dụ trên là fixture để làm client mock. Việc đánh dấu từng chức năng đã chạy theo roadmap cần kiểm tra với server thật.
 

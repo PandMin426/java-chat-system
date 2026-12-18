@@ -115,7 +115,7 @@ public class GroupHandler implements CommandHandler {
     private static Set<Long> invited(JsonNode body) {
         JsonNode values = body.path("memberUserIds");
         if (!values.isArray() || values.isEmpty()) {
-            throw Rejected.validation("memberUserIds", "Cần chọn thành viên.");
+            throw Rejected.validation("memberUserIds", "Cần chọn ít nhất một người khác.");
         }
         Set<Long> ids = new HashSet<>();
         for (JsonNode value : values) {

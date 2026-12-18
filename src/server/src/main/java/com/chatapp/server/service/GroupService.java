@@ -41,9 +41,6 @@ public class GroupService {
     }
 
     public GroupResult create(ClientSession session, long actor, String name, Set<Long> invited) {
-        if (invited.size() < 2) {
-            throw Rejected.validation("memberUserIds", "Cần chọn ít nhất hai người khác.");
-        }
         lockUsers(session, actor, invited);
         checkInvites(actor, invited);
         OffsetDateTime time = keys.cutover();

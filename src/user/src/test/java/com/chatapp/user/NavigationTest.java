@@ -128,21 +128,16 @@ class NavigationTest {
         click("Hủy");
     }
 
-    /** D01 starts empty. A single invitee is insufficient even with a valid name. */
+    /** D01 requires a valid name and at least one invitee. */
     @Test
-    void createGroupNeedsThreeMembers() throws Exception {
+    void createGroupNeedsOneInvitee() throws Exception {
         enterMain();
         click("Nhóm mới");
         assertTrue(dialogButton("Tạo nhóm").isDisabled());
-        assertTrue(FxTestSupport.waitFor(() -> ((Parent) dialogRoot().lookup("#suggestionBox"))
-                .getChildrenUnmodifiable().size() >= 2));
+        assertTrue(FxTestSupport.waitFor(() -> dialogRoot().lookup(".suggestion") != null));
         FxTestSupport.onFx(() -> {
             ((TextField) dialogRoot().lookup("#nameField")).setText("Nhóm Java");
-            pickFirst();
-            return null;
-        });
-        assertTrue(dialogButton("Tạo nhóm").isDisabled());
-        FxTestSupport.onFx(() -> {
+            assertTrue(dialogRoot().lookup("#createButton").isDisabled());
             pickFirst();
             return null;
         });

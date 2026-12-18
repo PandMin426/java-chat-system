@@ -104,7 +104,7 @@ class GroupFlowTest {
         User a = user("create_a"), b = user("create_b"), c = user("create_c"), d = user("create_d");
         try (TestClient client = login(a); TestClient guest = new TestClient(port)) {
             assertError(guest.request("GROUP_CREATE", create(b, c)), "UNAUTHENTICATED");
-            for (var ids : List.of(List.of(), List.of(b.id()), List.of(b.id(), b.id()), List.of(a.id(), b.id()))) {
+            for (var ids : List.of(List.of(), List.of(a.id()), List.of(b.id(), b.id()), List.of(a.id(), b.id()))) {
                 assertError(client.request("GROUP_CREATE", Map.of("groupName", "G", "memberUserIds", ids)), "VALIDATION");
             }
             for (String name : List.of(" ", "x".repeat(51))) {
@@ -145,6 +145,30 @@ class GroupFlowTest {
             } finally {
                 FailingKeys.failGroup = 0;
             }
+        }
+    }
+
+    @Test
+    void singleInviteeGroupCoexistsWithPrivateChatAndCanGrow() throws Exception {
+        User a = user("pair_a"), b = user("pair_b"), c = user("pair_c");
+        try (TestClient creator = login(a); TestClient member = login(b)) {
+            long privateId = conversationId(creator, b);
+            var group = ok(creator.request("GROUP_CREATE", Map.of(
+                    "groupName", "Java", "memberUserIds", List.of(b.id())))).path("group");
+            long id = group.path("conversationId").asLong();
+            assertNotEquals(privateId, id);
+            assertEquals("GROUP", group.path("conversationType").asText());
+            assertEquals(2, group.path("memberCount").asInt());
+            assertEquals("ADMIN", group.path("myGroupRole").asText());
+            assertEquals("MEMBER", summary(member, id).path("myGroupRole").asText());
+            assertEquals("PENDING", group.path("epochStatus").asText());
+            assertFalse(group.path("canSend").asBoolean(true));
+            long epoch = pending(id);
+
+            ok(member.request("GROUP_ADD_MEMBER", Map.of("conversationId", id, "memberUserIds", List.of(c.id()))));
+            assertEquals(3, roster(creator, id).size());
+            assertNotEquals(epoch, pending(id));
+            assertEquals(privateId, conversationId(creator, b));
         }
     }
 

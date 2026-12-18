@@ -7,7 +7,7 @@
 | Owner(s) | Minh |
 | Branch | `feature/group-management` from `origin/main` at `c45a48d` |
 | Status | `DONE` |
-| Plan approved by user | YES (15/12/2026) |
+| Plan approved by user | YES (15/12/2026, iteration 4 approved 18/12/2026) |
 
 ## 1. SUMMARY
 
@@ -23,7 +23,7 @@ The client sends the existing newline-delimited JSON requests over TCP. The serv
 
 | Command | Payload | Successful response or effect |
 |---|---|---|
-| `GROUP_CREATE` | `groupName, memberUserIds` | Require at least two distinct eligible invitees other than the creator. Return `group` with the creator as ADMIN and invitees as MEMBER. Open S05 by ID. |
+| `GROUP_CREATE` | `groupName, memberUserIds` | Require at least one eligible invitee other than the creator. Reject duplicate IDs. Return `group` with the creator as ADMIN and invitees as MEMBER. Open S05 by ID. |
 | `GET_GROUP_MEMBERS` | `conversationId` | Return `group, items` with user ID, username, name, group role and presence. Only current members of the open group may read the roster. |
 | `GROUP_RENAME` | `conversationId, groupName` | Return the updated `group`. Only a group admin can rename it. |
 | `GROUP_ADD_MEMBER` | `conversationId, memberUserIds` | Any current member can add eligible users. Return `group` with the new count. |
@@ -57,12 +57,12 @@ The client sends the existing newline-delimited JSON requests over TCP. The serv
 
 | # | Type | Description | Status |
 |---|---|---|---|
-| 1 | QUESTION | **Minimum size.** On 15/12/2026 Minh confirmed the existing [baseline §9.4](../../database/design-baseline.md) and D01 rule. Creation requires the creator plus at least **two distinct eligible invitees**. Apply this minimum only at creation. D04 still allows adding one user. | RESOLVED |
+| 1 | QUESTION | **Minimum size.** On 18/12/2026 Minh approved the course minimum for D01 and [baseline §9.4](../../database/design-baseline.md). Creation requires the creator plus **one or more distinct eligible invitees**. Apply this minimum only at creation. D04 still allows adding one user. | RESOLVED |
 | 2 | QUESTION | **Q8.** On 15/12/2026 Minh reported that the instructor explicitly requires group E2EE. Follow [baseline §9.5](../../database/design-baseline.md) and [protocol v1](../../backend/protocol.md). Keep device private keys, raw group keys and group message plaintext on member devices. This decision supersedes the server-generated key proposal in [tracking](../../tracking.md) for M9, T14 and C6. | RESOLVED |
 | 3 | ASSUMPTION | Use group roles for permissions. An application-wide ADMIN has no implicit group rights. Check blocks in either direction between the acting inviter and each invitee. Existing shared groups remain accessible after a block. | CONFIRMED |
 | 4 | ASSUMPTION | Follow the [M8/T13 allocation](../../tracking.md). Keep the existing layout and private chat actions. Reuse supported history rights after removal without providing access to later messages or the live roster. | CONFIRMED |
 
-Both requirements are settled. Minh approved iteration 2 on 15/12/2026.
+Both requirements are settled. Iteration 4 supersedes iteration 1 for the minimum group size.
 
 ### Required M9/T14 handoff for Q8
 
@@ -89,7 +89,7 @@ Both requirements are settled. Minh approved iteration 2 on 15/12/2026.
 
 ### Step 3 — Implement group management and reads
 
-- **Action** — Use `FriendService.requireCaller`, recheck the session and account under lock, and validate trimmed names of 1–50 characters. Lock affected users in ID order and then open groups in ID order, consistent with account operations. Reject creation with fewer than two distinct invitees, excluding the creator. Recheck membership, role, target eligibility and `BlockRepository.existsBetween` before writing.
+- **Action** — Use `FriendService.requireCaller`, recheck the session and account under lock, and validate trimmed names of 1–50 characters. Lock affected users in ID order and then open groups in ID order, consistent with account operations. Require one or more distinct invitees, excluding the creator. Recheck membership, role, target eligibility and `BlockRepository.existsBetween` before writing.
 - **Action** — Within one transaction write `conversations`, durable `conversation_members` and current `membership_periods`. On rejoin open a new period and retain personal state. Reject the entire batch if any target fails. Start one pending epoch on creation, batch addition or removal. Commit the change without waiting for a client to issue keys. Renaming and role changes leave keys unchanged.
 - **Action** — Merge accessible PRIVATE and GROUP summaries before sorting and paging by last visible activity, falling back to creation time, then descending ID. Support type and ID filters, include new groups without messages and compute unread counts from visible rows before paging. Adapt Q01 grant, device, membership, time, clear and hide checks to history, anchors and previews. Removed users lose live access. Only previously authorized history may be read by ID.
 - **Verify** — Compare socket results to committed rows, including simultaneous additions, conflicting role changes, invalid batches, removal and rejoin. Exercise mixed pages and both history directions without leaking message metadata.
@@ -113,7 +113,7 @@ Both requirements are settled. Minh approved iteration 2 on 15/12/2026.
 
 ### Alternatives considered
 
-- The course brief mentions at least one invited username. The retained three-person minimum means a single invitee cannot complete creation. Preselect that person and let the creator pick a second in D01.
+- A single preselected invitee must enable creation with a valid name. Keep D01 and D04 count labels distinct.
 - Rejected server-issued group keys because even transient access to a raw key violates the confirmed E2EE requirement.
 - Reopening the roster after changes avoids two optional push commands. Other clients may need to reopen S05 to see membership updates.
 
@@ -163,7 +163,7 @@ Paths are relative to the repository root. Record an iteration before adding oth
 | CREATE | `src/server/src/test/java/com/chatapp/server/GroupFlowTest.java` | Real TCP and PostgreSQL checks including kick and device transitions. |
 | CREATE | `src/user/src/test/java/com/chatapp/user/GroupScreensTest.java` | MockServerConnection handlers and JavaFX controls for group flows. |
 | CREATE | `src/user/src/test/java/com/chatapp/user/crypto/DeviceKeyStoreTest.java` | Temporary directory tests for key reuse and account separation. |
-| MODIFY | `src/user/src/test/java/com/chatapp/user/NavigationTest.java` | Keep the three-person minimum test, replace sample-dependent group and leave checks. |
+| MODIFY | `src/user/src/test/java/com/chatapp/user/NavigationTest.java` | Check the transition from zero to one invitee and back to zero. |
 | MODIFY | `src/user/src/test/java/com/chatapp/user/SessionRaceTest.java` | Exercise stale registration and force-logout callbacks. |
 
 ## 7. DEPENDENCIES
@@ -207,8 +207,8 @@ git diff --check
 
 | # | Criterion | How to verify | Result |
 |---|---|---|---|
-| 1 | D01 requires at least two invitees. | Open from S04, S06, S07 and an online avatar. With a valid name, check that zero or one invitee disables creation, two enable it and removing one disables it again. Test whitespace and 50/51-character names. Confirm one request per submission. | PASS |
-| 2 | Creation is atomic. | Reject zero or one invitee, self, duplicates, blocked, missing, locked or deleted accounts over TCP. Invalid batches insert nothing. Create as A with B and C. Verify one group, A as ADMIN, B and C as MEMBER and three open membership periods. | PASS |
+| 1 | D01 requires at least one invitee. | Open from S04, S06, S07 and an online avatar. With a valid name, check that zero invitees disable creation, one or more enable it and removing the last disables it again. Test whitespace and 50/51-character names. Confirm one request per submission. | PASS |
+| 2 | Creation is atomic. | Reject zero invitees, self, duplicates, blocked, missing, locked or deleted accounts over TCP. Invalid batches insert nothing. Create as A with B and C. Verify one group, A as ADMIN, B and C as MEMBER and three open membership periods. Also create with B alone alongside an existing PRIVATE pair, then add C. | PASS |
 | 3 | Live roster and roles reflect server permissions. | A and B open S05. A renames. B and outsider D cannot rename, and D cannot fetch the roster. Confirm the new name in S13 without modifying AdminApp. | PASS |
 | 4 | Members can add eligible users. | B adds D alone through D04. Reject duplicates and a batch containing one blocked target. Race two adds for the same user. Check a single open period and one rotation per successful batch. | PASS |
 | 5 | Only group admins can change roles and remove others. | Reject a direct member request. Promote B, verify the badge and remove D as B. Reject self-removal and demotion of the last admin. Verify rename and role changes do not rotate keys. | PASS |
@@ -252,12 +252,27 @@ git diff --check
 
 **Impact** — Add SampleData.java to section 6. No new behavior or command.
 
+## [ITERATION 4 - 18/12]
+
+**Reason for change** — Trang reproduced a rejection for User 12.1 in [PR #29](https://github.com/PandMin426/java-chat-system/pull/29#issuecomment-7812423188). Minh approved the [course requirement](../../Final_Project_He_Thong_Chat_Chi_Tiet.md#L295) on 18/12.
+
+**Old approach** — Require two invitees. D01 and D04 also inferred their count labels from the minimum, so changing only the threshold would change the D01 label.
+
+**New approach** — Both dialogs require a selection. Pass the count label explicitly. Keep server eligibility checks, GROUP identity, the creator's ADMIN role and the PENDING epoch. GroupHandler rejects an empty list before the service. Update its error text and rely on the shared checkInvites validation in the service. No schema, dependency or E2EE changes.
+
+**Impact** — Recheck criteria 1 and 2. Keep the 15/12 evidence for unchanged features. Add the following work to section 6.
+
+1. Reproduce the old behavior in GroupFlowTest.java, GroupScreensTest.java and NavigationTest.java. Check a single invitee, rejection of empty, self and duplicate selections, PRIVATE coexistence, roles, PENDING and adding a third member.
+2. Update GroupHandler.java, GroupService.java, CreateGroupController.java, MemberPicker.java, AddMemberController.java and CreateGroupDialog.fxml. Verify the affected tests, real UserApp flow and PostgreSQL 17 Maven clean verify with no skipped tests.
+3. Align docs/backend/protocol.md, docs/database/design-baseline.md, docs/ai/requirements-analysis/use-case-specification.md, docs/project_roadmap.md, docs/tracking.md, both group-management documents and docs/ai/work-log.md. Check active rules and distinguish #29 from #30. Defer integration with other branches.
+
 ## 11. FINAL RESULT
 
 | Field | Value |
 |---|---|
-| Completion date | 15/12/2026 |
+| Completion date | 15/12/2026, iteration 4 verified 18/12/2026 |
 | Commit messages to use | `feat(group-server): manage group membership and roles over TCP` and `feat(group-ui): connect D01, D04 and S05 to group commands`. Keep device registration, admin kick, tests and documentation separate. |
-| Notes | Approved M8 and T13 scope verified on PostgreSQL 17 with three UserApp processes and a signed-in S13 view. The module suite passed 228 tests and clean verify passed 269 with zero skips. Client-issued group grants and encrypted send/receive remain mandatory in M9/T14. |
+| Iteration 4 | On 18/12, clean verify passed all 270 tests. A real UserApp connected over TCP to ChatServer on PostgreSQL 17.12 and created a group with one invitee, then added another. |
+| Original results | Approved M8 and T13 scope verified on PostgreSQL 17 with three UserApp processes and a signed-in S13 view. The module suite passed 228 tests and clean verify passed 269 with zero skips. Client-issued group grants and encrypted send/receive remain mandatory in M9/T14. |
 
 See [the feature description](./group-management.md) for the implemented command contracts and verification evidence.

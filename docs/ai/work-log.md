@@ -1330,6 +1330,48 @@ Trang
 [15/12/2026 16:31] | SESSION_END | group-management | Recorded plan, protocol, feature notes and tracker in the documentation commit for the M8/T13 pull request.
 ```
 
+### [18/12/2026]
+
+```text
+[18/12/2026 17:44] | SESSION_START | group-management | Reopened PR #29 at 8ebbe33 on feature/group-management with a clean working tree. Checked Java 21, project rules and the existing plan.
+[18/12/2026 17:44] | PLAN_APPROVED | group-management | Minh approved phases 1 and 2 on 18/12. Allow one eligible invitee, update tests and documents, and record each step. Integration with other PRs is deferred.
+[18/12/2026 17:44] | DECISION | group-management | Follow the course brief for User 12.1 and keep GROUP distinct from PRIVATE. Preserve client-issued keys in #30 and the PENDING handoff in #29.
+[18/12/2026 17:44] | NOTE | group-management | Docker Desktop is stopped. Locate an isolated PostgreSQL 17 runtime for the regression suite.
+[18/12/2026 17:45] | PLAN_UPDATED | group-management | Added iteration 4 to docs/ai/group-management/plan.md before coding. Reopened criteria 1 and 2 and listed the extra files and checks for User 12.1.
+[18/12/2026 17:46] | PLAN_UPDATED | group-management | Included the existing NavigationTest sidebar check in iteration 4. It explicitly required three members.
+[18/12/2026 17:46] | DECISION | group-management | Run a fresh PostgreSQL 17.12 cluster on loopback using installed binaries and a temporary config outside the checkout.
+[18/12/2026 17:46] | CODE_START | group-management | Write failing tests for the one-invitee boundary before changing the service or dialog.
+[18/12/2026 17:46] | VERIFIED | group-management | PostgreSQL 17.12 accepted script/schema.sql over JDBC on a fresh database.
+[18/12/2026 17:46] | FILE_MODIFIED | group-management | GroupFlowTest.java now rejects self as the sole ID and checks a two-person GROUP alongside PRIVATE, both roles, PENDING, subsequent addition and epoch change.
+[18/12/2026 17:46] | FILE_MODIFIED | group-management | NavigationTest.java checks zero, one and removal of the last selection. GroupScreensTest.java checks D01 preselection and both count labels.
+[18/12/2026 17:48] | PLAN_UPDATED | group-management | Refined iteration 4 after tracing the request. GroupHandler.invited handles empty input first. GroupService.checkInvites already rejects empty and self selections for creation and addition.
+[18/12/2026 17:48] | DECISION | group-management | Remove the redundant creation-only threshold, retain shared validation, and use explicit labels with the same nonempty selection rule in both dialogs.
+[18/12/2026 17:48] | FILE_MODIFIED | group-management | Updated docs/backend/protocol.md and docs/database/design-baseline.md for User 12.1, separate GROUP identity and unchanged PRIVATE semantics.
+[18/12/2026 17:48] | FILE_MODIFIED | group-management | Aligned M19, BR-09 and UC-22 in docs/ai/requirements-analysis/use-case-specification.md. Updated the group minimum and superseded Q8 fallback in docs/project_roadmap.md.
+[18/12/2026 17:48] | BUG_FOUND | group-management | GroupScreensTest.verifyChip reproduced the old disabled Create button at line 149 with a valid name and one preselected person.
+[18/12/2026 17:48] | FILE_MODIFIED | group-management | MemberPicker.java now checks picked.isEmpty() and accepts a count label. CreateGroupController.java and AddMemberController.java supply distinct D01 and D04 labels.
+[18/12/2026 17:48] | FILE_MODIFIED | group-management | CreateGroupDialog.fxml now tells the creator to choose at least one other person. Layout and styling are unchanged.
+[18/12/2026 17:49] | BUG_FOUND | group-management | The new NavigationTest assertion called dialogButton inside onFx. The nested wait timed out after 30 seconds.
+[18/12/2026 17:49] | BUG_FIXED | group-management | Read #createButton directly on the JavaFX thread in NavigationTest.java to avoid a nested onFx call.
+[18/12/2026 17:49] | FILE_MODIFIED | group-management | Updated docs/tracking.md T3, M8, M9, T13, T14, C6 and User 12.1–12.7. Distinguished pending registration in #29 from device-issued keys and group v2 AAD in #30. Included S05 demo and C10 limitations.
+[18/12/2026 17:49] | BUG_FOUND | group-management | The original GroupService rejected GROUP_CREATE for B alone with VALIDATION on memberUserIds in singleInviteeGroupCoexistsWithPrivateChatAndCanGrow.
+[18/12/2026 17:49] | FILE_MODIFIED | group-management | Removed the two-invitee gate from GroupService.create. GroupHandler.invited now explains the one-person minimum. Shared eligibility, lock order, roles and pending epoch creation are unchanged.
+[18/12/2026 17:49] | CODE_DONE | group-management | Implemented the one-invitee rule and regression tests. Starting the full Maven build with the temporary database.
+[18/12/2026 17:50] | VERIFIED | group-management | Full build passed all 157 UserApp tests, including 5 GroupScreensTest and 6 NavigationTest cases. The last-chip and preselection checks now pass.
+[18/12/2026 17:50] | FILE_MODIFIED | group-management | Updated docs/ai/group-management/group-management.md with the single-invitee contract, separate conversation IDs and revised acceptance checks.
+[18/12/2026 17:50] | FILE_CREATED | group-management | Prepared a temporary JavaFX smoke driver outside the repository to run UserApp with chat.mock=false and exercise D01, S05 and D04 over TCP.
+[18/12/2026 17:52] | VERIFIED | group-management | Maven 3.9.9 offline clean verify with Java 21 and PostgreSQL 17.12 passed 270/270 with zero skips, failures or errors. Common 23, UserApp 157, AdminApp 41, ChatServer 49 including GroupFlowTest 7/7.
+[18/12/2026 17:52] | VERIFIED | group-management | Loaded script/demo_data.sql on the isolated cluster. The temporary driver ran UserApp and ChatServer over TCP. Logged in as demo_an, searched demo_binh, created a two-member group in D01 and saw PENDING in S05. D04 added demo_chi and S05 showed three members. Both count labels passed.
+[18/12/2026 17:52] | FILE_MODIFIED | group-management | Recorded 18/12 evidence for criteria 1 and 2 in plan.md and the reproducible UserApp flow in group-management.md. Retained the 15/12 results for the original three-client and S13 checks.
+[18/12/2026 17:52] | VERIFIED | group-management | Validated local links in the plan and feature notes, parsed 91 protocol JSON examples and checked the active group-size rules and tracking entries. git diff --check passed.
+[18/12/2026 17:52] | VERIFIED | group-management | Stopped the isolated PostgreSQL server and removed the verified temporary directory with its test credentials, keys, smoke driver and database.
+[18/12/2026 17:52] | COMMIT_REMINDER | group-management | Suggested a separate group-management fix commit for the reviewed change. Keep its regression tests and documentation with this feature.
+[18/12/2026 17:52] | SESSION_END | group-management | Phases 1 and 2 complete on feature/group-management. All 270 tests and the real TCP UserApp check passed. Changes are local. No commit, push, merge or GitHub comment. Integration and #30 remain separate.
+[18/12/2026 17:57] | SESSION_START | group-management | Minh requested the local commit for the reviewed PR #29 fix on feature/group-management.
+[18/12/2026 17:57] | VERIFIED | group-management | Checked the 17 changed paths, clean index and git diff --check against 8ebbe33. The prior clean verify passed 270 tests and the TCP UserApp check passed.
+[18/12/2026 17:57] | SESSION_END | group-management | Included the one-invitee fix, regression tests, documentation and this tracker update in the local group-management commit. No push or merge.
+```
+
 <!-- APPEND NEW ENTRIES -->
 
 ---

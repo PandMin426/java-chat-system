@@ -24,12 +24,11 @@ import java.util.function.BooleanSupplier;
 
 /**
  * Picked people as chips above a suggestion list, shared by D01 (create group) and D04 (add members).
- * Clicking a suggestion picks it, the chip's x puts it back; the confirm button is off while fewer than
- * {@code minPicked} people are picked.
+ * Both dialogs require at least one selection. Removing the last chip disables confirmation.
  */
 final class MemberPicker {
 
-    private final int minimum;
+    private final String countLabel;
     private final Label count;
     private final FlowPane chipPane;
     private final VBox suggestionBox;
@@ -41,9 +40,9 @@ final class MemberPicker {
     private int query;
     private boolean busy;
 
-    MemberPicker(int minimum, Label count, FlowPane chips, VBox results, Button confirm, TextField search,
+    MemberPicker(String countLabel, Label count, FlowPane chips, VBox results, Button confirm, TextField search,
                  Set<Long> excluded, BooleanSupplier valid) {
-        this.minimum = minimum;
+        this.countLabel = countLabel;
         this.count = count;
         this.chipPane = chips;
         this.suggestionBox = results;
@@ -97,11 +96,11 @@ final class MemberPicker {
     }
 
     void updateButton() {
-        confirmButton.setDisable(busy || picked.size() < minimum || !valid.getAsBoolean());
+        confirmButton.setDisable(busy || picked.isEmpty() || !valid.getAsBoolean());
     }
 
     private void refresh() {
-        count.setText((minimum == 2 ? "Thành viên" : "Thành viên mới") + " · " + picked.size() + " đã chọn");
+        count.setText(countLabel + " · " + picked.size() + " đã chọn");
         chipPane.getChildren().setAll(picked.values().stream().map(this::chip).toList());
         suggestionBox.getChildren().setAll(suggestions.stream().filter(p -> !picked.containsKey(p.userId()))
                 .map(this::suggestion).toList());
