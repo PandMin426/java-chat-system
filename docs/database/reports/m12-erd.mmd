@@ -1,0 +1,137 @@
+%% M12 | Java Chat System | PostgreSQL 17
+%% Mỗi quan hệ tương ứng với một khóa ngoại F01–F33 trong script/schema.sql.
+%% Chỉ hiển thị cột khóa chính. Chú thích dưới mỗi quan hệ ghi đủ các cột tham chiếu.
+erDiagram
+    direction TB
+
+    friend_requests {
+        bigint request_id PK
+    }
+
+    friendships {
+        bigint user_low_id PK
+        bigint user_high_id PK
+    }
+
+    user_blocks {
+        bigint blocker_id PK
+        bigint blocked_id PK
+    }
+
+    login_history {
+        bigint login_id PK
+    }
+
+    users {
+        bigint user_id PK
+    }
+
+    spam_reports {
+        bigint report_id PK
+    }
+
+    e2ee_devices {
+        bigint device_id PK
+    }
+
+    conversations {
+        bigint conversation_id PK
+    }
+
+    admin_audit_log {
+        bigint audit_id PK
+    }
+
+    group_key_epochs {
+        bigint key_epoch_id PK
+    }
+
+    membership_periods {
+        bigint period_id PK
+    }
+
+    conversation_members {
+        bigint conversation_id PK
+        bigint user_id PK
+    }
+
+    messages {
+        bigint message_id PK
+    }
+
+    group_key_grants {
+        bigint key_epoch_id PK
+        bigint device_id PK
+    }
+
+    message_hidden {
+        bigint message_id PK
+        bigint user_id PK
+    }
+
+    users ||..o{ login_history : "F01 · đăng nhập"
+    %% login_history(user_id) -> users(user_id)
+    users ||..o{ friend_requests : "F02 · gửi lời mời"
+    %% friend_requests(sender_id) -> users(user_id)
+    users ||..o{ friend_requests : "F03 · nhận lời mời"
+    %% friend_requests(recipient_id) -> users(user_id)
+    users ||--o{ friendships : "F04 · ID nhỏ"
+    %% friendships(user_low_id) -> users(user_id)
+    users ||--o{ friendships : "F05 · ID lớn"
+    %% friendships(user_high_id) -> users(user_id)
+    users ||--o{ user_blocks : "F06 · chặn"
+    %% user_blocks(blocker_id) -> users(user_id)
+    users ||--o{ user_blocks : "F07 · bị chặn"
+    %% user_blocks(blocked_id) -> users(user_id)
+    users ||..o{ conversations : "F08 · tạo hội thoại"
+    %% conversations(created_by_user_id) -> users(user_id)
+    users |o..o{ conversations : "F09 · ID nhỏ của cặp riêng"
+    %% conversations(private_user_low_id) -> users(user_id)
+    users |o..o{ conversations : "F10 · ID lớn của cặp riêng"
+    %% conversations(private_user_high_id) -> users(user_id)
+    conversations ||--o{ conversation_members : "F11 · hội thoại"
+    %% conversation_members(conversation_id) -> conversations(conversation_id)
+    users ||--o{ conversation_members : "F12 · thành viên"
+    %% conversation_members(user_id) -> users(user_id)
+    conversation_members ||..o{ membership_periods : "F13 · trạng thái thành viên"
+    %% membership_periods(conversation_id, user_id) -> conversation_members(conversation_id, user_id)
+    conversations ||..o{ membership_periods : "F14 · loại hội thoại"
+    %% membership_periods(conversation_id, conversation_type) -> conversations(conversation_id, conversation_type)
+    users ||..o{ e2ee_devices : "F15 · chủ thiết bị"
+    %% e2ee_devices(user_id) -> users(user_id)
+    conversations ||..o{ group_key_epochs : "F16 · nhóm"
+    %% group_key_epochs(conversation_id, conversation_type) -> conversations(conversation_id, conversation_type)
+    group_key_epochs ||..o{ group_key_grants : "F17 · phiên khóa"
+    %% group_key_grants(conversation_id, key_epoch_id) -> group_key_epochs(conversation_id, key_epoch_id)
+    membership_periods ||..o{ group_key_grants : "F18 · lần tham gia"
+    %% group_key_grants(conversation_id, user_id, period_id) -> membership_periods(conversation_id, user_id, period_id)
+    e2ee_devices ||..o{ group_key_grants : "F19 · thiết bị của thành viên"
+    %% group_key_grants(device_id, user_id) -> e2ee_devices(device_id, user_id)
+    conversations ||..o{ messages : "F20 · loại hội thoại"
+    %% messages(conversation_id, conversation_type) -> conversations(conversation_id, conversation_type)
+    membership_periods ||..o{ messages : "F21 · lần tham gia của người gửi"
+    %% messages(conversation_id, sender_user_id, sender_period_id) -> membership_periods(conversation_id, user_id, period_id)
+    group_key_epochs |o..o{ messages : "F22 · phiên khóa nhóm"
+    %% messages(conversation_id, key_epoch_id) -> group_key_epochs(conversation_id, key_epoch_id)
+    group_key_grants |o..o{ messages : "F23 · quyền gửi của thiết bị"
+    %% messages(key_epoch_id, sender_device_id, sender_period_id) -> group_key_grants(key_epoch_id, device_id, period_id)
+    messages |o..o{ conversation_members : "F24 · mốc đã đọc"
+    %% conversation_members(conversation_id, last_read_message_id) -> messages(conversation_id, message_id)
+    messages |o..o{ conversation_members : "F25 · mốc xóa"
+    %% conversation_members(conversation_id, cleared_through_message_id) -> messages(conversation_id, message_id)
+    messages ||..o{ message_hidden : "F26 · tin bị ẩn"
+    %% message_hidden(conversation_id, message_id) -> messages(conversation_id, message_id)
+    conversation_members ||..o{ message_hidden : "F27 · người ẩn"
+    %% message_hidden(conversation_id, user_id) -> conversation_members(conversation_id, user_id)
+    users ||..o{ spam_reports : "F28 · gửi báo cáo"
+    %% spam_reports(reporter_id) -> users(user_id)
+    users ||..o{ spam_reports : "F29 · bị báo cáo"
+    %% spam_reports(reported_user_id) -> users(user_id)
+    users |o..o{ spam_reports : "F30 · xử lý"
+    %% spam_reports(resolved_by_user_id) -> users(user_id)
+    users ||..o{ admin_audit_log : "F31 · thực hiện"
+    %% admin_audit_log(actor_user_id) -> users(user_id)
+    users |o..o{ admin_audit_log : "F32 · tài khoản đích"
+    %% admin_audit_log(target_user_id) -> users(user_id)
+    spam_reports |o..o{ admin_audit_log : "F33 · báo cáo đích"
+    %% admin_audit_log(target_report_id) -> spam_reports(report_id)
