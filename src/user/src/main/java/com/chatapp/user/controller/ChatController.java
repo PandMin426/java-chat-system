@@ -7,6 +7,7 @@ import com.chatapp.user.api.ChatApi.ChatMessage;
 import com.chatapp.user.api.ChatApi.Conversation;
 import com.chatapp.user.api.ChatApi.MessageNew;
 import com.chatapp.user.api.ChatApi.PublicUser;
+import com.chatapp.user.api.ChatApi.SearchMatch;
 import com.chatapp.user.api.ChatRules;
 import com.chatapp.user.api.FriendApi;
 import com.chatapp.user.api.FriendApi.Friend;
@@ -32,6 +33,8 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -44,14 +47,19 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * S04 Trò chuyện 1-1 (UC-12, UC-13, UC-15, UC-16). Data comes from {@link ChatApi} and {@link FriendApi}; like S06,
- * the conversation list simply reloads after every change. Find in chat, deleting messages, clearing history,
- * the AI panel and the spam report are still the V1 sample (protocol round 2).
+ * S04 Trò chuyện 1-1 (UC-12, UC-13, UC-15..UC-19). Data comes from {@link ChatApi} and {@link FriendApi}; like S06,
+ * the conversation list simply reloads after every change. A search result is shown with {@code LOAD_AROUND}; until
+ * "Về tin mới nhất", newer messages are not loaded, so a push or a sent message cannot leave a gap.
+ * The AI panel and the spam report are still the V1 sample.
  */
 public class ChatController {
 
@@ -74,6 +82,8 @@ public class ChatController {
     @FXML
     private Label peerStatusLabel;
     @FXML
+    private ToggleButton findToggle;
+    @FXML
     private MenuButton chatMenu;
     @FXML
     private MenuItem unfriendItem;
@@ -81,6 +91,14 @@ public class ChatController {
     private MenuItem blockItem;
     @FXML
     private HBox findBar;
+    @FXML
+    private TextField findField;
+    @FXML
+    private Label findCountLabel;
+    @FXML
+    private Button findOlderButton;
+    @FXML
+    private Button findNewerButton;
     @FXML
     private HBox selectBar;
     @FXML
@@ -91,6 +109,8 @@ public class ChatController {
     private ScrollPane messageScroll;
     @FXML
     private VBox messageBox;
+    @FXML
+    private HBox latestBar;
     @FXML
     private Label composerError;
     @FXML
@@ -111,16 +131,30 @@ public class ChatController {
     private final List<ChatMessage> messages = new ArrayList<>();
     private final List<String> failed = new ArrayList<>();
     private final List<String> unconfirmed = new ArrayList<>();
+    /** The line of each shown message, to scroll to a search result. */
+    private final Map<Long, Node> lines = new HashMap<>();
     private List<Friend> friends = List.of();
     private Long requestedPeer;
+    private Long requestedMessage;
     private Conversation current;
     private Long nextBefore;
     private boolean loadingOlder;
     private boolean sending;
     /** Goes up on every composer change, so an answer only clears the draft it was sent from. */
     private long draftVersion;
+    /** Showing a search result: newer messages are not loaded until "Về tin mới nhất". */
+    private boolean awayFromLatest;
+    /** The message with the focus border: the search result being looked at. */
+    private Long focused;
     private boolean selecting;
-    private int selectedCount;
+    private final Set<Long> selected = new LinkedHashSet<>();
+    private boolean finding;
+    /** In-chat search results, newest first; {@code null} = nothing searched for the text in the box. */
+    private List<SearchMatch> hits;
+    private long hitTotal;
+    private int hitIndex;
+    /** Goes up on every search, so only the answer to the last one is shown. */
+    private long findVersion;
 
     @FXML
     private void initialize() {
@@ -134,6 +168,10 @@ public class ChatController {
             }
         });
         conversationList.setOnMouseClicked(event -> onConversationClicked());
+        findField.textProperty().addListener((obs, old, text) -> {
+            hits = null;
+            updateFindCount();
+        });
         composerField.addEventFilter(KeyEvent.KEY_PRESSED, this::onComposerKey);
         composerField.textProperty().addListener((obs, old, text) -> {
             draftVersion++;
@@ -170,7 +208,7 @@ public class ChatController {
             }
             setConversations(items);
             if (requestedPeer != null) {
-                open(requestedPeer);
+                open(requestedPeer, requestedMessage);
             } else {
                 conversationList.getItems().stream().findFirst().ifPresent(c -> open(c.peer().userId()));
             }
@@ -180,6 +218,12 @@ public class ChatController {
     /** Opens the chat with this person once the screen has loaded ("Nhắn tin" in S06, S07). */
     public void openPeer(long peerUserId) {
         requestedPeer = peerUserId;
+    }
+
+    /** Opens the chat with this person at this message once the screen has loaded (S08 "Mở cuộc trò chuyện"). */
+    public void openPeerAt(long peerUserId, long messageId) {
+        requestedPeer = peerUserId;
+        requestedMessage = messageId;
     }
 
     // ---- conversation list and online strip ----
@@ -277,13 +321,22 @@ public class ChatController {
     // ---- the open chat ----
 
     private void open(long peerUserId) {
+        open(peerUserId, null);
+    }
+
+    /** {@code messageId == null}: the newest messages, otherwise the messages around that one (UC-20). */
+    private void open(long peerUserId, Long messageId) {
         ChatApi.open(peerUserId).whenComplete((opened, error) -> Platform.runLater(() -> {
             if (error != null) {
                 showError(isBlocked(error) ? CANNOT_SEND : ErrorText.of(error));
                 return;
             }
             show(opened.conversation());
-            loadLatest();
+            if (messageId == null) {
+                loadLatest();
+            } else {
+                jumpTo(messageId);
+            }
             if (opened.created()) {
                 reloadConversations();
             }
@@ -296,6 +349,11 @@ public class ChatController {
         failed.clear();
         unconfirmed.clear();
         nextBefore = null;
+        focused = null;
+        findField.clear();
+        hits = null;
+        updateFindCount();
+        setAwayFromLatest(false);
         composerField.clear();
         showSelectBar(false);
         updateHeader();
@@ -310,6 +368,7 @@ public class ChatController {
 
     private void updateHeader() {
         chatMenu.setDisable(current == null);
+        findToggle.setDisable(current == null);
         if (current == null) {
             peerAvatarBox.getChildren().clear();
             peerNameLabel.setText("Chưa chọn cuộc trò chuyện");
@@ -403,6 +462,63 @@ public class ChatController {
         messageScroll.setVvalue(1);
     }
 
+    /** Scrolls so this message sits in the middle of the view, when it is shown. */
+    private void scrollTo(long messageId) {
+        Node line = lines.get(messageId);
+        if (line == null) {
+            return;
+        }
+        messageScroll.applyCss();
+        messageScroll.layout();
+        double content = messageBox.getHeight();
+        double viewport = messageScroll.getViewportBounds().getHeight();
+        if (content > viewport) {
+            double top = line.getBoundsInParent().getMinY() - (viewport - line.getBoundsInParent().getHeight()) / 2;
+            messageScroll.setVvalue(Math.clamp(top / (content - viewport), 0, 1));
+        }
+    }
+
+    /**
+     * UC-19, UC-20: shows the messages around this one with a border on it. Older ones still load by scrolling up;
+     * newer ones only through "Về tin mới nhất".
+     */
+    private void jumpTo(long messageId) {
+        long id = current.conversationId();
+        ChatApi.around(id, messageId, ChatApi.PAGE_SIZE).whenComplete((around, error) -> Platform.runLater(() -> {
+            if (!isOpen(id)) {
+                return;
+            }
+            if (error != null) {
+                showError(ErrorText.of(error));
+                return;
+            }
+            messages.clear();
+            messages.addAll(around.items());
+            nextBefore = around.items().isEmpty() ? null : around.items().get(0).messageId();
+            focused = around.anchorMessageId();
+            setAwayFromLatest(true);
+            render();
+            scrollTo(focused);
+        }));
+    }
+
+    private void setAwayFromLatest(boolean away) {
+        awayFromLatest = away;
+        latestBar.setVisible(away);
+        latestBar.setManaged(away);
+    }
+
+    /** "Về tin mới nhất": drops the search view and loads the newest page again ({@code LOAD_HISTORY}). */
+    @FXML
+    private void onLatest() {
+        messages.clear();
+        nextBefore = null;
+        focused = null;
+        setAwayFromLatest(false);
+        render();
+        loadLatest();
+    }
+
     /**
      * Reads the messages newer than the newest one shown, page after page (protocol.md "Khi mất phản hồi": read what
      * was missed before deciding about a message without answer), then marks them read.
@@ -427,6 +543,8 @@ public class ChatController {
                     if (history.nextAfterMessageId() != null) {
                         catchUp();
                     } else {
+                        // Every newer message is shown now, even after a jump.
+                        setAwayFromLatest(false);
                         markRead();
                     }
                 }));
@@ -443,7 +561,7 @@ public class ChatController {
 
     /** Marks the newest message read; the list reloads so its unread badge disappears. */
     private void markRead() {
-        if (messages.isEmpty()) {
+        if (messages.isEmpty() || awayFromLatest) {
             return;
         }
         ChatApi.markRead(current.conversationId(), messages.get(messages.size() - 1).messageId())
@@ -452,7 +570,8 @@ public class ChatController {
 
     /** {@code MESSAGE_NEW}: shown once if its chat is open (the server may repeat a push), else the list moves. */
     private void receive(ChatMessage message) {
-        if (!isOpen(message.conversationId())) {
+        // Away from the newest page, the message would show after a gap: it waits for "Về tin mới nhất".
+        if (!isOpen(message.conversationId()) || awayFromLatest) {
             reloadConversations();
             return;
         }
@@ -466,6 +585,7 @@ public class ChatController {
 
     /** Day separators, then each message with its time (BR-15), then the failed ones with "Thử lại". */
     private void render() {
+        this.lines.clear();
         List<Node> lines = new ArrayList<>();
         if (current == null) {
             lines.add(ChatViews.messageLine(Message.system(
@@ -484,9 +604,12 @@ public class ChatController {
                 lines.add(ChatViews.messageLine(Message.day(ChatRules.dayLabel(day, today))));
             }
             String time = ChatRules.time(at);
-            Message line = m.sender().userId() != current.peer().userId()
-                    ? Message.out(m.text(), time) : Message.in(m.text(), time);
-            lines.add(selecting ? selectableLine(line) : ChatViews.messageLine(line));
+            Kind kind = m.sender().userId() != current.peer().userId() ? Kind.OUT : Kind.IN;
+            boolean focus = focused != null && focused == m.messageId();
+            Message line = Message.hit(kind, m.text(), null, null, time, focus);
+            Node node = selecting ? selectableLine(line, m.messageId()) : ChatViews.messageLine(line);
+            this.lines.put(m.messageId(), node);
+            lines.add(node);
         }
         failed.forEach(text -> lines.add(failedLine(text)));
         unconfirmed.forEach(text -> lines.add(unconfirmedLine(text)));
@@ -571,7 +694,9 @@ public class ChatController {
                         composerField.clear();
                     }
                     if (error == null) {
-                        messages.add(message);
+                        if (!awayFromLatest) {
+                            messages.add(message);
+                        }
                     } else if (answered) {
                         failed.add(text);
                     } else {
@@ -587,6 +712,10 @@ public class ChatController {
             }
             if (error == null) {
                 reloadConversations();
+                // My message is the newest one: show it where it belongs.
+                if (awayFromLatest && isOpen(id)) {
+                    onLatest();
+                }
             } else if (!answered && isOpen(id)) {
                 catchUp();
             }
@@ -651,23 +780,24 @@ public class ChatController {
 
     private void showSelectBar(boolean on) {
         selecting = on;
-        findBar.setVisible(!on);
-        findBar.setManaged(!on);
+        showFindBar();
         selectBar.setVisible(on);
         selectBar.setManaged(on);
-        selectedCount = 0;
+        selected.clear();
         updateSelection();
     }
 
-    /** Day separators and system lines cannot be selected; they stay as they are. */
-    private Node selectableLine(Message m) {
+    /** A saved message with a check box; it stays ticked when the chat redraws (a push, older messages). */
+    private Node selectableLine(Message m, long messageId) {
         Node line = ChatViews.messageLine(m);
-        if (m.kind() == Kind.DAY || m.kind() == Kind.SYSTEM) {
-            return line;
-        }
         CheckBox check = new CheckBox();
+        check.setSelected(selected.contains(messageId));
         check.selectedProperty().addListener((obs, was, now) -> {
-            selectedCount += now ? 1 : -1;
+            if (now) {
+                selected.add(messageId);
+            } else {
+                selected.remove(messageId);
+            }
             updateSelection();
         });
         HBox.setHgrow(line, Priority.ALWAYS);
@@ -677,8 +807,8 @@ public class ChatController {
     }
 
     private void updateSelection() {
-        selectedLabel.setText("Đã chọn " + selectedCount + " tin");
-        deleteSelectedButton.setDisable(selectedCount == 0);
+        selectedLabel.setText("Đã chọn " + selected.size() + " tin");
+        deleteSelectedButton.setDisable(selected.isEmpty());
     }
 
     @FXML
@@ -691,9 +821,29 @@ public class ChatController {
         setSelecting(false);
     }
 
+    /** UC-18: hidden for me only; the other person still sees them. */
     @FXML
     private void onDeleteSelected() {
-        ChatViews.confirmDeleteSelected(selectedCount);
+        long id = current.conversationId();
+        List<Long> ids = List.copyOf(selected);
+        ChatViews.confirmDeleteSelected(ids.size(), () -> ChatApi.hide(id, ids)
+                .whenComplete((v, error) -> Platform.runLater(() -> {
+                    if (!isOpen(id)) {
+                        return;
+                    }
+                    if (error != null) {
+                        showError(ErrorText.of(error));
+                        return;
+                    }
+                    messages.removeIf(m -> ids.contains(m.messageId()));
+                    if (focused != null && ids.contains(focused)) {
+                        focused = null;
+                    }
+                    hits = null;
+                    updateFindCount();
+                    setSelecting(false);
+                    reloadConversations();
+                })));
     }
 
     @FXML
@@ -711,9 +861,140 @@ public class ChatController {
         Navigator.showMain("FriendsView");
     }
 
+    /**
+     * UC-17: hides everything saved so far, for me only, then shows what came after the mark. A lost answer is not
+     * retried (protocol.md): the error shows and the user decides.
+     */
     @FXML
     private void onClearHistory() {
-        ChatViews.confirmClearHistory(current.peer().fullName());
+        long id = current.conversationId();
+        ChatViews.confirmClearHistory(current.peer().fullName(), () -> ChatApi.clear(id)
+                .whenComplete((cleared, error) -> Platform.runLater(() -> {
+                    if (!isOpen(id)) {
+                        return;
+                    }
+                    if (error != null) {
+                        showError(ErrorText.of(error));
+                        return;
+                    }
+                    hits = null;
+                    updateFindCount();
+                    showSelectBar(false);
+                    onLatest();
+                    reloadConversations();
+                })));
+    }
+
+    // ---- find in this chat (UC-19) ----
+
+    /** Ctrl+F opens the find bar. */
+    @FXML
+    private void onKey(KeyEvent event) {
+        if (event.isShortcutDown() && event.getCode() == KeyCode.F && current != null) {
+            event.consume();
+            setFinding(true);
+        }
+    }
+
+    @FXML
+    private void onFindToggle() {
+        setFinding(findToggle.isSelected());
+    }
+
+    @FXML
+    private void onFind() {
+        setFinding(true);
+    }
+
+    /** Đóng: the border goes; the messages shown stay, with "Về tin mới nhất" if they are old ones. */
+    @FXML
+    private void onCloseFind() {
+        setFinding(false);
+    }
+
+    private void setFinding(boolean on) {
+        finding = on;
+        findToggle.setSelected(on);
+        showFindBar();
+        if (on) {
+            findField.requestFocus();
+        } else {
+            findField.clear();
+            focused = null;
+            render();
+        }
+    }
+
+    private void showFindBar() {
+        boolean show = finding && !selecting;
+        findBar.setVisible(show);
+        findBar.setManaged(show);
+    }
+
+    /** Enter in the find box: the newest {@link ChatApi#PAGE_SIZE} matches, then the newest one is shown. */
+    @FXML
+    private void onFindSearch() {
+        String q = findField.getText().strip();
+        if (current == null || q.isEmpty()) {
+            return;
+        }
+        long id = current.conversationId();
+        long version = ++findVersion;
+        ChatApi.search(q, id).whenComplete((result, error) -> Platform.runLater(() -> {
+            if (!isOpen(id) || version != findVersion) {
+                return;
+            }
+            if (error != null) {
+                showError(ErrorText.of(error));
+                return;
+            }
+            hits = result.items();
+            hitTotal = result.totalMatches();
+            showHit(0);
+        }));
+    }
+
+    /** "Kết quả trước" goes to an older match, "Kết quả sau" to a newer one. */
+    @FXML
+    private void onFindOlder() {
+        showHit(hitIndex + 1);
+    }
+
+    @FXML
+    private void onFindNewer() {
+        showHit(hitIndex - 1);
+    }
+
+    private void showHit(int index) {
+        hitIndex = index;
+        updateFindCount();
+        if (hits == null || index < 0 || index >= hits.size()) {
+            return;
+        }
+        long messageId = hits.get(index).message().messageId();
+        if (lines.containsKey(messageId)) {
+            focused = messageId;
+            render();
+            scrollTo(messageId);
+        } else {
+            jumpTo(messageId);
+        }
+    }
+
+    /** "2/3 kết quả"; only the newest page can be reached (no paging): "1/50 · có 73 kết quả". */
+    private void updateFindCount() {
+        boolean some = hits != null && !hits.isEmpty();
+        if (hits == null) {
+            findCountLabel.setText("");
+        } else if (hits.isEmpty()) {
+            findCountLabel.setText("0 kết quả");
+        } else if (hitTotal > hits.size()) {
+            findCountLabel.setText((hitIndex + 1) + "/" + hits.size() + " · có " + hitTotal + " kết quả");
+        } else {
+            findCountLabel.setText((hitIndex + 1) + "/" + hits.size() + " kết quả");
+        }
+        findOlderButton.setDisable(!some || hitIndex >= hits.size() - 1);
+        findNewerButton.setDisable(!some || hitIndex <= 0);
     }
 
     @FXML
