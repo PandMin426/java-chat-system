@@ -7,6 +7,8 @@ logs
 .env.*
 !.env.example
 /config.properties
+/release/*
+!/release/.gitkeep
 
 #folders
 #.agent/
