@@ -210,6 +210,10 @@ java "-Dchat.config=$config" -jar 'D:\du-an\release\user.jar'
 
 Thay các đường dẫn ví dụ bằng vị trí file trên máy. Xem thêm [hướng dẫn ChatServer](docs/backend/ai/socket-server/socket-server.md#5-how-to-run--test).
 
+## Chạy bản release
+
+`script\build_release.bat` build `user.jar`, `admin.jar`, `server.jar` và chép vào `release/` cùng `config.example.properties`. Đặt `config.properties` cạnh các jar rồi chạy theo thứ tự PostgreSQL → `java -jar server.jar` → `java -jar admin.jar` / `java -jar user.jar` (không cần cài JavaFX). Chi tiết: [Hướng dẫn sử dụng](docs/ai/release-build/huong-dan-su-dung.md), [kịch bản video](docs/ai/release-build/kich-ban-video.md).
+
 ## 7. Sử dụng AI
 
 - Mỗi thành viên **tự quản lý AI log** của mình.
